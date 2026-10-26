@@ -9049,6 +9049,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
               session_id: WAKE_NATIVE_SESSION,
             }),
           );
+          assert.equal(yield* harness.hasPendingBackgroundWork, taskId === "agent-a");
         }
         assert.isFalse(yield* harness.hasPendingBackgroundWork);
         for (const taskId of ["agent-a", "agent-b"]) {
