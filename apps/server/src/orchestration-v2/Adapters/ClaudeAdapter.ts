@@ -12215,8 +12215,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           }
           yield* reportCliGone;
           yield* clearUnansweredRequestWatch(input.context);
-          // A failed root turn can leave background agents alive in the same CLI.
-          // Their later task notifications still need a context to settle their records.
+          // Late child outcomes need a context while the failed parent's query is still alive.
           if (
             input.status === "completed" ||
             (input.status === "failed" &&
