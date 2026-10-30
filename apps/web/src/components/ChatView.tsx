@@ -14,7 +14,7 @@ import {
 } from "./chat/runtimeModeConfig";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { resolveNewThreadModelRoute } from "@t3tools/shared/autoModelRouting";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -1085,7 +1085,7 @@ export default function ChatView(props: ChatViewProps) {
   })();
   const draftModelNowMs = useNowAfterDeadlines(draftFallbackResetDeadlines);
   const draftModelResolution = draftThread
-    ? resolveNewThreadModelSelection({
+    ? resolveNewThreadModelRoute({
         defaultSelection: draftResolvedDefaultSelection,
         fallbackSelection: settings.fallbackModelSelection,
         providers: draftProviders,
@@ -1094,7 +1094,8 @@ export default function ChatView(props: ChatViewProps) {
         now: draftModelNowMs,
       })
     : null;
-  const draftFallback = draftModelResolution?.fallback ? draftModelResolution : null;
+  const draftFallback =
+    draftModelResolution?.fallback || draftModelResolution?.auto ? draftModelResolution : null;
   const localDraftThread = draftThread
     ? buildLocalDraftThread(
         threadId,

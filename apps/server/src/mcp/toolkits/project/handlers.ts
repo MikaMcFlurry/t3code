@@ -41,7 +41,7 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as DateTime from "effect/DateTime";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { resolveNewThreadModelRoute } from "@t3tools/shared/autoModelRouting";
 import {
   resolveProjectFileBackedSetting,
   resolveProjectSettings,
@@ -639,7 +639,7 @@ const launchesThread = McpToolAccess.startsThreads(
         validatedModelSelection ??
         caller?.modelSelection ??
         (projectDefaults
-          ? resolveNewThreadModelSelection({
+          ? resolveNewThreadModelRoute({
               defaultSelection: projectDefaults.defaultModelSelection,
               fallbackSelection: projectDefaults.fallbackModelSelection,
               providers: yield* ProviderRegistry.ProviderRegistry.pipe(
