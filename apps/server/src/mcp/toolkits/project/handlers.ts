@@ -42,7 +42,7 @@ import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as DateTime from "effect/DateTime";
 import { replaceHiddenModel } from "@t3tools/shared/listedModels";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { resolveNewThreadModelRoute } from "@t3tools/shared/autoModelRouting";
 import {
   resolveProjectFileBackedSetting,
   resolveProjectSettings,
@@ -641,7 +641,7 @@ const launchesThread = McpToolAccess.startsThreads(
         validatedModelSelection ??
         caller?.modelSelection ??
         (models
-          ? resolveNewThreadModelSelection({
+          ? resolveNewThreadModelRoute({
               defaultSelection: replaceHiddenModel(
                 models,
                 projectId,
