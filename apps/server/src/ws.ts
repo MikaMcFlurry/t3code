@@ -281,6 +281,7 @@ import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtoco
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
 import * as DeviceService from "./device/DeviceService.ts";
+import * as CentralSkills from "./skills/CentralSkills.ts";
 import { remoteSshDeviceHosts } from "./device/localSshDeviceHost.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import { issueAssetUrl } from "./assets/AssetAccess.ts";
@@ -3482,6 +3483,7 @@ const layerWsRpc = (
         const providerSessionsV2 = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const mcpAppRequests = yield* McpAppRequests.McpAppRequests;
         const mcpSignIn = yield* McpSignIn.McpSignIn;
+        const centralSkills = yield* CentralSkills.CentralSkills;
         const agentMcpServers = yield* AgentMcpServers.AgentMcpServers;
         const analytics = yield* AnalyticsService.AnalyticsService;
         const originProps = clientAnalyticsProps;
@@ -4250,6 +4252,11 @@ const layerWsRpc = (
                 }),
               ),
             ),
+          [WS_METHODS.centralSkillsList]: (_input) => centralSkills.list,
+          [WS_METHODS.centralSkillsInstall]: (input) => centralSkills.install(input),
+          [WS_METHODS.centralSkillsRemove]: (input) => centralSkills.remove(input.name),
+          [WS_METHODS.centralSkillsSetEnabled]: (input) =>
+            centralSkills.setEnabled(input.name, input.enabled),
           [WS_METHODS.serverGetProviderRuntimeModeLimits]: Effect.fnUntraced(function* (input) {
             return {
               limits: yield* providerRegistry.runtimeModeLimits({

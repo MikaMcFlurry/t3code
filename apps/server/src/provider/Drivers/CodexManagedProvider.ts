@@ -43,6 +43,8 @@ import {
 import { codexContinuationIdentity } from "./CodexHomeLayout.ts";
 import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
 import * as HttpClient from "effect/http/HttpClient";
+import * as ServerConfig from "../../config.ts";
+import { mirrorCentralSkillsToCodexHome } from "../../skills/CentralSkillsMirror.ts";
 const DRIVER = ProviderDriverKind.make("codex");
 const INSTALLING_PHASES: ReadonlySet<ProviderInstallState["phase"]> = new Set([
   "downloading",
@@ -64,6 +66,7 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
   const path = yield* Path.Path;
   const host = yield* ProviderHost.ProviderHost;
   const providerScope = yield* Scope.Scope;
+  const { skillsDir } = yield* ServerConfig.ServerConfig;
   const runtime = yield* makeCodexManagedRuntime({
     instanceId,
     enabled,
@@ -422,13 +425,22 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
                   ),
                 ),
               onSuccess: (effective) =>
-                probeCodexSkillsForCwd({
-                  binaryPath: effective.config.binaryPath,
+                mirrorCentralSkillsToCodexHome({
+                  skillsDir,
                   homePath: effective.config.homePath,
-                  launchArgs: effective.config.launchArgs,
-                  cwd,
                   environment: effective.environment,
                 }).pipe(
+                  Effect.provideService(FileSystem.FileSystem, fileSystem),
+                  Effect.provideService(Path.Path, path),
+                  Effect.andThen(
+                    probeCodexSkillsForCwd({
+                      binaryPath: effective.config.binaryPath,
+                      homePath: effective.config.homePath,
+                      launchArgs: effective.config.launchArgs,
+                      cwd,
+                      environment: effective.environment,
+                    }),
+                  ),
                   Effect.tap((skills) =>
                     Effect.sync(() => skillNamesByCwd.set(cwd, enabledSkillNames(skills))),
                   ),
