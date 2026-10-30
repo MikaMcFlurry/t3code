@@ -126,6 +126,7 @@ import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSectio
 import { providerClients } from "./providerDriverMeta";
 import { useSearchableSetting } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
+import { CentralMcpServersSection } from "./CentralMcpServersSection";
 import { durationToSeconds, PROVIDER_HEALTH_INTERVAL_STEP_SECONDS } from "./SettingsPanels.logic";
 import {
   PolicyTooltip,
@@ -983,6 +984,12 @@ export function EnvironmentProviderSettings({
         environmentLabel={environmentLabel}
         sources={settings.usageLimitSources}
         readOnly={readOnly}
+      />
+
+      <CentralMcpServersSection
+        servers={settings.centralMcpServers}
+        readOnly={readOnly}
+        onChange={(centralMcpServers) => updateSettings({ centralMcpServers })}
       />
 
       {/* The server drops text generators under a provider allow-list. */}
