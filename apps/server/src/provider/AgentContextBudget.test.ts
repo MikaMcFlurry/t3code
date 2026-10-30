@@ -101,6 +101,7 @@ import * as TaskFolders from "../workspace/TaskFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import * as CentralSkills from "../skills/CentralSkills.ts";
 import { buildCodexAdditionalContext } from "./CodexDeveloperInstructions.ts";
 import * as DocumentText from "./DocumentText.ts";
 import * as ModelManifest from "./ModelManifest.ts";
@@ -245,6 +246,7 @@ const layerVcs = Layer.mergeAll(
 ).pipe(Layer.provideMerge(layerIdentityAndStores));
 
 const layerSourceControlDrivers = Layer.mergeAll(
+  CentralSkills.layer,
   SourceControlBuiltInDrivers.layer,
   ServerSourceControlHost.layer,
   CheckpointStore.layer,
