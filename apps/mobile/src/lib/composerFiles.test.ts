@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   cacheUri: "file:///caches",
   pickFile: vi.fn(),
   pickMedia: vi.fn(),
+  takePhoto: vi.fn(),
+  requestCamera: vi.fn(),
   copy: vi.fn(),
   delete: vi.fn(),
   open: vi.fn(),
@@ -89,7 +91,11 @@ vi.mock("expo-file-system", () => {
   };
 });
 
-vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: mocks.pickMedia }));
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: mocks.pickMedia,
+  launchCameraAsync: mocks.takePhoto,
+  requestCameraPermissionsAsync: mocks.requestCamera,
+}));
 vi.mock("expo-document-picker", () => ({ getDocumentAsync: mocks.pickFile }));
 vi.mock("expo-image-manipulator", () => ({
   SaveFormat: { JPEG: "jpeg", PNG: "png", WEBP: "webp" },
@@ -346,6 +352,22 @@ describe("composer file attachments", () => {
         }
       },
     );
+    it("attaches a camera photo only after camera access is granted", async () => {
+      mocks.requestCamera.mockResolvedValueOnce({ granted: false });
+      await expect(pickComposerMedia({ existingCount: 0, source: "camera" })).resolves.toEqual({
+        attachments: [],
+        error: "Allow camera access in Settings to take photos.",
+      });
+      expect(mocks.takePhoto).not.toHaveBeenCalled();
+
+      mocks.requestCamera.mockResolvedValueOnce({ granted: true });
+      mocks.takePhoto.mockResolvedValueOnce({ canceled: false, assets: [image] });
+      const result = await pickComposerMedia({ existingCount: 0, source: "camera" });
+
+      expect(result.attachments).toEqual([expect.objectContaining({ type: "image" })]);
+      expect(mocks.pickMedia).not.toHaveBeenCalled();
+    });
+
   });
 
   describe("images chosen through the file picker", () => {
