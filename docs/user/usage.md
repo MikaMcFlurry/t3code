@@ -57,6 +57,7 @@ t3 usage cost --since 2026-09-01 --until 2026-09-26
   - **Muse Code**: Reports session/weekly limits after running in a thread (not persisted across restarts).
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
+- **Account switch**: When the default model's account is out of usage, new threads start on another account instead. A **Fallback model** set in **Settings → New threads** is tried first. Otherwise T3 Code picks another account of the same provider with usage left, keeping the model, and then another provider's default model. Only accounts that report limits under **Usage → Limits** are picked. The composer names the account it switched to; choose the default model there to keep it.
 
 ## Connect a CLIProxyAPI hub
 
