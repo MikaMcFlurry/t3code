@@ -29,6 +29,7 @@ import * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpProtocol from "effect-acp/protocol";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import { withSharedMcpServers } from "./sharedMcpServers.ts";
 import {
   trackAgentProcess,
   AgentScope,
@@ -169,6 +170,8 @@ export interface AcpSessionRuntimeOptions {
   readonly httpMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   /** Only for dedicated first-party flavors whose agent takes HTTP MCP servers without advertising them. */
   readonly acceptsUnadvertisedHttpMcp?: boolean;
+  /** Added to whichever `t3-code` list the agent gets; see `withSharedMcpServers`. */
+  readonly sharedMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly requestLogger?: (event: AcpSessionRequestLogEvent) => Effect.Effect<void, never>;
   readonly protocolLogging?: {
     readonly logIncoming?: boolean;
@@ -1133,6 +1136,7 @@ export interface AcpSessionActivationOptions {
   readonly mcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly acpMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
   readonly httpMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
+  readonly sharedMcpServers?: ReadonlyArray<EffectAcpSchema.McpServer>;
 }
 
 export class AcpSessionRuntime extends Context.Service<
@@ -2419,6 +2423,13 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
     activationOptions?: AcpSessionActivationOptions,
   ): ReadonlyArray<EffectAcpSchema.McpServer> => {
     const mcpCapabilities = initializeResult.agentCapabilities?.mcpCapabilities;
+    const shared = activationOptions?.sharedMcpServers ?? options.sharedMcpServers;
+    const acceptsHttpMcp = acceptsHttpMcpServers(
+      initializeResult,
+      options.acceptsUnadvertisedHttpMcp,
+    );
+    const withShared = (servers: ReadonlyArray<EffectAcpSchema.McpServer>) =>
+      withSharedMcpServers(servers, shared, acceptsHttpMcp);
     const acpServers = activationOptions?.acpMcpServers ?? options.acpMcpServers ?? [];
     const httpServers = activationOptions?.httpMcpServers ?? options.httpMcpServers ?? [];
     const selected =
@@ -2429,9 +2440,11 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
           : (activationOptions?.mcpServers ?? options.mcpServers ?? []);
     // Stdio is the only transport every agent must accept; an agent that
     // does not advertise http rejects the whole session over one entry.
-    return acceptsHttpMcpServers(initializeResult, options.acceptsUnadvertisedHttpMcp)
-      ? selected
-      : selected.filter((server) => !("type" in server) || server.type !== "http");
+    return withShared(
+      acceptsHttpMcp
+        ? selected
+        : selected.filter((server) => !("type" in server) || server.type !== "http"),
+    );
   };
 
   const sessionSetupFields = (initializeResult: EffectAcpSchema.InitializeResponse) => {
