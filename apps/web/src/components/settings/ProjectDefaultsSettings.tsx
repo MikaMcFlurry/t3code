@@ -31,6 +31,7 @@ import { resolveDefaultModelSettingsPresentation } from "./ProjectDefaultsSettin
 import type { ProjectSettingsCategory } from "./ProjectSettingsPanel";
 import { ProjectSourceControlAccountRow } from "./SourceControlAccountSettings";
 import { AutoRoutingAllowedRow } from "./AutoRoutingAllowedRow";
+import { ResetPlannerRows } from "./ResetPlannerRows";
 import { useSearchableSetting } from "./settingsSearch";
 import { useSettingsScope } from "./SettingsScopeContext";
 import {
@@ -430,6 +431,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
           {fallbackRow}
           {autoModelRow}
           {autoModelRow ? <AutoRoutingAllowedRow /> : null}
+          {autoModelRow ? <ResetPlannerRows providers={providers} /> : null}
           {workspaceRow}
         </>
       ) : category === "general" ? (
@@ -438,6 +440,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
           {fallbackRow}
           {autoModelRow}
           {autoModelRow ? <AutoRoutingAllowedRow /> : null}
+          {autoModelRow ? <ResetPlannerRows providers={providers} /> : null}
           <SettingsRow
             serverScoped
             settingKeys={["defaultRuntimeMode"]}
