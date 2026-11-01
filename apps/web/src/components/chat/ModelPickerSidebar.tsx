@@ -4,6 +4,12 @@ import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useS
 import { msg, T, useMessages } from "gt-react";
 import { StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import {
+  ProviderResetClock,
+  ProviderUsageHalo,
+  ProviderUsageTooltipDetails,
+  usageHeadroomLabel,
+} from "./ProviderUsageHalo";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "../../i18n/messages";
@@ -58,6 +64,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   messageResolver: MessageResolver;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
+  now: number;
 }) {
   const isUnavailable = !isProviderInstancePickerReady(props.entry);
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
@@ -95,8 +102,22 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       focusableWhenDisabled={!isDisabled}
       aria-pressed={props.selected}
       type="button"
-      aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
+      aria-label={
+        isUnavailable || isContextDisabled
+          ? tooltip
+          : [props.entry.displayName, usageHeadroomLabel(props.entry.snapshot, props.now)]
+              .filter(Boolean)
+              .join(", ")
+      }
     >
+      {isUnavailable ? null : (
+        <ProviderUsageHalo
+          provider={props.entry.snapshot}
+          accentColor={props.entry.accentColor}
+          now={props.now}
+          className="z-20"
+        />
+      )}
       <ProviderInstanceIcon
         driverKind={props.entry.driverKind}
         displayName={props.entry.displayName}
@@ -130,8 +151,22 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
           align="center"
         >
           {tooltip}
+          {isUnavailable ? null : (
+            <ProviderUsageTooltipDetails
+              provider={props.entry.snapshot}
+              accentColor={props.entry.accentColor}
+              now={props.now}
+            />
+          )}
         </TooltipPopup>
       </Tooltip>
+      {isUnavailable ? null : (
+        <ProviderResetClock
+          provider={props.entry.snapshot}
+          now={props.now}
+          className={cn("-mt-0.5 pb-1", isDisabled && "opacity-50")}
+        />
+      )}
     </div>
   );
 });
@@ -149,6 +184,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   const m = useMessages();
   const showFavorites = props.showFavorites ?? true;
   const [hoveredInstanceId, setHoveredInstanceId] = useState<ProviderInstanceId | null>(null);
+  // The picker is short-lived, so limits are judged against the time it opened.
+  const [now] = useState(() => Date.now());
   const sidebarContentRef = useRef<HTMLDivElement>(null);
   const [selectedIndicatorTop, setSelectedIndicatorTop] = useState<number | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the selected provider item's DOM offset to position the selection indicator
@@ -164,7 +201,10 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       setSelectedIndicatorTop(null);
       return;
     }
-    setSelectedIndicatorTop(selectedItem.offsetTop + selectedItem.offsetHeight / 2 - 10);
+    // Center on the icon button, not the reset time under it.
+    const button = selectedItem.firstElementChild;
+    const height = button instanceof HTMLElement ? button.offsetHeight : selectedItem.offsetHeight;
+    setSelectedIndicatorTop(selectedItem.offsetTop + height / 2 - 10);
   }, [
     // Adding, removing or reordering providers moves the selected item, so the indicator re-measures.
     props.instanceEntries,
@@ -241,6 +281,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               messageResolver={m}
               onSelectInstance={props.onSelectInstance}
               setHoveredInstanceId={setHoveredInstanceId}
+              now={now}
             />
           ))}
         </div>
