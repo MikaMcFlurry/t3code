@@ -10,6 +10,8 @@ import {
 } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as Clock from "effect/Clock";
@@ -45,6 +47,7 @@ import {
 } from "../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import { limitSwitchCommand } from "./UsageLimitRecoveryWorker.ts";
 
 it.effect("idle sweeps skip SQL until the next wake time or a relevant event", () =>
   Effect.gen(function* () {
@@ -178,6 +181,11 @@ const failedThread = (failedAgoMs: number, resetAgoMs: number) => {
   const candidate: ProjectionStore.ProjectionLimitRecoveryCandidate = {
     id: ThreadId.make("thread:limited"),
     providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+    projectId: ProjectId.make("project:limited"),
+    modelSelection: {
+      instanceId: ProviderInstanceId.make("claude_work"),
+      model: "claude-opus-5-5",
+    },
     status: "failed",
     lastErrorClass: "usage_limit",
     usageLimitResetAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs - resetAgoMs)),
@@ -446,4 +454,68 @@ describe("limitRecoveryCommand arming", () => {
         }).pipe(Effect.provide(layerTest));
       }),
   );
+});
+
+describe("limitSwitchCommand", () => {
+  const claude = (id: string, usedPercent: number): ServerProvider => ({
+    instanceId: ProviderInstanceId.make(id),
+    driver: ProviderDriverKind.make("claudeAgent"),
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-10-19T11:00:00.000Z",
+    models: [{ slug: "claude-opus-5-5", name: "Opus 5.5", isCustom: false, capabilities: null }],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt: "2026-10-19T11:00:00.000Z",
+      windows: [{ id: "five_hour", kind: "session", label: "Session", usedPercent }],
+    },
+  });
+  const settings = {
+    ...DEFAULT_SERVER_SETTINGS,
+    fallbackToAvailableAccounts: true,
+    providerInstances: {
+      [ProviderInstanceId.make("claude_work")]: {
+        driver: ProviderDriverKind.make("claudeAgent"),
+        enabled: true,
+      },
+      [ProviderInstanceId.make("claude_personal")]: {
+        driver: ProviderDriverKind.make("claudeAgent"),
+        enabled: true,
+      },
+    },
+  };
+  // The work account's bars are stale: the turn that just failed is the proof it is spent.
+  const providers = [claude("claude_work", 40), claude("claude_personal", 20)];
+  const input = { providers, settings, nowMs, limitedUntil: new Map<ProviderInstanceId, number>() };
+  const justLimited = failedThread(60_000, -HOUR_MS);
+
+  it("continues the same model on another account with usage left", () => {
+    assert.deepInclude(limitSwitchCommand(justLimited, input), {
+      type: "message.dispatch",
+      manualContinuationOfRunId: RunId.make("run:limited"),
+      modelSelection: {
+        instanceId: ProviderInstanceId.make("claude_personal"),
+        model: "claude-opus-5-5",
+      },
+    });
+  });
+
+  it.each([
+    ["the setting is off", justLimited, { ...input, settings: DEFAULT_SERVER_SETTINGS }],
+    ["the limit was hit long ago", failedThread(HOUR_MS, -HOUR_MS), input],
+    [
+      "the other account hit its own limit here and has not reset",
+      justLimited,
+      {
+        ...input,
+        limitedUntil: new Map([[ProviderInstanceId.make("claude_personal"), nowMs + HOUR_MS]]),
+      },
+    ],
+  ])("waits when %s", (_name, thread, options) => {
+    assert.isNull(limitSwitchCommand(thread, options));
+  });
 });
