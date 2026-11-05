@@ -57,6 +57,15 @@ export function exhaustedUsageWindow(
   now: number,
   model?: string | null,
 ) {
+  return blockingUsageWindow(provider, now, model, (used) => used >= 100);
+}
+
+function blockingUsageWindow(
+  provider: ServerProvider | undefined,
+  now: number,
+  model: string | null | undefined,
+  blocks: (usedPercent: number) => boolean,
+) {
   const windows = planUsageWindows(provider?.driver, provider?.usageLimits?.windows ?? []);
   // Claude's monthly spend cap covers extra usage when the account has plan windows.
   const hasClaudePlanWindows =
@@ -65,7 +74,7 @@ export function exhaustedUsageWindow(
   const exhausted = windows.filter(
     (window) =>
       !(hasClaudePlanWindows && window.id === "monthly_spend") &&
-      (window.usedPercent ?? 0) >= 100 &&
+      blocks(window.usedPercent ?? 0) &&
       (model == null || window.modelIds === undefined || window.modelIds.includes(model)) &&
       (model == null ||
         window.providerIds === undefined ||
@@ -215,16 +224,13 @@ export function limitSwitchReturnSelection(
     return null;
   }
   const origin = input.providers.find((entry) => entry.instanceId === input.origin.instanceId);
-  const current = (origin?.usageLimits?.windows ?? []).filter(
-    (window) =>
-      !window.resetsAt ||
-      !Number.isFinite(Date.parse(window.resetsAt)) ||
-      Date.parse(window.resetsAt) > input.now,
-  );
   // Without a reading there is no evidence the account recovered.
   if ((origin?.usageLimits?.windows ?? []).length === 0) return null;
-  const tightest = Math.min(100, ...current.map((window) => 100 - (window.usedPercent ?? 0)));
-  return tightest >= RETURN_MIN_HEADROOM ? input.origin : null;
+  // Only windows that apply to the model count, as when deciding the account was exhausted.
+  const tooLittleLeft = (used: number) => 100 - used < RETURN_MIN_HEADROOM;
+  return blockingUsageWindow(origin, input.now, input.origin.model, tooLittleLeft)
+    ? null
+    : input.origin;
 }
 
 export function resolveNewThreadModelSelection(
