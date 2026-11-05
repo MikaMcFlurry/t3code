@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as HostResources from "../../../resourceTelemetry/HostResources.ts";
+import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as Project from "../../../project/ProjectService.ts";
@@ -35,6 +36,15 @@ const PreferenceFields = {
     truncated: Schema.Boolean,
   }),
 };
+/** How busy this machine is right now; absent from servers that don't report it. */
+export const EnvironmentLoad = Schema.Struct({
+  cpuUtilization: Schema.NullOr(Schema.Number),
+  cpuCount: Schema.Number,
+  availableMemoryBytes: Schema.Number,
+  totalMemoryBytes: Schema.Number,
+});
+export type EnvironmentLoad = typeof EnvironmentLoad.Type;
+
 const shared = {
   failure: OrchestratorMcpFailure,
   failureMode: "return" as const,
@@ -63,7 +73,7 @@ const Machine = Schema.Struct({
   memoryTotalGb: Schema.Number,
   diskFreeGb: Schema.NullOr(Schema.Number),
 });
-const EnvironmentReadTool = Tool.make("t3_environment_read", {
+export const EnvironmentReadTool = Tool.make("t3_environment_read", {
   ...shared,
   description:
     "Read this server's identity, preferences and current machine load. To pick the least loaded machine, read each linked environment and compare `machine`. Providers and models: `orchestrator_capabilities`.",
@@ -76,6 +86,7 @@ const EnvironmentReadTool = Tool.make("t3_environment_read", {
     preferences: Schema.Struct(PreferenceFields),
     /** Absent from older servers. */
     machine: Schema.optionalKey(Machine),
+    load: Schema.optional(EnvironmentLoad),
   }),
 })
   .annotate(Tool.Readonly, true)
@@ -128,6 +139,27 @@ const McpServersReadTool = Tool.make("t3_mcp_servers_read", {
 })
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
+const EnvironmentLoadsTool = Tool.make("t3_environment_loads", {
+  ...shared,
+  dependencies: [...shared.dependencies, PeerForwarding.PeerForwarding],
+  description:
+    "CPU and memory load of this machine and every reachable linked one, least busy first. Before delegating heavy work or subagents with `delegate_task`, prefer the least busy environment that has the project. `load` is null where the server doesn't report it.",
+  parameters: Tool.EmptyParams,
+  success: Schema.Struct({
+    environments: Schema.Array(
+      Schema.Struct({
+        environmentId: Schema.String,
+        label: Schema.String,
+        current: Schema.Boolean,
+        load: Schema.NullOr(EnvironmentLoad),
+        /** 0 idle to 1 saturated: CPU weighted 0.6, memory in use 0.4. */
+        busy: Schema.NullOr(Schema.Number),
+      }),
+    ),
+  }),
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.Destructive, false);
 const McpServerUpdateTool = Tool.make("t3_mcp_server_update", {
   ...mcpShared,
   description:
@@ -147,4 +179,5 @@ export const EnvironmentToolkit = Toolkit.make(
   EnvironmentPreferencesTool,
   McpServersReadTool,
   McpServerUpdateTool,
+  EnvironmentLoadsTool,
 );
