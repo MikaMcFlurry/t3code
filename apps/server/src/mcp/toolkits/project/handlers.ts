@@ -705,6 +705,13 @@ const launchesThread = McpToolAccess.startsThreads(
         link,
         projectId: thread.projectId,
         modelSelection: thread.modelSelection,
+        ...(input.modelSelection !== undefined &&
+        !replaying &&
+        thread.modelSelection.instanceId !== input.modelSelection.instanceId
+          ? {
+              accountSwitch: `${input.modelSelection.instanceId} is out of usage, so this thread started on ${thread.modelSelection.instanceId} with the same model ("switch to an account with usage left" is on).`,
+            }
+          : {}),
         runId: run?.id ?? null,
         status: run?.status ?? null,
       };
