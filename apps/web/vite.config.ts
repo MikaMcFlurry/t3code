@@ -114,6 +114,10 @@ const namesUnitTest = namedTestFiles?.some((file) => !/\.browser\.test\.tsx?$/.t
 // Hash checkout paths to ports 20000-23999; Vitest's fixed port collides under inherited strictPort.
 // Stay below ephemeral ranges: Windows reserves Hyper-V/WSL blocks there and EACCES is not skipped.
 const browserTestApiPort = 20_000 + ((Hash.string(import.meta.dirname) >>> 0) % 4_000);
+const browserTestExecutable = process.env.T3CODE_BROWSER_TEST_EXECUTABLE?.trim();
+const browserTestProvider = browserTestExecutable
+  ? playwright({ launchOptions: { executablePath: browserTestExecutable } })
+  : playwright();
 
 // Requests under this path never answer, so a test can hold a download open without CDP Fetch
 // interception (Fetch.enable can reply before the test frame's requests pass through it).
@@ -172,7 +176,7 @@ const browserTestProject = {
     browser: {
       enabled: true,
       headless: true,
-      provider: playwright(),
+      provider: browserTestProvider,
       instances: [{ browser: "chromium" }],
       screenshotFailures: false,
       commands: {

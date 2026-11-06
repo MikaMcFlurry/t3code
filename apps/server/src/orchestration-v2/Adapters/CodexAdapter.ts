@@ -198,6 +198,7 @@ import {
 } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import { centralMcpServersForSession } from "@t3tools/provider-core/server/centralMcpServerScope";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   MCP_APP_EXTENSION_ID,
@@ -2013,7 +2014,7 @@ function codexThreadRuntimeParams(input: {
         ? {}
         : { model_reasoning_effort: input.reasoningEffort }),
       ...codexCentralMcpConfig(
-        input.centralMcpServers,
+        centralMcpServersForSession(input.centralMcpServers, mcpSession),
         McpProviderSession.sharedMcpSessionEnvironment("codex", input.mcpSession),
       ),
       // One app-server serves many threads, so the id goes in per-thread shell config, not its env.
