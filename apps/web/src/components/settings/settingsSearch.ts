@@ -1424,6 +1424,15 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "agent-desktop-access",
+    title: "Agent desktop control (Linux)",
+    to: "/settings/browser",
+    scope: "project-defaults",
+    searchTerms: [
+      "computer use linux ubuntu gnome wayland screen mouse keyboard screenshot click type approve",
+    ],
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",

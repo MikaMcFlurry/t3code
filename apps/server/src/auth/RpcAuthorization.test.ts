@@ -117,6 +117,14 @@ describe("RPC authorization scopes", () => {
       expect(requiredScopeForRpcMethod(method)).toBe(AuthOrchestrationOperateScope);
     }
   });
+  it("keeps desktop approval details and decisions behind operate scope", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.subscribeDesktopApprovals)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.desktopApprovalRespond)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+  });
 });
 
 it("requires operate permission for host retry while preserving read-only listing", () => {

@@ -26,6 +26,7 @@
     "./composerContext": "./src/composerContext.ts",
     "./composerContextClipboard": "./src/composerContextClipboard.ts",
     "./desktopAppActivation": "./src/desktopAppActivation.ts",
+    "./desktopApproval": "./src/desktopApproval.ts",
     "./desktopBootstrap": "./src/desktopBootstrap.ts",
     "./desktopBrowser": "./src/desktopBrowser.ts",
     "./device": "./src/device.ts",
