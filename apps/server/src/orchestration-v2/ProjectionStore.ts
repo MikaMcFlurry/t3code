@@ -280,10 +280,11 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "updatedAt"
   | "limitRecovery"
   | "snoozedUntil"
-> & {
-  /** Set when the latest run is a continuation the provider refused with no later reset. */
-  readonly refusedContinuationOfRunId?: RunId;
-};
+> &
+  Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
+    /** Set when the latest run is a continuation the provider refused with no later reset. */
+    readonly refusedContinuationOfRunId?: RunId;
+  };
 
 type LimitRecoveryRow = ProjectionLimitRecoveryCandidate & { readonly latestRunModel: string };
 
@@ -7877,6 +7878,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             pendingRuntimeRequest: null,
             limitRecovery: thread.limitRecovery ?? null,
             snoozedUntil: thread.snoozedUntil ?? null,
+            createdBy: thread.createdBy,
           });
         }
         return candidates;
