@@ -56,6 +56,8 @@ import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 import * as Metrics from "../observability/Metrics.ts";
 import * as ProcessRunner from "../processRunner.ts";
@@ -66,8 +68,6 @@ import {
 } from "../orchestration-v2/Orchestrator.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
 import * as ThreadMessageIntake from "../orchestration-v2/ThreadMessageIntake.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as DueHint from "../scheduling/DueHint.ts";
@@ -548,30 +548,6 @@ export const layer = Layer.effect(
     // Every outcome write names its own run, so a newer run's watch replaces the task's last one.
     // A steering task would otherwise leave one watch per occurrence on a turn that never ends.
     const outcomeWatches = yield* FiberMap.make<ScheduledTaskId>();
-    // Runs start on an account with usage left, as a user's send does. Without these (tests),
-    // runs keep the stored account, as with the setting off.
-    const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
-    const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
-    const withAccountChoice = <A>(
-      fallback: A,
-      choose: Effect.Effect<
-        A,
-        never,
-        | ServerSettings.ServerSettingsService
-        | ProviderRegistry.ProviderRegistry
-        | ThreadManagementService.ThreadManagementService
-      >,
-    ): Effect.Effect<A> =>
-      Option.isNone(serverSettings) || Option.isNone(providerRegistry)
-        ? Effect.succeed(fallback)
-        : choose.pipe(
-            Effect.provideService(ServerSettings.ServerSettingsService, serverSettings.value),
-            Effect.provideService(ProviderRegistry.ProviderRegistry, providerRegistry.value),
-            Effect.provideService(
-              ThreadManagementService.ThreadManagementService,
-              threadManagement,
-            ),
-          );
     const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;
     const secretRequests = yield* SecretRequests.SecretRequests;
     const scheduler = yield* Scheduler.Scheduler;
@@ -604,6 +580,30 @@ export const layer = Layer.effect(
       webhookPolicyBlock !== undefined && task.schedule.type === "webhook"
         ? { ...task, blockedByPolicy: webhookPolicyBlock }
         : task;
+    const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+    const providerRegistry = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
+    // Runs start on an account with usage left, as a user's send does. Without these (tests),
+    // runs keep the stored account, as with the setting off.
+    const withAccountChoice = <A>(
+      fallback: A,
+      choose: Effect.Effect<
+        A,
+        never,
+        | ServerSettings.ServerSettingsService
+        | ProviderRegistry.ProviderRegistry
+        | ThreadManagementService.ThreadManagementService
+      >,
+    ): Effect.Effect<A> =>
+      Option.isNone(serverSettings) || Option.isNone(providerRegistry)
+        ? Effect.succeed(fallback)
+        : choose.pipe(
+            Effect.provideService(ServerSettings.ServerSettingsService, serverSettings.value),
+            Effect.provideService(ProviderRegistry.ProviderRegistry, providerRegistry.value),
+            Effect.provideService(
+              ThreadManagementService.ThreadManagementService,
+              threadManagement,
+            ),
+          );
     const webhookPermits = yield* Ref.make<ReadonlyMap<ScheduledTaskId, Semaphore.Semaphore>>(
       new Map(),
     );
