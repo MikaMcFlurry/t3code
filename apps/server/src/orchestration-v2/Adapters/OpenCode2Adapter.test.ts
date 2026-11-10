@@ -1512,6 +1512,73 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       }),
   );
 
+  const outOfFunds = {
+    type: "provider.quota",
+    message: "This request requires more credits.",
+    status: 402,
+  };
+
+  it.effect("excludes a finished child's undelivered report when the parent fails", () =>
+    Effect.gen(function* () {
+      const gate = makeProviderReplayGate(["finish"]);
+      const { harness, thread, session } = yield* openResumed(
+        [
+          ...launchedAndRunning,
+          ev("session.execution.succeeded", { sessionID: CHILD }, "finish"),
+          subagentReport("msg_report", "CHILD_OK"),
+          ev("session.execution.failed", { sessionID: SESSION, error: outOfFunds }),
+        ],
+        { replayGate: gate },
+      );
+      const turn = yield* thread.startTurn("hi");
+      yield* harness.awaitEventOf("subagent.updated", (e) => e.subagent.status === "running");
+      const pt = thread.currentProviderThread();
+      assert.isTrue(yield* session.hasPendingBackgroundWork!);
+      assert.isTrue(yield* session.hasPendingBackgroundWorkForThread!(pt));
+      assert.deepEqual(yield* session.describePendingBackgroundWork!, [
+        { kind: "subagent", label: "Sleep" },
+      ]);
+      gate.release("finish");
+      assert.equal((yield* turn.awaitTerminal()).status, "failed");
+      assert.isFalse(yield* session.hasPendingBackgroundWorkForThread!(pt));
+      assert.isFalse(yield* session.hasPendingBackgroundWork!);
+      assert.deepEqual(yield* session.describePendingBackgroundWork!, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("excludes a wake whose execution failed before delivery", () =>
+    Effect.gen(function* () {
+      const offered = yield* Deferred.make<void>();
+      const gate = makeProviderReplayGate(["fail"]);
+      const { harness, thread, session } = yield* openResumed(
+        [
+          ...launchedAndRunning,
+          execOk(),
+          execOk(CHILD),
+          subagentReport("msg_report", "CHILD_OK"),
+          execStart(),
+          ev("session.execution.failed", { sessionID: SESSION, error: outOfFunds }, "fail"),
+          modelSel(CHILD, "big-pickle", "none"),
+        ],
+        { replayGate: gate },
+      ).pipe(offerLayer(() => Deferred.succeed(offered, undefined).pipe(Effect.asVoid)));
+      const turn = yield* thread.startTurn("hi");
+      yield* turn.awaitTerminal();
+      yield* Deferred.await(offered);
+      const pt = thread.currentProviderThread();
+      assert.isTrue(yield* session.hasPendingBackgroundWorkForThread!(pt));
+      assert.deepEqual((yield* session.describePendingBackgroundWork!).map((w) => w.kind), ["wake_turn"]);
+      gate.release("fail");
+      yield* harness.awaitEventOf("provider_thread.updated", (e) =>
+        e.providerThread.nativeThreadRef?.nativeId === CHILD &&
+        e.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value === "none"
+      );
+      assert.isFalse(yield* session.hasPendingBackgroundWorkForThread!(pt));
+      assert.isFalse(yield* session.hasPendingBackgroundWork!);
+      assert.deepEqual(yield* session.describePendingBackgroundWork!, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect.each(["running", "finished"] as const)(
     "settles a second subagent call to a %s child with the right report",
     (state) =>
