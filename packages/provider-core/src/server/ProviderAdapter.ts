@@ -889,6 +889,12 @@ export type ProviderAdapterSubagentOutcome = {
   readonly result: OrchestrationV2Subagent["result"];
 };
 
+/** One piece of work that `hasPendingBackgroundWork` found, for a refusal's detail. */
+export type ProviderAdapterV2PendingBackgroundWork = {
+  readonly kind: "background_task" | "subagent" | "wake_turn";
+  readonly label: string | null;
+};
+
 export interface ProviderAdapterSessionRuntime {
   readonly instanceId: ProviderInstanceId;
   readonly driver: ProviderDriverKind;
@@ -910,6 +916,10 @@ export interface ProviderAdapterSessionRuntime {
   readonly hasPendingBackgroundWork?: Effect.Effect<boolean>;
   /** A command can still report its exit after its wait expires. Do not pin idle sessions for it. */
   readonly hasRunningDetachedCommand?: Effect.Effect<boolean>;
+  /** What `hasPendingBackgroundWork` counts as running; empty when it would report false. */
+  readonly describePendingBackgroundWork?: Effect.Effect<
+    ReadonlyArray<ProviderAdapterV2PendingBackgroundWork>
+  >;
   /** Root-subscription probe; replacement checks opt in to subagents owned by the live process. */
   readonly hasPendingBackgroundWorkForThread?: (
     providerThread: OrchestrationV2ProviderThread,
