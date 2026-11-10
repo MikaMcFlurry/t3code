@@ -552,7 +552,10 @@ describe("PiAdapter", () => {
         pi.settled(),
       );
       yield* awaitSession(harness, "ready", fresh);
-      assert.isTrue(yield* harness.session.hasPendingBackgroundWork!);
+      assert.isFalse(yield* harness.session.hasPendingBackgroundWork!);
+      assert.isFalse(
+        yield* harness.session.hasPendingBackgroundWorkForThread!(thread.currentProviderThread()),
+      );
 
       const turn = yield* thread.startTurn("Synthetic wake", CONTINUATION);
       yield* turn.awaitTerminal();
