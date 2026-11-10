@@ -6791,6 +6791,39 @@ describe("ClaudeAdapter rollback", () => {
 });
 
 describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop & recovery", () => {
+  it.effect("counts the active wake, but not a finished buffer, even after its CLI exits", () =>
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      yield* h.startTurn("Run the build in the background.");
+      yield* h.claude.emitAll([wakeTaskStarted, turnOneResult]);
+      yield* h.awaitTerminal(1);
+      assert.deepEqual(yield* h.runtime.describePendingBackgroundWork!, [
+        { kind: "background_task", label: WAKE_TASK_DESCRIPTION },
+      ]);
+      yield* h.claude.emitAndWait(wakeNotification);
+      yield* h.claude.emitAndWait(wakeTurnInit);
+      yield* h.claude.emitAndWait(wakeAssistant);
+      yield* h.awaitContinuation(1);
+      assert.isTrue(yield* h.hasPendingBackgroundWork);
+      assert.deepEqual(yield* h.runtime.describePendingBackgroundWork!, [
+        { kind: "wake_turn", label: WAKE_SUMMARY },
+      ]);
+      yield* h.claude.emitAndWait(wakeResult);
+      assert.isFalse(yield* h.hasPendingBackgroundWork);
+      assert.deepEqual(yield* h.runtime.describePendingBackgroundWork!, []);
+      yield* h.startTurn("Anything else?", { providerTurnOrdinal: 2 });
+      yield* h.claude.endStream;
+      yield* h.awaitTerminal(2);
+      assert.isFalse(yield* h.hasPendingBackgroundWork);
+      assert.deepEqual(yield* h.runtime.describePendingBackgroundWork!, []);
+      assert.isFalse(
+        yield* h.runtime.hasPendingBackgroundWorkForThread!(h.providerThread, {
+          includeSubagents: true,
+        }),
+      );
+    }).pipe(Effect.provide(layerAdapterTest)),
+  );
+
   const scheduleWakeupFrames = (input: {
     readonly toolUseId: string;
     readonly toolInput: Record<string, unknown>;
@@ -8400,7 +8433,7 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
         yield* h.startTurn("How is the build going?", { providerTurnOrdinal: 2 });
         assert.lengthOf(h.claude.offers(), 2);
         assert.lengthOf(h.harness.terminals(), 1);
-        assert.isTrue(yield* h.hasPendingBackgroundWork);
+        assert.isFalse(yield* h.hasPendingBackgroundWork);
 
         yield* h.finishTurn("The build passed; nothing else pending.");
         assert.isFalse(
@@ -8687,11 +8720,18 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
         providerTurnOrdinal: 2,
       });
       assert.equal(h.claude.processCount(), 2);
+      assert.strictEqual(subagentStatus("raced-agent"), "running");
+      assert.isFalse(yield* h.hasPendingBackgroundWork);
+      assert.deepEqual(yield* h.runtime.describePendingBackgroundWork!, []);
       yield* h.claude.emitTo(
         1,
         subagentStarted({ taskId: "own-agent", toolUseId: "toolu-own-agent" }),
       );
       yield* h.harness.awaitMatchingEvent(() => subagentStatus("own-agent") === "running");
+      assert.isTrue(yield* h.hasPendingBackgroundWork);
+      const found = yield* h.runtime.describePendingBackgroundWork!;
+      assert.lengthOf(found, 1);
+      assert.strictEqual(found[0]?.kind, "subagent");
 
       yield* h.claude.endProcess(0);
       yield* Fiber.join(stop);
