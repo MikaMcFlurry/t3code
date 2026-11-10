@@ -411,6 +411,8 @@ const isLiveSessionOf = (state: PiThreadState, nativeId: string | null | undefin
 interface PiWake {
   readonly state: PiThreadState;
   readonly events: Array<PiRpcRecord>;
+  /** Pi settled the native run; only its buffered output still waits for a turn. */
+  settled: boolean;
 }
 
 export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAdapterOptions) {
@@ -2475,8 +2477,14 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           event["type"] !== "response"
         ) {
           pendingWake.events.push(event);
-          if (event["type"] === "agent_start") yield* updateProviderSession("running", null);
-          if (event["type"] === "agent_settled") yield* updateProviderSession("ready", null);
+          if (event["type"] === "agent_start") {
+            pendingWake.settled = false;
+            yield* updateProviderSession("running", null);
+          }
+          if (event["type"] === "agent_settled") {
+            pendingWake.settled = true;
+            yield* updateProviderSession("ready", null);
+          }
           return;
         }
         const state = threadState;
@@ -2490,7 +2498,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               !closed &&
               !stopRequested
             ) {
-              const wake: PiWake = { state, events: [event] };
+              const wake: PiWake = { state, events: [event], settled: false };
               pendingWake = wake;
               if (rollbackBarrier !== null) {
                 yield* stopPendingWake(wake);
@@ -4112,10 +4120,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         idleTimeoutMs: PI_IDLE_CACHE_WARMING_MS,
         events: Stream.fromQueue(events),
         backgroundTasksEndWithProcess: true,
-        // An async pi-subagents run or outlived open tool dies with the Pi process, so the session stays loaded.
+        // Only a wake Pi still runs is work a detach would end; a settled one only waits for its
+        // continuation, which may never come after a failed dispatch. An async pi-subagents run
+        // or outlived open tool dies with the Pi process, so the session stays loaded.
         hasPendingBackgroundWork: Effect.sync(
           () =>
-            pendingWake !== null ||
+            (pendingWake !== null && !pendingWake.settled) ||
             piAsyncRuns.size > 0 ||
             asyncCompletionWakeHolds.size > 0 ||
             hasOutlivedOpenTools(),
@@ -4123,7 +4133,9 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         hasPendingBackgroundWorkForThread: (providerThread, probe) =>
           Effect.sync(
             () =>
-              (pendingWake !== null && pendingWake.state.providerThread.id === providerThread.id) ||
+              (pendingWake !== null &&
+                !pendingWake.settled &&
+                pendingWake.state.providerThread.id === providerThread.id) ||
               hasOutlivedOpenTools(providerThread.id) ||
               (probe?.includeSubagents === true &&
                 ([...piAsyncRuns.values()].some(
