@@ -42,6 +42,7 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
   - **Muse Code**: Reports session/weekly limits after running in a thread (not persisted across restarts).
   - Pure API-key accounts generally do not report subscription limits.
 - **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
+- **In the model picker**: Turn on **Settings → Labs → Usage in the model picker** (web/desktop) or **Usage in the model sheet** (mobile) to compare Claude and Codex accounts while picking, e.g. `5h 72% →2h10m | all: 41% • fable: 18% →3d4h` (5-hour window, weekly window for all models, one-model weekly pools, time to each reset). Amber with ▲ means usage runs ahead of the time left, red with ! nearly used up. On web, two rings around each account icon show the 5-hour and weekly windows. A reset counts as a refill only when it passed after the last reading.
 
 ## Connect a CLIProxyAPI hub
 
