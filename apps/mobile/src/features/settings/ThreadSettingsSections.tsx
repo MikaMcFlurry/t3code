@@ -118,6 +118,7 @@ export function SettingsLabsRouteScreen() {
             {gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
           </Text>
         </View>
+        <ModelSheetUsageSection />
         <MachineBetaSection
           title={gt`Thread groups`}
           icon="square.grid.2x2"
@@ -161,6 +162,30 @@ function LabsWarningPoint(props: {
         <Text className="text-base text-foreground-muted">{props.body}</Text>
       </View>
     </View>
+  );
+}
+
+/** A device preference, so it applies to every environment the sheet shows. */
+function ModelSheetUsageSection() {
+  const savePreferences = useAtomCommand(saveMobilePreferences);
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const gt = useGT();
+  const enabled =
+    AsyncResult.isSuccess(preferences) && preferences.value.modelPickerUsageEnabled === true;
+  return (
+    <SettingsSection title={gt("Beta: Usage in the model sheet")}>
+      <SettingsSwitchRow
+        icon="chart.bar.xaxis"
+        label={gt("Usage in the model sheet")}
+        subtitle={gt(
+          "Show each Claude and Codex account's remaining 5-hour and weekly limits in the model sheet, with a countdown to each reset.",
+        )}
+        value={enabled}
+        onValueChange={(value) => {
+          void savePreferences({ modelPickerUsageEnabled: value });
+        }}
+      />
+    </SettingsSection>
   );
 }
 
