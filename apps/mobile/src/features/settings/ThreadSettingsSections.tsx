@@ -97,6 +97,7 @@ export function SettingsLabsRouteScreen() {
             {gt`Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.`}
           </Text>
         </View>
+        <ModelSheetUsageSection />
         <MachineBetaSection
           title={gt`Thread groups`}
           icon="square.grid.2x2"
@@ -130,6 +131,30 @@ export function SettingsLabsRouteScreen() {
         />
       </ScrollView>
     </SettingsScreen>
+  );
+}
+
+/** A device preference, so it applies to every environment the sheet shows. */
+function ModelSheetUsageSection() {
+  const savePreferences = useAtomCommand(saveMobilePreferences);
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const gt = useGT();
+  const enabled =
+    AsyncResult.isSuccess(preferences) && preferences.value.modelPickerUsageEnabled === true;
+  return (
+    <SettingsSection title={gt("Beta: Usage in the model sheet")}>
+      <SettingsSwitchRow
+        icon="chart.bar.xaxis"
+        label={gt("Usage in the model sheet")}
+        subtitle={gt(
+          "Show each Claude and Codex account's remaining 5-hour and weekly limits in the model sheet, with a countdown to each reset.",
+        )}
+        value={enabled}
+        onValueChange={(value) => {
+          void savePreferences({ modelPickerUsageEnabled: value });
+        }}
+      />
+    </SettingsSection>
   );
 }
 
