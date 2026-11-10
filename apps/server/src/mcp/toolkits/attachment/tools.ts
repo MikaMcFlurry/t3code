@@ -18,6 +18,8 @@ import { Tool, Toolkit } from "effect/ai";
 import * as ServerSecretStore from "../../../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as DocumentText from "../../../provider/DocumentText.ts";
+import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
+import * as Settings from "../../../serverSettings.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
@@ -51,7 +53,14 @@ const AttachmentDiscardTool = Tool.make("t3_attachment_discard", {
 }).annotate(Tool.Destructive, true);
 const AttachmentSendTool = Tool.make("t3_thread_send_attachments", {
   ...shared,
-  dependencies: [...shared.dependencies, DocumentText.DocumentText, Digest.Digest],
+  // The send picks its account like any other (ThreadMessageIntake.messageAccountChoice).
+  dependencies: [
+    ...shared.dependencies,
+    DocumentText.DocumentText,
+    Digest.Digest,
+    ProviderRegistry.ProviderRegistry,
+    Settings.ServerSettingsService,
+  ],
   description:
     "Send attachments to a thread within your mode limits. Retry with the same `clientRequestId`. Success confirms T3 accepted it.",
   parameters: Schema.Struct({
