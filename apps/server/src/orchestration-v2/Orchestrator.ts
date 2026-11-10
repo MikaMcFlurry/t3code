@@ -417,6 +417,22 @@ export interface OrchestratorV2DispatchResult {
   readonly replayed?: true;
 }
 
+type MessageDispatchServerCommand = Extract<
+  OrchestrationV2ServerCommand,
+  { readonly type: "message.dispatch" }
+>;
+
+export interface OrchestratorV2DispatchOptions<E = never> {
+  /**
+   * Picks a message's model selection under the thread's dispatch lock, right before the
+   * command is decided, so it sees every send that committed first. Undefined keeps the
+   * command's own. Other command types ignore it.
+   */
+  readonly resolveModelSelection?:
+    | ((command: MessageDispatchServerCommand) => Effect.Effect<ModelSelection | undefined, E>)
+    | undefined;
+}
+
 export interface OrchestratorV2Shape {
   readonly resumeQueuedRuns: Effect.Effect<number, OrchestratorV2Error>;
   readonly recoverDelegatedTasks: Effect.Effect<void>;
@@ -440,9 +456,10 @@ export interface OrchestratorV2Shape {
   readonly restartContinuationPending: (run: OrchestrationV2Run) => Effect.Effect<boolean>;
   /** Declined continuations emit no thread event; this still wakes waiters. */
   readonly awaitRestartContinuation: (run: OrchestrationV2Run) => Effect.Effect<void>;
-  readonly dispatch: (
+  readonly dispatch: <E = never>(
     command: OrchestrationV2ServerCommand,
-  ) => Effect.Effect<OrchestratorV2DispatchResult, OrchestratorV2Error>;
+    options?: OrchestratorV2DispatchOptions<E>,
+  ) => Effect.Effect<OrchestratorV2DispatchResult, OrchestratorV2Error | E>;
   readonly autoArmLimitRecovery: (input: {
     readonly commandId: CommandId;
     readonly threadId: ThreadId;
@@ -17045,7 +17062,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
 
   // dispatchWithReceiptEffect owns the dispatch span; this wrapper selects the thread locks.
-  const dispatchWithReceipt = Effect.fnUntraced(function* (command: OrchestrationV2ServerCommand) {
+  const dispatchWithReceipt = Effect.fnUntraced(function* <E = never>(
+    command: OrchestrationV2ServerCommand,
+    options?: OrchestratorV2DispatchOptions<E>,
+  ) {
     // The latest stable run is the one with a checkpoint. Wait for a just-completed run's capture,
     // outside the locks its commit takes, so a fork right after a turn starts from that turn.
     if (
@@ -17061,9 +17081,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     ) {
       yield* awaitLaunchWorktree(command.threadId);
     }
+    const resolveModelSelection = options?.resolveModelSelection;
     const dispatch = threadDispatch.withLock(
       commandThreadId(command),
-      dispatchWithReceiptEffect(command),
+      command.type !== "message.dispatch" || resolveModelSelection === undefined
+        ? dispatchWithReceiptEffect(command)
+        : resolveModelSelection(command).pipe(
+            Effect.flatMap((modelSelection) =>
+              dispatchWithReceiptEffect(
+                modelSelection === undefined ? command : { ...command, modelSelection },
+              ),
+            ),
+          ),
     );
     if (command.type === "thread.create" && command.importedNativeThread !== undefined) {
       // Separate app thread locks cannot serialize the check and write of a shared provider ID.
