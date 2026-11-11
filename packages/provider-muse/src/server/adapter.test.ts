@@ -1323,6 +1323,39 @@ describe("MuseAdapterV2", () => {
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 
+  it.effect("stops counting a held wake as running work once Muse completes it", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakeMuse();
+      // No continuation route: the wake is held but never offered.
+      const drainNotifications = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow, {
+        discard: true,
+      });
+      const harness = yield* makeHarness(fake);
+      const previous = yield* startConversation(harness, fake);
+      yield* fake.emit("turn/completed", { turnId: previous.nativeId, terminal: "completed" });
+      yield* harness.takeEvent("turn.terminal");
+      assert.isFalse(yield* harness.runtime.hasPendingBackgroundWork!);
+      yield* fake.emit("turn/started", { turnId: "background-wake" });
+      yield* drainNotifications;
+      assert.isTrue(
+        yield* harness.runtime.hasPendingBackgroundWork!,
+        "a wake turn Muse still runs is running work",
+      );
+      yield* fake.emit("turn/completed", { turnId: "background-wake", terminal: "completed" });
+      yield* drainNotifications;
+      assert.isFalse(
+        yield* harness.runtime.hasPendingBackgroundWork!,
+        "a completed held wake still counts as running work",
+      );
+      // Releasing the idle session acknowledges, since nothing runs any more.
+      yield* harness.runtime.interruptTurn({
+        providerThread: harness.providerThread,
+        providerTurnId: previous.providerTurn.id,
+        requestRuntimeRestart: true,
+      });
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
+
   it.effect("projects native todos with stable identity and removes cancelled steps", () =>
     Effect.gen(function* () {
       const fake = yield* makeFakeMuse();
