@@ -3,7 +3,11 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { describe, expect, it } from "vite-plus/test";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
-import { composerDraftContentChanged, multipleModelSendBlock } from "./composerSend.logic";
+import {
+  composerDraftContentChanged,
+  composerSendRefusal,
+  multipleModelSendBlock,
+} from "./composerSend.logic";
 
 const local = EnvironmentId.make("local");
 const localThread = threadContextRecord(scopeThreadRef(local, ThreadId.make("a")), "Local");
@@ -94,5 +98,30 @@ describe("multipleModelSendBlock", () => {
     { selectionCount: 0 },
   ])("needs a new Git thread with a branch and models (%o)", (override) => {
     expect(multipleModelSendBlock({ ...ready, ...override })).toBe("needs-new-git-thread");
+  });
+});
+
+describe("composerSendRefusal", () => {
+  it("offers Stop next to a refusal over background work, with what still runs", () => {
+    const message =
+      'The previous account is still running background agents or commands, and switching would end them. Wait for them to finish, or press Stop, then send the message again. Still running: background task "npm test", wake turn.';
+    expect(composerSendRefusal(message)).toEqual({
+      title: "Message not sent",
+      description: message,
+      offersBackgroundStop: true,
+    });
+    expect(
+      composerSendRefusal(
+        "Claude is still running background agents or commands, and this model or setting change would end them.",
+      ).offersBackgroundStop,
+    ).toBe(true);
+  });
+
+  it("shows any other refusal without a Stop offer", () => {
+    expect(composerSendRefusal("Thread is archived.")).toEqual({
+      title: "Message not sent",
+      description: "Thread is archived.",
+      offersBackgroundStop: false,
+    });
   });
 });
