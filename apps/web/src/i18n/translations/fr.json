@@ -6556,6 +6556,8 @@
   "075797c48575b7e8": "Afficher la source Markdown",
   "20df453ecfaeffbd": "Afficher le Markdown rendu",
   "6175dd43131634a3": "Utiliser le modèle",
+  "79332dac0ee122a9": "Could not stop background work",
+  "54818c44ae24642f": "Failed to stop the thread.",
   "9e144716c09c86f4": "Fermer le navigateur pendant que l’agent l’utilise ?",
   "fe287dad64a03677": "L’agent contrôle activement ce navigateur. Le fermer peut interrompre l’action en cours.",
   "e6a04e5b5ea8e710": [
@@ -11256,6 +11258,7 @@
   "dc60a55261658ce6": "Configuration",
   "23b8c1f7de1c0d65": "Ouvrir le terminal",
   "d493907255bf9f03": "Travailler en local",
+  "0ce0ab7586e91607": "Stop background work",
   "ca5397d714dca11e": [["name"], ", image zoomable"],
   "a94e7cc3467cdfec": "Cliquez pour zoomer ou revenir à l’ajustement. Pincez ou utilisez Ctrl+molette pour zoomer, faites défiler ou glissez pour vous déplacer. Utilisez Enter pour basculer le zoom, plus ou moins pour zoomer, et 0 pour ajuster.",
   "9cdd66bcf2496b9b": ["Zoom ", ["percent"], " %"],

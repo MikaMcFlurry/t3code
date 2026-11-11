@@ -6515,6 +6515,8 @@
   "075797c48575b7e8": "Mostrar o código Markdown",
   "20df453ecfaeffbd": "Mostrar o Markdown renderizado",
   "6175dd43131634a3": "Usar modelo",
+  "79332dac0ee122a9": "Could not stop background work",
+  "54818c44ae24642f": "Failed to stop the thread.",
   "9e144716c09c86f4": "Fechar o navegador enquanto o agente o usa?",
   "fe287dad64a03677": "O agente está controlando este navegador. Fechá-lo pode interromper a ação atual no navegador.",
   "e6a04e5b5ea8e710": [
@@ -11219,6 +11221,7 @@
   "dc60a55261658ce6": "Configuração",
   "23b8c1f7de1c0d65": "Abrir terminal",
   "d493907255bf9f03": "Trabalhar localmente",
+  "0ce0ab7586e91607": "Stop background work",
   "ca5397d714dca11e": [["name"], ", imagem com zoom"],
   "a94e7cc3467cdfec": "Clique para aumentar o zoom ou voltar ao ajuste. Faça pinça ou Ctrl+rolagem para dar zoom e role ou arraste para mover. Use Enter para alternar o zoom, mais ou menos para dar zoom e 0 para ajustar.",
   "9cdd66bcf2496b9b": ["Zoom de ", ["percent"], "%"],
