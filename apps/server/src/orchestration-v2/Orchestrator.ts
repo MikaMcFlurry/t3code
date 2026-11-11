@@ -270,6 +270,10 @@ export class OrchestratorDispatchError extends Schema.TaggedError<OrchestratorDi
   }
 }
 
+// Background work started after a switch's wait check: the send queues instead of being refused.
+// Internal to dispatchMessage, which redoes the dispatch queued and never lets it escape.
+class SwitchWaitRetry extends Schema.TaggedError<SwitchWaitRetry>()("SwitchWaitRetry", {}) {}
+
 export class OrchestratorThreadAlreadyExistsError extends Schema.TaggedError<OrchestratorThreadAlreadyExistsError>()(
   "OrchestratorThreadAlreadyExistsError",
   { commandId: CommandId, threadId: ThreadId },
@@ -7908,6 +7912,31 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
   ) {
+    const eventsBefore = yield* Ref.get(events);
+    const effectsBefore = yield* Ref.get(effects);
+    return yield* dispatchMessageAttempt(command, events, effects, false).pipe(
+      Effect.catchTags({
+        SwitchWaitRetry: () =>
+          // Nothing of the first attempt is kept, so the send is written exactly once.
+          Ref.set(events, eventsBefore).pipe(
+            Effect.andThen(Ref.set(effects, effectsBefore)),
+            Effect.andThen(
+              dispatchMessageAttempt(command, events, effects, true).pipe(
+                Effect.catchTags({
+                  SwitchWaitRetry: () => Effect.die("A queued switch wait cannot wait again"),
+                }),
+              ),
+            ),
+          ),
+      }),
+    );
+  });
+  const dispatchMessageAttempt = Effect.fn("Orchestrator.dispatchMessageAttempt")(function* (
+    command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
+    waitForBackgroundWork: boolean,
+  ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
     const keepRunIds = [
       command.manualContinuationOfRunId,
@@ -8737,7 +8766,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       steerFollowUpSource === undefined &&
       latestRun != null &&
       startsOrQueuesRun &&
-      ((command.createdBy === "user" && backgroundWorkWaits.has(command.threadId)) ||
+      (waitForBackgroundWork ||
+        (command.createdBy === "user" && backgroundWorkWaits.has(command.threadId)) ||
         (!freshContext &&
           (yield* switchWaitsForBackgroundWork({
             projection,
@@ -9271,7 +9301,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           continue;
         }
         // An account switch that resumes the busy session's native thread waits in the queue
-        // above, so one that still reaches here raced new background work.
+        // above. Work that started after that check redoes the dispatch on the queued path.
+        if (!waitForBackgroundWork && startsOrQueuesRun && activeRun === undefined) {
+          return yield* new SwitchWaitRetry();
+        }
         const running = yield* describeSessionsBackgroundWork([detaching.id]);
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
