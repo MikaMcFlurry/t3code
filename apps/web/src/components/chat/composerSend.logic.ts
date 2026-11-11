@@ -1,9 +1,11 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadContextRecord } from "@t3tools/contracts/composerContext";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isBackgroundWorkRefusal } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
 import { collectInlineContextIds } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { stackedThreadToast } from "../ui/toastHelpers";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
 
 /** Compare user content, including edited image bytes, without treating upload metadata as an edit. */
@@ -40,6 +42,37 @@ export function composerSendRefusal(message: string, resolve: MessageResolver = 
     description: message,
     offersBackgroundStop: isBackgroundWorkRefusal(message),
   };
+}
+
+/**
+ * The toast for a refused send. Its Stop is bound to the refused thread: the toast outlives
+ * navigation, and a Stop that read the open thread at click time would stop another thread.
+ */
+export function composerSendRefusalToast(
+  input: {
+    readonly message: string;
+    readonly threadRef: ScopedThreadRef;
+    readonly isServerThread: boolean;
+    readonly onStopBackgroundWork: (threadRef: ScopedThreadRef) => void;
+  },
+  resolve: MessageResolver = m,
+) {
+  const refusal = composerSendRefusal(input.message, resolve);
+  const { threadRef } = input;
+  return stackedThreadToast({
+    type: "error",
+    title: refusal.title,
+    description: refusal.description,
+    ...(input.isServerThread ? { data: { threadRef } } : {}),
+    ...(refusal.offersBackgroundStop
+      ? {
+          actionProps: {
+            children: resolve(msg("Stop background work")),
+            onClick: () => input.onStopBackgroundWork(threadRef),
+          },
+        }
+      : {}),
+  });
 }
 
 /** Attached threads the prompt still links to; replacing linked text leaves stale records. */
