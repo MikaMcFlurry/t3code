@@ -6505,6 +6505,8 @@
   "075797c48575b7e8": "Mostrar el código fuente markdown",
   "20df453ecfaeffbd": "Mostrar el markdown renderizado",
   "6175dd43131634a3": "Usar plantilla",
+  "79332dac0ee122a9": "Could not stop background work",
+  "54818c44ae24642f": "Failed to stop the thread.",
   "9e144716c09c86f4": "¿Cerrar el navegador mientras el agente lo está usando?",
   "fe287dad64a03677": "El agente está controlando este navegador. Cerrarlo puede interrumpir la acción actual del navegador.",
   "e6a04e5b5ea8e710": [
@@ -11182,6 +11184,7 @@
   "dc60a55261658ce6": "Configuración",
   "23b8c1f7de1c0d65": "Abrir terminal",
   "d493907255bf9f03": "Trabajar en local",
+  "0ce0ab7586e91607": "Stop background work",
   "ca5397d714dca11e": [["name"], ", imagen ampliable"],
   "a94e7cc3467cdfec": "Haz clic para acercar o volver a ajustar. Pellizca o usa Ctrl+desplazamiento para hacer zoom; desplázate o arrastra para moverte. Usa Enter para alternar el zoom, más o menos para hacer zoom y 0 para ajustar.",
   "9cdd66bcf2496b9b": ["Zoom al ", ["percent"], " %"],

@@ -6579,6 +6579,8 @@
   "075797c48575b7e8": "Markdown-Quelltext anzeigen",
   "20df453ecfaeffbd": "Gerendertes Markdown anzeigen",
   "6175dd43131634a3": "Vorlage verwenden",
+  "79332dac0ee122a9": "Hintergrundarbeit konnte nicht gestoppt werden",
+  "54818c44ae24642f": "Der Thread konnte nicht gestoppt werden.",
   "9e144716c09c86f4": "Browser schließen, während der Agent ihn verwendet?",
   "fe287dad64a03677": "Der Agent steuert diesen Browser gerade. Das Schließen kann die aktuelle Browseraktion unterbrechen.",
   "e6a04e5b5ea8e710": [
@@ -11317,6 +11319,7 @@
   "dc60a55261658ce6": "Setup",
   "23b8c1f7de1c0d65": "Terminal öffnen",
   "d493907255bf9f03": "Lokal arbeiten",
+  "0ce0ab7586e91607": "Hintergrundarbeit stoppen",
   "ca5397d714dca11e": [["name"], ", zoombares Bild"],
   "a94e7cc3467cdfec": "Klicke zum Vergrößern oder zum Einpassen. Zum Zoomen zusammenziehen oder Ctrl+Scrollen, zum Verschieben scrollen oder ziehen. Enter schaltet den Zoom um, Plus oder Minus zoomt, 0 passt ein.",
   "9cdd66bcf2496b9b": [["percent"], " % Zoom"],

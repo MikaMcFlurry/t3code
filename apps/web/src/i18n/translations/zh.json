@@ -5880,6 +5880,8 @@
   "075797c48575b7e8": "显示 Markdown 源码",
   "20df453ecfaeffbd": "显示渲染后的 Markdown",
   "6175dd43131634a3": "使用模板",
+  "79332dac0ee122a9": "Could not stop background work",
+  "54818c44ae24642f": "Failed to stop the thread.",
   "9e144716c09c86f4": "关闭智能体正在使用的浏览器？",
   "fe287dad64a03677": "智能体正在操作这个浏览器，关闭它可能会中断当前操作。",
   "e6a04e5b5ea8e710": [
@@ -10322,6 +10324,7 @@
   "dc60a55261658ce6": "设置",
   "23b8c1f7de1c0d65": "打开终端",
   "d493907255bf9f03": "在本地工作",
+  "0ce0ab7586e91607": "Stop background work",
   "ca5397d714dca11e": [["name"], "，可缩放图片"],
   "a94e7cc3467cdfec": "点击放大或恢复适应窗口。双指捏合或按住 Ctrl 滚动可缩放，滚动或拖动可平移。按 Enter 切换缩放，按加号或减号缩放，按 0 适应窗口。",
   "9cdd66bcf2496b9b": ["缩放 ", ["percent"], "%"],
