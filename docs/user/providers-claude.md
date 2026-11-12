@@ -16,6 +16,7 @@ Add a second Claude instance in **Settings → Providers** (or **Add Claude acco
 - Existing threads can only switch between Claude instances sharing the same config directory.
 - Put API keys and endpoint overrides in **Environment variables** (not **Launch arguments**).
 - Paths in `--settings` and `--append-system-prompt-file` expand `~` to the server's home directory; other relative paths resolve from the thread's workspace.
+- Each config directory keeps its own auto memory. To give accounts one memory per project, turn on **Share project memory across Claude accounts** in each Claude instance's settings. Sessions started afterwards keep memory in a `claude-memory` folder in T3 Code's data directory; earlier memory stays in the account's directory and is not copied. An `autoMemoryDirectory` in `--settings` or the account's Claude settings still takes precedence.
 
 ## Compact long conversations
 
