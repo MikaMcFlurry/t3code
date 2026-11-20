@@ -9063,11 +9063,7 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
           harness.terminalEvents().map((event) => event.status),
           ["completed", "failed"],
         );
-      }).pipe(
-        Effect.provide(
-          Layer.mergeAll(IdAllocator.layer, McpProviderSessions.layer, NodeServices.layer),
-        ),
-      ),
+      }).pipe(Effect.provide(layerAdapterTest)),
     ),
   );
 
