@@ -13474,6 +13474,9 @@
   "24acaf6376f08666": ["Thème ", ["theme"]],
   "fc81bc22e1922b68": ["Apparence ", ["mode"]],
   "8d545d54c0a9e950": "Masque les commandes, modifications et recherches lancées par les agents. Masquer les réussis garde les échecs. Zen n’affiche que les réponses finales. Les approbations, questions et erreurs s’affichent toujours.",
+  "3afb8ca84915e986": "Autorisez l’accès à l’appareil photo dans les Réglages pour prendre des photos.",
+  "3d4320b2497d393d": "Impossible d’ouvrir l’appareil photo.",
+  "a21fcfe973803872": "Prendre une photo",
   "8c543c73a3b7c3f5": "Retirer un serveur MCP",
   "97c5edf5963a188d": "Lister les serveurs MCP",
   "aef5df95b3f3c660": [

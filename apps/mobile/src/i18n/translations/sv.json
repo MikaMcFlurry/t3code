@@ -13287,6 +13287,9 @@
   "24acaf6376f08666": ["Temat ", ["theme"]],
   "fc81bc22e1922b68": ["Utseende ", ["mode"]],
   "8d545d54c0a9e950": "Dölj kommandon, redigeringar och sökningar som agenter kör. Dölj lyckade behåller misslyckanden. Zen visar bara slutliga svar. Godkännanden, frågor och fel visas alltid.",
+  "3afb8ca84915e986": "Tillåt kameraåtkomst i Inställningar för att ta foton.",
+  "3d4320b2497d393d": "Det gick inte att öppna kameran.",
+  "a21fcfe973803872": "Ta foto",
   "8c543c73a3b7c3f5": "Ta bort en MCP-server",
   "97c5edf5963a188d": "Lista MCP-servrar",
   "aef5df95b3f3c660": [

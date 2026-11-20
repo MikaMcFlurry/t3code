@@ -13417,6 +13417,9 @@
   "24acaf6376f08666": ["Tema ", ["theme"]],
   "fc81bc22e1922b68": ["Aparência ", ["mode"]],
   "8d545d54c0a9e950": "Oculta os comandos, edições e pesquisas que os agentes executam. \"Ocultar bem-sucedidas\" mantém as falhas. Zen mostra só as respostas finais. Aprovações, perguntas e erros sempre aparecem.",
+  "3afb8ca84915e986": "Permita o acesso à câmera nos Ajustes para tirar fotos.",
+  "3d4320b2497d393d": "Não foi possível abrir a câmera.",
+  "a21fcfe973803872": "Tirar foto",
   "8c543c73a3b7c3f5": "Remover um servidor MCP",
   "97c5edf5963a188d": "Listar servidores MCP",
   "aef5df95b3f3c660": [
