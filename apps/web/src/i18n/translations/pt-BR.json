@@ -11899,6 +11899,23 @@
   "2e8204f5adb9ab51": "Vincular T3 Chat",
   "15d0b952ce2b6cf7": "Gerenciar túneis",
   "2851d4a61427a90d": "Seus túneis acabaram (eles custam dinheiro para nós).",
+  "d92d1201f3aa424b": "(no arguments)",
+  "cb85d4a9792068d5": "Allow desktop control?",
+  "d026764631290844": [
+    "Thread ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " wants to run the desktop action \"",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "\". Review the exact input before allowing it. It is shown only for this pending decision and is not saved by the approval broker."
+  ],
   "923433741e1c10a2": "Conectado",
   "55deb73d09aefc3a": "Aguardando aprovação…",
   "54749e4dbf685fcb": "Reconectando…",
@@ -16330,6 +16347,7 @@
     ". Aprove apenas se o dispositivo à sua frente mostrar este código."
   ],
   "7c5eb60743d53f71": "Negar",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "Confiável desde",
     " ",
@@ -17137,6 +17155,14 @@
   "6a328224de0502b9": "padrão",
   "3a6db4ed8fb7bb53": "Pesquisar fontes…",
   "ea08337bcadd35b4": "Nenhuma fonte encontrada.",
+  "b7696998059e07cc": "Ask every time",
+  "9f31362c726e9d69": "Not in full access",
+  "338adc52f3ecfbdb": "Never ask",
+  "a58f115b3fd97146": "Reset agent desktop control to default",
+  "5df0fe31bd236071": "Agent desktop control",
+  "36dd8189b115f566": "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
+  "3986789c00214bc4": "Reset agent desktop approval to default",
+  "e1941f5c6591dc23": "Desktop approval",
   "552e844450a93349": "Os dados do perfil do navegador não estão disponíveis para limpeza.",
   "80015361e96c9fa9": "Sistema",
   "a5e20701f9d2dcdd": "Claro",
@@ -17224,6 +17250,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Let agents in this project see and control this machine's desktop. Linux needs",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Let agents see and control this machine's desktop; projects can override it. Linux needs ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
   ],
   "093c68324c1b1280": "Adicionar perfil",
   "1f404c456e5b2a0b": "Perfil em branco",
@@ -20836,6 +20893,9 @@
   ],
   "625f25278bc683ba": "Ambiente escolhido (indisponível)",
   "e69e34d4f44d4136": "Integrado",
+  "e55879a6a62fd41a": "computer use linux ubuntu gnome wayland windows screen mouse keyboard screenshot click type approve",
+  "05495b9974333523": "Agent desktop approval",
+  "eb04997423c85584": "computer use approve ask every time full access standing never ask desktop control",
   "cddc988a3dec56bf": "Usa o commit mais recente do branch remoto rastreado pelo branch base, mesmo que o nome seja diferente. Caso contrário, usa o branch de mesmo nome no origin. Usa seu branch local se esse branch remoto não existir.",
   "16c4d5f3c37666d0": "Redefinir \"Novos worktrees começam a partir do remoto\" para o padrão",
   "d013fecdabd3c75f": "Iniciar novos worktrees do remoto por padrão",
