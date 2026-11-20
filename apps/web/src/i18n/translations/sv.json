@@ -9668,6 +9668,7 @@
   ],
   "2835d616ab00b6b4": "Ta bort undanlagd prompt",
   "ce0cbeabf2f6e711": "Inget undanlagt än.",
+  "ee6e4c4557dd5dcc": "Använder {model} på {provider}",
   "5a5592b3c14b2ce4": [
     "Tryck på ",
     {
@@ -17625,6 +17626,9 @@
   "2aaeffe4fe3d29d7": "Importera från t3.json",
   "84f1752d64c3152e": "Lägg till åtgärder som den här utcheckningen deklarerar utan att redigera dem först.",
   "3b893da0373ab50e": "Lägg till åtgärd",
+  "65b9b10be54c41fb": "När ett konto får slut på användning fortsätter trådar som når en gräns med samma modell på ett annat konto hos den leverantören och sedan hos en annan leverantör. Nya trådar provar reservmodellen först.",
+  "ca8fddd33a9c8336": "Återställ byte till tillgängliga konton",
+  "579c4931f3e68d7d": "Byt till ett konto med användning kvar",
   "7802c1a28d81ded4": "Leverantören är inte tillgänglig i den här miljön.",
   "ac497701853768ee": [["provider"], " är avstängd."],
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
@@ -20688,6 +20692,7 @@
   ],
   "625f25278bc683ba": "Vald miljö (inte tillgänglig)",
   "e69e34d4f44d4136": "Inbyggd",
+  "f1c790c336d8fa09": "automatiskt konto leverantör användning gräns nya trådar",
   "cddc988a3dec56bf": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
   "16c4d5f3c37666d0": "Återställ nya worktrees startar från fjärr till standard",
   "d013fecdabd3c75f": "Starta nya worktrees från fjärrgrenen som standard",

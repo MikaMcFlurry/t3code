@@ -9802,6 +9802,7 @@
   ],
   "2835d616ab00b6b4": "Abgelegten Prompt löschen",
   "ce0cbeabf2f6e711": "Noch nichts abgelegt.",
+  "ee6e4c4557dd5dcc": "{model} auf {provider} wird verwendet",
   "5a5592b3c14b2ce4": [
     "Drücke ",
     {
@@ -17798,6 +17799,9 @@
   "2aaeffe4fe3d29d7": "Aus t3.json importieren",
   "84f1752d64c3152e": "Von diesem Checkout deklarierte Aktionen hinzufügen, ohne sie vorher zu bearbeiten.",
   "3b893da0373ab50e": "Aktion hinzufügen",
+  "65b9b10be54c41fb": "Wenn das Kontingent eines Kontos aufgebraucht ist, laufen Threads, die ein Limit erreichen, mit demselben Modell auf einem anderen Konto dieses Anbieters weiter, dann bei einem anderen Anbieter. Neue Threads versuchen zuerst das Ausweichmodell.",
+  "ca8fddd33a9c8336": "Wechsel zu verfügbaren Konten zurücksetzen",
+  "579c4931f3e68d7d": "Zu einem Konto mit verbleibendem Kontingent wechseln",
   "7802c1a28d81ded4": "Dieser Anbieter ist in dieser Umgebung nicht verfügbar.",
   "ac497701853768ee": [["provider"], " ist ausgeschaltet."],
   "200ff55eaf23c2f1": [["provider"], " ist nicht verfügbar."],
@@ -20861,6 +20865,7 @@
   ],
   "625f25278bc683ba": "Gewählte Umgebung (nicht verfügbar)",
   "e69e34d4f44d4136": "Integriert",
+  "f1c790c336d8fa09": "automatisch Konto Anbieter Kontingent Limit neue Threads",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "16c4d5f3c37666d0": "Neue Worktrees starten vom Remote auf Standard zurücksetzen",
   "d013fecdabd3c75f": "Neue Worktrees standardmäßig vom Remote starten",

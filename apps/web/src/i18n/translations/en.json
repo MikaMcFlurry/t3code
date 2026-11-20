@@ -9557,6 +9557,7 @@
   ],
   "2835d616ab00b6b4": "Delete stashed prompt",
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
+  "ee6e4c4557dd5dcc": "Using {model} on {provider}",
   "5a5592b3c14b2ce4": [
     "Press ",
     {
@@ -17509,6 +17510,9 @@
   "2aaeffe4fe3d29d7": "Import from t3.json",
   "84f1752d64c3152e": "Add actions declared by this checkout without editing them first.",
   "3b893da0373ab50e": "Add action",
+  "65b9b10be54c41fb": "When an account runs out of usage, threads that hit a limit continue with the same model on another account of that provider, then on another provider. New threads try the fallback model first.",
+  "ca8fddd33a9c8336": "Reset switching to available accounts to default",
+  "579c4931f3e68d7d": "Switch to an account with usage left",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
   "ac497701853768ee": [["provider"], " is turned off."],
   "200ff55eaf23c2f1": [["provider"], " is unavailable."],
@@ -20539,6 +20543,7 @@
   ],
   "625f25278bc683ba": "Chosen environment (unavailable)",
   "e69e34d4f44d4136": "Built-in",
+  "f1c790c336d8fa09": "automatic account provider out of usage limit new threads",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "16c4d5f3c37666d0": "Reset new worktrees start from remote to default",
   "d013fecdabd3c75f": "Start new worktrees from remote by default",

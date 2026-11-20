@@ -9752,6 +9752,7 @@
   ],
   "2835d616ab00b6b4": "Excluir prompt guardado",
   "ce0cbeabf2f6e711": "Nada guardado ainda.",
+  "ee6e4c4557dd5dcc": "Usando {model} em {provider}",
   "5a5592b3c14b2ce4": [
     "Pressione ",
     {
@@ -17758,6 +17759,9 @@
   "2aaeffe4fe3d29d7": "Importar do t3.json",
   "84f1752d64c3152e": "Adiciona as ações declaradas por este checkout sem editá-las antes.",
   "3b893da0373ab50e": "Adicionar ação",
+  "65b9b10be54c41fb": "Quando uma conta fica sem uso, as threads que atingem um limite continuam com o mesmo modelo em outra conta desse provedor e depois em outro provedor. Novas threads tentam primeiro o modelo alternativo.",
+  "ca8fddd33a9c8336": "Redefinir a mudança para contas disponíveis",
+  "579c4931f3e68d7d": "Mudar para uma conta com uso disponível",
   "7802c1a28d81ded4": "Este provedor não está disponível neste ambiente.",
   "ac497701853768ee": [["provider"], " está desativado."],
   "200ff55eaf23c2f1": [["provider"], " está indisponível."],
@@ -20811,6 +20815,7 @@
   ],
   "625f25278bc683ba": "Ambiente escolhido (indisponível)",
   "e69e34d4f44d4136": "Integrado",
+  "f1c790c336d8fa09": "automático conta provedor uso limite novas conversas",
   "cddc988a3dec56bf": "Usa o commit mais recente do branch remoto rastreado pelo branch base, mesmo que o nome seja diferente. Caso contrário, usa o branch de mesmo nome no origin. Usa seu branch local se esse branch remoto não existir.",
   "16c4d5f3c37666d0": "Redefinir \"Novos worktrees começam a partir do remoto\" para o padrão",
   "d013fecdabd3c75f": "Iniciar novos worktrees do remoto por padrão",
