@@ -12,6 +12,8 @@ import { textDirection } from "~/textDirection";
 import { modelPickerModelKey } from "./modelPickerKeys";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import type { ProviderUsageHeadroom } from "@t3tools/shared/usageLimits";
+import { ProviderUsageText } from "./ModelPickerUsage";
 
 export const ModelListRow = memo(function ModelListRow(props: {
   index: number;
@@ -36,6 +38,11 @@ export const ModelListRow = memo(function ModelListRow(props: {
   notice?: string | undefined;
   jumpLabel?: string | null;
   disabledReason?: string | null;
+  /** This model's usage text, while the Labs setting is on and the row needs its own. */
+  usageHeadroom?: ProviderUsageHeadroom | null;
+  /** A window that stops this model is used up: dimmed, still selectable. */
+  usageExhausted?: boolean;
+  usageNow?: number;
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
@@ -52,6 +59,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
       index={props.index}
       value={modelPickerModelKey(props.instanceId, props.slug)}
       disabled={Boolean(props.disabledReason)}
+      data-usage-exhausted={props.usageExhausted ? "" : undefined}
       className={cn(
         "group relative w-full !min-w-0 max-w-full cursor-pointer",
         props.disabledReason &&
@@ -67,13 +75,13 @@ export const ModelListRow = memo(function ModelListRow(props: {
         acpRegistryIconUrl={props.acpRegistryIconUrl}
         showBadge={props.showInstanceBadge}
         badgeText={props.providerBadgeText}
-        className="h-4"
+        className={cn("h-4", props.usageExhausted && "opacity-55")}
         size="compact"
         iconClassName="size-4"
         indicatorBackground="var(--popover)"
       />
       <div className="min-w-0 flex-1 text-left">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className={cn("flex min-w-0 items-center gap-2", props.usageExhausted && "opacity-55")}>
           <div
             className="min-w-0 truncate text-sm font-normal leading-snug"
             // Names the row in full on hover only when it is cut off.
@@ -99,6 +107,14 @@ export const ModelListRow = memo(function ModelListRow(props: {
             >
               {gt({ context: "badge on a newly added model" })`New`}
             </span>
+          ) : null}
+          {props.usageHeadroom ? (
+            <ProviderUsageText
+              headroom={props.usageHeadroom}
+              now={props.usageNow ?? 0}
+              // Takes only the room the name leaves, so the name is never cut for the usage.
+              className="min-w-0 flex-1 basis-0 truncate whitespace-nowrap text-end text-2xs"
+            />
           ) : null}
           {props.unavailable ? (
             <Badge variant="outline" size="sm">
