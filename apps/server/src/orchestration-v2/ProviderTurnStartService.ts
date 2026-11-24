@@ -106,6 +106,7 @@ import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter"
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { restartSteerPrompt } from "./restartSteerPrompt.ts";
 import * as ProjectStore from "./ProjectStore.ts";
+import { isBufferedProviderNotification } from "./NotificationMailbox.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -1075,6 +1076,9 @@ export const layer: Layer.Layer<
       const slashCommandMessageIds = new Set(
         projection.messages.filter(isSlashCommandMessage).map((candidate) => candidate.id),
       );
+      const bufferedWakeMessageIds = new Set(
+        projection.messages.filter(isBufferedProviderNotification).map((candidate) => candidate.id),
+      );
       let deliveredRuns: ReadonlySet<RunId> | undefined;
       const deliveredRunIds = () =>
         (deliveredRuns ??= new Set(
@@ -1154,8 +1158,9 @@ export const layer: Layer.Layer<
                   )) ||
                   (source.status === "completed" &&
                     handoff.delivery === undefined &&
-                    // Slash command turns defer history to the next turn.
-                    slashCommandMessageIds.has(source.userMessageId))),
+                    // Slash command turns and buffered wakes defer history to the next turn.
+                    (slashCommandMessageIds.has(source.userMessageId) ||
+                      bufferedWakeMessageIds.has(source.userMessageId)))),
             )));
       const isSideChatHandoff = (handoff: OrchestrationV2ContextHandoff) =>
         projection.thread.lineage.sideChat === true &&
@@ -1898,6 +1903,9 @@ export const layer: Layer.Layer<
       let effectiveHandoffs = handoffs;
       let resumeFellBack = false;
       const slashCommand = isSlashCommandMessage(providerMessage);
+      // A buffered wake replays output its native session already produced and sends no prompt,
+      // so it carries no history: the next turn that prompts gets the pending handoffs.
+      const promptsNothing = isBufferedProviderNotification(providerMessage);
       const goalDriver =
         session.driver === "codex" ||
         session.driver === "claudeAgent" ||
@@ -2883,7 +2891,9 @@ export const layer: Layer.Layer<
             Effect.as(true),
             Effect.catchTags({ ContextHandoffBudgetError: () => Effect.succeed(false) }),
           );
-          if (fits) return resumed.success;
+          // A buffered wake prompts nothing: a fresh native session it opened would never be
+          // written, so the next turn's resume could not find it. That turn moves instead.
+          if (fits || promptsNothing) return resumed.success;
           const freshThread = { ...resumed.success, nativeThreadRef: null };
           const freshContext = handoffContextForThread(freshThread);
           const handoff = rewoundHandoff ?? (yield* recoveryHandoff)?.handoff;
@@ -2910,6 +2920,9 @@ export const layer: Layer.Layer<
           (resumed.failure._tag === "ProviderAdapterThreadInUseError" ||
             outcomeUnknown(resumed.failure))
         ) {
+          return yield* loadFromProvider(Effect.fail(resumed.failure));
+        }
+        if (resumed._tag === "Failure" && promptsNothing) {
           return yield* loadFromProvider(Effect.fail(resumed.failure));
         }
 
@@ -3364,7 +3377,7 @@ export const layer: Layer.Layer<
           // Delivery is what first stores a retry handoff; every other one is already stored.
           const unstoredHandoffIds = new Set(retryHandoffIds);
           const delivery = yield* deliverContextHandoffs({
-            handoffs: [...effectiveHandoffs, ...retryHandoff.handoffs],
+            handoffs: promptsNothing ? [] : [...effectiveHandoffs, ...retryHandoff.handoffs],
             deferInline: compact || slashCommand,
             providerThread: targetThread,
             runId: run.id,
@@ -3399,7 +3412,7 @@ export const layer: Layer.Layer<
           const redeliveredSideChatHandoff =
             activeSideChatHandoff?.delivery === undefined ? undefined : pendingSideChatHandoff;
           const deferSideChatContext =
-            activeSideChatHandoff !== undefined && (compact || slashCommand);
+            activeSideChatHandoff !== undefined && (compact || slashCommand || promptsNothing);
           // Like history, the side chat context waits for a turn that sends a prompt.
           const sideChatContext =
             activeSideChatHandoff === undefined || deferSideChatContext
@@ -3422,7 +3435,7 @@ export const layer: Layer.Layer<
           const { resume: _resume, ...contextInput } = startInput;
           const { message: resumeMessage, resume: _resumeIntent, ...resumeInput } = startInput;
           const missedAttachments =
-            compact || slashCommand
+            compact || slashCommand || promptsNothing
               ? []
               : pendingAttachments(retryHandoff).filter(
                   (missed) =>
