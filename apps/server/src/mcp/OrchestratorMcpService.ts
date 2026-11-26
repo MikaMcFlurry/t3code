@@ -3009,7 +3009,7 @@ const make = Effect.gen(function* () {
         operation: "delegate-task",
       });
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
-      const target = yield* resolveTargetRechecking({
+      const resolvedTarget = yield* resolveTargetRechecking({
         parent,
         target: input.target,
         providers,
@@ -3017,6 +3017,19 @@ const make = Effect.gen(function* () {
         skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
         skipAgentModeRefusal: isRetryOfAcceptedDelegation,
       });
+      // A replayed command keeps the account it was accepted on.
+      const target: ResolvedTarget = isRetryOfAcceptedDelegation
+        ? resolvedTarget
+        : {
+            ...resolvedTarget,
+            modelSelection: yield* ThreadMessageIntake.availableDelegationAccount(
+              resolvedTarget.modelSelection,
+              parent.thread.projectId,
+            ).pipe(
+              Effect.provideService(ServerSettings.ServerSettingsService, serverSettings),
+              Effect.provideService(ProviderRegistry.ProviderRegistry, providerRegistry),
+            ),
+          };
       const runtimeMode = yield* resolveRuntimeMode(
         parent.thread.runtimeMode,
         input.runtimeMode,
