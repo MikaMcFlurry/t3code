@@ -6469,6 +6469,7 @@
   "7d4bb884e519b298": "Dateien werden nach dem Klonen kopiert. Ordner, die git komplett ignoriert, etwa node_modules, werden ausgelassen.",
   "10da7d087cc8511f": "Schließen",
   "68c3fc91482c027e": "Schließen (Esc)",
+  "b06a8dea38de4cf0": "Ungültige Modellpriorität",
   "9cf217639b7829ef": "Hauptseitenleiste umschalten",
   "5a5871ff4f304d82": ["Hauptseitenleiste umschalten (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Threads",
@@ -6582,6 +6583,7 @@
   "075797c48575b7e8": "Markdown-Quelltext anzeigen",
   "20df453ecfaeffbd": "Gerendertes Markdown anzeigen",
   "6175dd43131634a3": "Vorlage verwenden",
+  "c56649a5925aa9c6": "Gib höchstens 16 Modelle an.",
   "9e144716c09c86f4": "Browser schließen, während der Agent ihn verwendet?",
   "fe287dad64a03677": "Der Agent steuert diesen Browser gerade. Das Schließen kann die aktuelle Browseraktion unterbrechen.",
   "e6a04e5b5ea8e710": [
@@ -9170,6 +9172,7 @@
   ],
   "5ac1024352ce36a5": "Inhalt der Einstellungen",
   "dc06ede61ff5d1cc": "Gerätestandards wiederherstellen",
+  "40b8d7dfab4df0e5": "Min. % übrig",
   "dc82afec0b71a847": [
     "Verbinde ",
     {
@@ -9423,6 +9426,7 @@
     " Der Text endet mit:"
   ],
   "011b1ef726fa9928": "Scrolle in beiden Teilen, um alles zu lesen.",
+  "29de5d4d7fb5dc16": "Jeder Lauf startet auf dem ersten aufgeführten Konto oder Modell mit mindestens so viel verbleibender Nutzung, oder auf dem mit der meisten, wenn keines so viel hat. Einträge: Konto, Konto/Modell oder driver:kind. Leer verwendet das Modell oben.",
   "6c6e16b9488f8b91": "Scrolle, um alles zu lesen.",
   "66d7c8b47243bc61": ["Zur zitierten Antwort: ", ["label"]],
   "68022c0f55362724": ["Zur Antwort, auf die sich dies bezieht: ", ["label"]],
@@ -10469,6 +10473,7 @@
   "aae1e87a3919b642": "Möglicherweise ist der Speicher knapp. „Stopp erzwingen“ beendet seine Prozesse.",
   "e9d48e7c2bae2f68": "Stopp wird erzwungen...",
   "b9a547b1936fb658": "Stopp erzwingen",
+  "b9aab93d843ab470": "Gib für die minimale verbleibende Nutzung eine ganze Zahl von 0 bis 100 ein.",
   "3ec95125ff90f5aa": [
     "Wartet · ",
     {
@@ -12438,6 +12443,7 @@
   "6e121d73fc197357": "Größe des Datei-Explorers ändern",
   "d4f11bddd5433567": "Dateipasswort",
   "51cbb1c3dc221ce0": "Entsperren",
+  "9af48a6a08de6e0f": "Modellpriorität",
   "d3712f31ab236465": "Diese Datei ist nicht verfügbar.",
   "7cf00bd57f039338": "Datei",
   "d78cfeb7477ba03b": "Diese Verbindung kann keine Host-Dateien lesen.",
@@ -20861,6 +20867,7 @@
   ],
   "625f25278bc683ba": "Gewählte Umgebung (nicht verfügbar)",
   "e69e34d4f44d4136": "Integriert",
+  "9bae0ddafa43e64b": "Minimale verbleibende Nutzung in Prozent",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "16c4d5f3c37666d0": "Neue Worktrees starten vom Remote auf Standard zurücksetzen",
   "d013fecdabd3c75f": "Neue Worktrees standardmäßig vom Remote starten",

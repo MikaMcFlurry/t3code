@@ -6401,6 +6401,7 @@
   "7d4bb884e519b298": "Los archivos se copian cuando termina la clonación. Las carpetas que git ignora por completo, como node_modules, se omiten.",
   "10da7d087cc8511f": "Cerrar",
   "68c3fc91482c027e": "Cerrar (Esc)",
+  "b06a8dea38de4cf0": "Prioridad de modelos no válida",
   "9cf217639b7829ef": "Mostrar u ocultar la barra lateral principal",
   "5a5871ff4f304d82": ["Mostrar u ocultar la barra lateral principal (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Hilos",
@@ -6508,6 +6509,7 @@
   "075797c48575b7e8": "Mostrar el código fuente markdown",
   "20df453ecfaeffbd": "Mostrar el markdown renderizado",
   "6175dd43131634a3": "Usar plantilla",
+  "c56649a5925aa9c6": "Indica como máximo 16 modelos.",
   "9e144716c09c86f4": "¿Cerrar el navegador mientras el agente lo está usando?",
   "fe287dad64a03677": "El agente está controlando este navegador. Cerrarlo puede interrumpir la acción actual del navegador.",
   "e6a04e5b5ea8e710": [
@@ -9080,6 +9082,7 @@
   ],
   "5ac1024352ce36a5": "Contenido de los ajustes",
   "dc06ede61ff5d1cc": "Restaurar los valores predeterminados del dispositivo",
+  "40b8d7dfab4df0e5": "Mín. % restante",
   "dc82afec0b71a847": [
     "Vuelve a conectar ",
     {
@@ -9333,6 +9336,7 @@
     " El texto termina con:"
   ],
   "011b1ef726fa9928": "Desplázate en cada parte para leerla entera.",
+  "29de5d4d7fb5dc16": "Cada ejecución empieza en la primera cuenta o modelo de la lista con al menos ese uso restante, o en el que tenga más si ninguno lo alcanza. Entradas: cuenta, cuenta/modelo o driver:kind. Vacío usa el modelo de arriba.",
   "6c6e16b9488f8b91": "Desplázate para leerlo todo.",
   "66d7c8b47243bc61": ["Ir a la respuesta citada: ", ["label"]],
   "68022c0f55362724": ["Ir a la respuesta a la que contesta: ", ["label"]],
@@ -10357,6 +10361,7 @@
   "aae1e87a3919b642": "Puede que tenga poca memoria. Forzar la detención mata sus procesos.",
   "e9d48e7c2bae2f68": "Forzando la detención...",
   "b9a547b1936fb658": "Forzar detención",
+  "b9aab93d843ab470": "Introduce un número entero de 0 a 100 para el uso mínimo restante.",
   "3ec95125ff90f5aa": [
     "Esperando · ",
     {
@@ -12311,6 +12316,7 @@
   "6e121d73fc197357": "Cambiar el tamaño del explorador de archivos",
   "d4f11bddd5433567": "Contraseña del archivo",
   "51cbb1c3dc221ce0": "Desbloquear",
+  "9af48a6a08de6e0f": "Prioridad de modelos",
   "d3712f31ab236465": "Este archivo no está disponible.",
   "7cf00bd57f039338": "Archivo",
   "d78cfeb7477ba03b": "Esta conexión no puede leer archivos del host.",
@@ -20779,6 +20785,7 @@
   ],
   "625f25278bc683ba": "Entorno elegido (no disponible)",
   "e69e34d4f44d4136": "Integrado",
+  "9bae0ddafa43e64b": "Uso mínimo restante en porcentaje",
   "cddc988a3dec56bf": "Usa el último commit de la rama remota a la que sigue la rama base, aunque su nombre sea distinto. Si no, usa la rama con el mismo nombre en origin. Usa tu rama local si falta esa rama remota.",
   "16c4d5f3c37666d0": "Restablecer los worktrees nuevos empiezan desde el remoto al valor predeterminado",
   "d013fecdabd3c75f": "Crear los worktrees nuevos desde el remoto por defecto",

@@ -6344,6 +6344,7 @@
   "7d4bb884e519b298": "Filerna kopieras när kloningen är klar. Mappar som git ignorerar helt, som node_modules, utelämnas.",
   "10da7d087cc8511f": "Stäng",
   "68c3fc91482c027e": "Stäng (Esc)",
+  "b06a8dea38de4cf0": "Ogiltig modellprioritet",
   "9cf217639b7829ef": "Växla huvudsidofält",
   "5a5871ff4f304d82": ["Växla huvudsidofält (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Trådar",
@@ -6452,6 +6453,7 @@
   "075797c48575b7e8": "Visa Markdown-källa",
   "20df453ecfaeffbd": "Visa renderad Markdown",
   "6175dd43131634a3": "Använd mall",
+  "c56649a5925aa9c6": "Ange högst 16 modeller.",
   "9e144716c09c86f4": "Stänga webbläsaren medan agenten använder den?",
   "fe287dad64a03677": "Agenten styr aktivt den här webbläsaren. Om du stänger den kan den pågående webbläsaråtgärden avbrytas.",
   "e6a04e5b5ea8e710": [
@@ -9036,6 +9038,7 @@
   ],
   "5ac1024352ce36a5": "Inställningsinnehåll",
   "dc06ede61ff5d1cc": "Återställ enhetens standardvärden",
+  "40b8d7dfab4df0e5": "Min. % kvar",
   "dc82afec0b71a847": [
     "Återanslut ",
     {
@@ -9289,6 +9292,7 @@
     " Texten slutar med:"
   ],
   "011b1ef726fa9928": "Scrolla i varje del för att läsa allt.",
+  "29de5d4d7fb5dc16": "Varje körning startar på det första kontot eller den första modellen i listan med minst så mycket användning kvar, eller på den med mest kvar om ingen har det. Poster: konto, konto/modell eller driver:kind. Tomt använder modellen ovan.",
   "6c6e16b9488f8b91": "Scrolla för att läsa allt.",
   "66d7c8b47243bc61": ["Gå till citerat svar: ", ["label"]],
   "68022c0f55362724": ["Gå till svaret som detta besvarar: ", ["label"]],
@@ -10322,6 +10326,7 @@
   "aae1e87a3919b642": "Den kan ha ont om minne. Tvångsstopp dödar dess processer.",
   "e9d48e7c2bae2f68": "Tvångsstoppar...",
   "b9a547b1936fb658": "Tvångsstoppa",
+  "b9aab93d843ab470": "Ange ett heltal från 0 till 100 för minsta återstående användning.",
   "3ec95125ff90f5aa": [
     "Väntar · ",
     {
@@ -12257,6 +12262,7 @@
   "6e121d73fc197357": "Ändra storlek på filutforskaren",
   "d4f11bddd5433567": "Filens lösenord",
   "51cbb1c3dc221ce0": "Lås upp",
+  "9af48a6a08de6e0f": "Modellprioritet",
   "d3712f31ab236465": "Den här filen är inte tillgänglig.",
   "7cf00bd57f039338": "Fil",
   "d78cfeb7477ba03b": "Den här anslutningen kan inte läsa värdens filer.",
@@ -20688,6 +20694,7 @@
   ],
   "625f25278bc683ba": "Vald miljö (inte tillgänglig)",
   "e69e34d4f44d4136": "Inbyggd",
+  "9bae0ddafa43e64b": "Minsta återstående användning i procent",
   "cddc988a3dec56bf": "Använder den senaste commiten i basgrenens spårade fjärrgren, även om namnet skiljer sig. Annars används grenen med samma namn på origin. Använder din lokala gren om fjärrgrenen saknas.",
   "16c4d5f3c37666d0": "Återställ nya worktrees startar från fjärr till standard",
   "d013fecdabd3c75f": "Starta nya worktrees från fjärrgrenen som standard",
