@@ -9376,6 +9376,7 @@
     " O texto termina com:"
   ],
   "011b1ef726fa9928": "Role cada parte para ler tudo.",
+  "f658a09944ffe93e": "Cada execução inicia sua conversa na primeira conta ou modelo da lista com pelo menos esse uso restante; se nenhum tiver, em um sem dados de uso e, se não houver, no que tiver mais. Entradas: conta, conta/modelo ou driver:kind. Vazio: o modelo acima, com as configurações de conta automática.",
   "6c6e16b9488f8b91": "Role para ler tudo.",
   "66d7c8b47243bc61": ["Ir para a resposta citada: ", ["label"]],
   "68022c0f55362724": ["Ir para a resposta a que esta responde: ", ["label"]],
@@ -13364,7 +13365,6 @@
   "8dde65fb15633837": "Abrir no navegador do ambiente, que acessa a rede dele",
   "a7cc5ea7388fc0bd": "Verificar o proxy e o firewall",
   "c8e5d8e9e51be6fb": "Recarregar",
-  "4c060d82e9392799": "Cada execução inicia sua conversa na primeira conta ou modelo da lista com pelo menos esse uso restante, ou no que tiver mais quando nenhum tiver. Entradas: conta, conta/modelo ou driver:kind. Vazio: o modelo acima, com as configurações de conta automática.",
   "765a5bd90b0d110e": "Perfil removido",
   "3e2baa73d40b4fe6": "Não foi possível abrir este endereço",
   "c51251c6922d0597": "Digite uma URL http ou https.",

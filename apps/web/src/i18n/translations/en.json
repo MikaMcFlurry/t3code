@@ -9193,6 +9193,7 @@
     " The text ends with:"
   ],
   "011b1ef726fa9928": "Scroll each part to read all of it.",
+  "f658a09944ffe93e": "Each run starts its thread on the first listed account or model with at least this much usage left; if none has, one without usage data, else the one with the most left. Entries: account, account/model or driver:kind. Empty: the model above, with the automatic account settings.",
   "6c6e16b9488f8b91": "Scroll to read all of it.",
   "66d7c8b47243bc61": ["Go to quoted response: ", ["label"]],
   "68022c0f55362724": ["Go to the response this replies to: ", ["label"]],
@@ -13119,7 +13120,6 @@
   "8dde65fb15633837": "Opening it in the environment’s browser, which reaches its network",
   "a7cc5ea7388fc0bd": "Checking the proxy and the firewall",
   "c8e5d8e9e51be6fb": "Reload",
-  "4c060d82e9392799": "Each run starts its thread on the first listed account or model with at least this much usage left, or on the one with the most left when none has. Entries: account, account/model or driver:kind. Empty: the model above, with the automatic account settings.",
   "765a5bd90b0d110e": "Removed profile",
   "3e2baa73d40b4fe6": "Could not open this address",
   "c51251c6922d0597": "Enter an http or https URL.",

@@ -9336,6 +9336,7 @@
     " El texto termina con:"
   ],
   "011b1ef726fa9928": "Desplázate en cada parte para leerla entera.",
+  "f658a09944ffe93e": "Cada ejecución inicia su hilo en la primera cuenta o modelo de la lista con al menos ese uso restante; si ninguno lo alcanza, en uno sin datos de uso y, si no, en el que tenga más. Entradas: cuenta, cuenta/modelo o driver:kind. Vacío: el modelo de arriba, con los ajustes de cuenta automática.",
   "6c6e16b9488f8b91": "Desplázate para leerlo todo.",
   "66d7c8b47243bc61": ["Ir a la respuesta citada: ", ["label"]],
   "68022c0f55362724": ["Ir a la respuesta a la que contesta: ", ["label"]],
@@ -13330,7 +13331,6 @@
   "8dde65fb15633837": "Abrirlo en el navegador del entorno, que accede a su red",
   "a7cc5ea7388fc0bd": "Revisar el proxy y el firewall",
   "c8e5d8e9e51be6fb": "Recargar",
-  "4c060d82e9392799": "Cada ejecución inicia su hilo en la primera cuenta o modelo de la lista con al menos ese uso restante, o en el que tenga más si ninguno lo alcanza. Entradas: cuenta, cuenta/modelo o driver:kind. Vacío: el modelo de arriba, con los ajustes de cuenta automática.",
   "765a5bd90b0d110e": "Perfil eliminado",
   "3e2baa73d40b4fe6": "No se pudo abrir esta dirección",
   "c51251c6922d0597": "Introduce una URL http o https.",
