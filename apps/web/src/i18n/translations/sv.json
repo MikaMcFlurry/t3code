@@ -9292,7 +9292,6 @@
     " Texten slutar med:"
   ],
   "011b1ef726fa9928": "Scrolla i varje del för att läsa allt.",
-  "29de5d4d7fb5dc16": "Varje körning startar på det första kontot eller den första modellen i listan med minst så mycket användning kvar, eller på den med mest kvar om ingen har det. Poster: konto, konto/modell eller driver:kind. Tomt använder modellen ovan.",
   "6c6e16b9488f8b91": "Scrolla för att läsa allt.",
   "66d7c8b47243bc61": ["Gå till citerat svar: ", ["label"]],
   "68022c0f55362724": ["Gå till svaret som detta besvarar: ", ["label"]],
@@ -13271,6 +13270,7 @@
   "8dde65fb15633837": "Öppna den i miljöns webbläsare, som når dess nätverk",
   "a7cc5ea7388fc0bd": "Kontrollera proxyn och brandväggen",
   "c8e5d8e9e51be6fb": "Läs in igen",
+  "4c060d82e9392799": "Varje körning startar sin tråd på det första kontot eller den första modellen i listan med minst så mycket användning kvar, eller på den med mest kvar om ingen har det. Poster: konto, konto/modell eller driver:kind. Tomt: modellen ovan, med inställningarna för automatiskt konto.",
   "765a5bd90b0d110e": "Profilen togs bort",
   "3e2baa73d40b4fe6": "Kunde inte öppna den här adressen",
   "c51251c6922d0597": "Ange en http- eller https-URL.",
