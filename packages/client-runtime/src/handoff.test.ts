@@ -1,4 +1,4 @@
-import { RunId } from "@t3tools/contracts/baseSchemas";
+import { ContextHandoffId, RunId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -91,6 +91,27 @@ describe("pending context handoff", () => {
     expect(resolvePendingHandoff(started, { instanceId: from, model: "source" }, [])?.from).toEqual(
       [{ instanceId: to, model: "first" }],
     );
+  });
+
+  it("compares with the latest started run when an older run's update arrives last", () => {
+    // A windowed snapshot can omit an older run; a later update for it (a delegated task
+    // finishing) is appended after the run that already took the handoff.
+    const handedOff = {
+      ...projection,
+      runs: [
+        {
+          ...projection.runs[0]!,
+          ...run("target", 2, to, "destination"),
+          status: "running" as const,
+          contextHandoffId: ContextHandoffId.make("handoff"),
+        },
+        projection.runs[0]!,
+      ],
+    };
+
+    expect(
+      resolvePendingHandoff(handedOff, { instanceId: to, model: "destination" }, []),
+    ).toBeNull();
   });
 });
 
