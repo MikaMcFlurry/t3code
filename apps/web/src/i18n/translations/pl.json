@@ -5293,6 +5293,23 @@
   "c752acb0b7088295": "Połączono",
   "a097631b7acab9d8": "Oczekiwanie na zatwierdzenie…",
   "aabd9632196ee7e5": "Ponowne łączenie…",
+  "d92d1201f3aa424b": "(brak argumentów)",
+  "cb85d4a9792068d5": "Zezwolić na sterowanie pulpitem?",
+  "d026764631290844": [
+    "Wątek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " chce wykonać na pulpicie akcję „",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "”. Sprawdź dokładne dane wejściowe, zanim na to zezwolisz. Są widoczne tylko przy tej oczekującej decyzji i broker zatwierdzeń ich nie zapisuje."
+  ],
   "a80895f122d7020f": "Nie udało się otworzyć linku",
   "2a1758375b2701f3": "Nie udało się dodać backendu",
   "6730fa8ae68fad99": "Nie udało się dodać backendu.",
@@ -8164,6 +8181,7 @@
     ". Zatwierdź tylko wtedy, gdy urządzenie przed Tobą pokazuje ten kod."
   ],
   "7c5eb60743d53f71": "Odrzuć",
+  "65947ad9a6cae20d": "Zezwól raz",
   "0ecf3435b0434d1b": [
     "Zaufane od",
     " ",
@@ -8721,6 +8739,9 @@
   "3a22541b4b44214b": "Responsywny",
   "80726ab1cdc0fba1": "Twoja domyślna przeglądarka",
   "f6b11bd9aea5e75e": "Niestandardowy",
+  "b7696998059e07cc": "Pytaj za każdym razem",
+  "9f31362c726e9d69": "Nie w pełnym dostępie",
+  "338adc52f3ecfbdb": "Nigdy nie pytaj",
   "a4808b3447bea046": "Rozmiar karty dla Ciebie i agentów. Wypełnij dopasowuje rozmiar do panelu; inne rozmiary pokazują pasek narzędzi urządzenia.",
   "f26f3869603e5918": "Resetuj viewport domyślnej przeglądarki do wartości domyślnej",
   "2aa17f5ea670658e": "Domyślny viewport przeglądarki",
@@ -8763,6 +8784,11 @@
   "a6a6dc235b108747": "Pozwól agentom korzystać z udostępnionej przeglądarki. Projekty mogą to nadpisać.",
   "ea5fed973bfc1aca": "Resetuj dostęp domyślnej przeglądarki do wartości domyślnej",
   "19e1f74805f4a1fb": "Dostęp agentów do przeglądarki",
+  "a58f115b3fd97146": "Przywróć domyślne sterowanie pulpitem przez agentów",
+  "5df0fe31bd236071": "Sterowanie pulpitem przez agentów",
+  "36dd8189b115f566": "Kiedy akcje agenta na pulpicie czekają na Twoją zgodę. Nie w pełnym dostępie: wątki z pełnym dostępem działają bez pytania. Nigdy nie pytaj: stała zgoda dla każdego wątku. Kończy ją Zatrzymaj albo nowa sesja.",
+  "3986789c00214bc4": "Przywróć domyślne zatwierdzanie pulpitu",
+  "e1941f5c6591dc23": "Zatwierdzanie pulpitu",
   "d6ccca83a1676fcb": "Pokazuj pływający podgląd, gdy agent otwiera przeglądarkę lub urządzenie, chyba że agent wskaże inaczej, oraz gdy zamykasz prawy panel.",
   "6aadfd59cf60b4b5": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "e4a7ec61190bc1f9": "Automatyczne pokazywanie pływającego podglądu",
@@ -8800,6 +8826,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Pozwól agentom w tym projekcie widzieć pulpit tego komputera i nim sterować. Linux wymaga",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Pozwól agentom widzieć pulpit tego komputera i nim sterować; projekty mogą to nadpisać. Linux wymaga ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
   ],
   "093c68324c1b1280": "Dodaj profil",
   "1f404c456e5b2a0b": "Pusty profil",
@@ -12061,6 +12118,9 @@
   "f2b07faba1229ce7": "Interwał sprawdzania stanu",
   "5c9dc9970db79fe2": "odśwież dostępność wersje stan uwierzytelniania modele sondy w tle sekundy wyłączone",
   "056ba6a180d114b5": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
+  "e55879a6a62fd41a": "sterowanie komputerem linux ubuntu gnome wayland windows ekran mysz klawiatura zrzut ekranu kliknięcie pisanie zatwierdzanie",
+  "05495b9974333523": "Zatwierdzanie pulpitu dla agentów",
+  "eb04997423c85584": "sterowanie komputerem zatwierdzanie pytaj za każdym razem pełny dostęp stała zgoda nigdy nie pytaj sterowanie pulpitem",
   "345075be6cacc171": "hosty urządzeń ssh zdalny mac mini tożsamość klucz połączenie eas expo cloud simlock pula brama lokalne symulatory",
   "a6b742430b05d6cc": "Agenci mogą używać urządzeń",
   "1d5d7418a83575c2": "zezwól symulator emulator ios android sterowanie narzędzia sesje",
