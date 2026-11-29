@@ -12915,6 +12915,26 @@
   "faa3bb26abb39c93": "Przewodnik przeglądu nie powiódł się",
   "b7df38b7d8792d78": "Otwórz przewodnik",
   "9e91e9a77b664e4e": "Nie udało się rozpocząć przewodnika przeglądu",
+  "f3eeebac9160c736": "Centralne umiejętności",
+  "41df551174846725": "Biblioteka umiejętności",
+  "16f3efa6174af615": "Włączone umiejętności trafiają do każdego konta dostawcy na tym komputerze: Claude wczytuje je bezpośrednio, katalogi domowe Codex dostają zarządzaną kopię. Twoje własne umiejętności o tej samej nazwie mają pierwszeństwo.",
+  "6248d665f995d8d1": "Folder: {directory}",
+  "786d17c346c53e64": "Folder, adres URL git lub adres URL SKILL.md",
+  "95b612e63247ef9b": "Źródło umiejętności",
+  "1bc402d7ddebc6c9": "Nie udało się zainstalować umiejętności",
+  "c62a0c9e2a477626": "Z {source}",
+  "05a06bc27d4f461e": "Nie udało się zaktualizować umiejętności",
+  "9f750ea9758231e9": "Nie udało się usunąć umiejętności",
+  "b848773fd942cc02": "Zainstaluj",
+  "bcd81f6bc8be0377": [
+    "Nie udało się wczytać umiejętności: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "93776d65eeabf676": "Brak centralnych umiejętności.",
   "ee8575e62c8f1b8e": "tygodniowo, wszystkie modele: pozostało {remaining}%",
   "a0023c491895c917": "tygodniowo, tylko {label}: pozostało {remaining}%",
   "ceab8e2addb67499": "szybciej niż tempo",
