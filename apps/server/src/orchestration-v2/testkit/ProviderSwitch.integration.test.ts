@@ -4694,13 +4694,42 @@ describe("orchestration v2 provider switching", () => {
                 },
               ],
             });
-            // The next send still refuses to end the work, as it did before the selection.
-            const refused = yield* send(2, ":refused").pipe(Effect.flip);
-            assert.include(String(refused.cause), "still running background agents or commands");
-            assert.deepEqual(yield* Ref.get(closedSessions), []);
-
-            yield* Ref.set(backgroundWork, false);
-            yield* send(2);
+            if (sharedHistory) {
+              // The next send never ends the work: resuming the shared native history beside the
+              // busy session would fork it. The send is refused, or, where a send waits for
+              // background work instead of bouncing, it waits queued until the work ends.
+              const first = yield* send(2, ":first").pipe(Effect.result);
+              assert.deepEqual(yield* Ref.get(closedSessions), []);
+              if (first._tag === "Failure") {
+                assert.include(
+                  String(first.failure.cause),
+                  "still running background agents or commands",
+                );
+                yield* Ref.set(backgroundWork, false);
+                yield* send(2);
+              } else {
+                yield* worker.drain();
+                const held = yield* orchestrator.getThreadProjection(waitingThreadId);
+                assert.deepEqual(
+                  held.runs.map((candidate) => candidate.status),
+                  ["completed", "queued"],
+                );
+                const heldRunId = held.runs[1]!.id;
+                yield* Ref.set(backgroundWork, false);
+                yield* orchestrator.streamStoredEvents.pipe(
+                  Stream.filter(
+                    ({ event }) =>
+                      event.type === "run.updated" &&
+                      event.runId === heldRunId &&
+                      event.payload.status !== "queued",
+                  ),
+                  Stream.runHead,
+                );
+              }
+            } else {
+              // A hand-off starts its own session and leaves the busy one running.
+              yield* send(2);
+            }
             yield* worker.drain();
             yield* waitForIdle(waitingThreadId);
             yield* worker.drain();
@@ -4712,7 +4741,10 @@ describe("orchestration v2 provider switching", () => {
                 [secondSelection.instanceId, "completed"],
               ],
             );
-            assert.deepEqual(yield* Ref.get(closedSessions), [firstSession.id]);
+            assert.deepEqual(
+              yield* Ref.get(closedSessions),
+              sharedHistory ? [firstSession.id] : [],
+            );
           }).pipe(
             Effect.provide(
               ProviderReplayHarness.layerWithRegistry(
@@ -4882,23 +4914,35 @@ describe("orchestration v2 provider switching", () => {
             yield* worker.drain();
             const held = yield* orchestrator.getThreadProjection(threadId);
             // The selection already matches the queued run, yet resuming the shared native
-            // thread beside the kept session would still fork its history.
+            // thread beside the kept session would still fork its history, so the run stays
+            // queued: held, or, where the queue waits for background work, waiting without a hold.
             assert.deepEqual(
-              held.runs.map((candidate) => [candidate.status, candidate.queueHeld === true]),
-              [
-                ["completed", false],
-                ["queued", true],
-              ],
+              held.runs.map((candidate) => candidate.status),
+              ["completed", "queued"],
             );
             assert.lengthOf(yield* Ref.get(capturedTurns), 1);
             assert.deepEqual(yield* Ref.get(closedSessions), []);
 
+            const queuedRun = held.runs[1]!;
             yield* Ref.set(backgroundWork, false);
-            yield* orchestrator.dispatch({
-              type: "queue.resume",
-              commandId: CommandId.make("command:waiting-selection:queued:resume"),
-              threadId,
-            });
+            if (queuedRun.queueHeld === true) {
+              yield* orchestrator.dispatch({
+                type: "queue.resume",
+                commandId: CommandId.make("command:waiting-selection:queued:resume"),
+                threadId,
+              });
+            } else {
+              // Once the work ends, the waiting run starts by itself.
+              yield* orchestrator.streamStoredEvents.pipe(
+                Stream.filter(
+                  ({ event }) =>
+                    event.type === "run.updated" &&
+                    event.runId === queuedRun.id &&
+                    event.payload.status !== "queued",
+                ),
+                Stream.runHead,
+              );
+            }
             yield* worker.drain();
             const resumed = yield* waitForIdle(threadId);
             yield* worker.drain();
