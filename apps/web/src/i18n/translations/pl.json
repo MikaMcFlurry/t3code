@@ -12910,6 +12910,23 @@
   "2e8204f5adb9ab51": "Powiąż T3 Chat",
   "15d0b952ce2b6cf7": "Zarządzaj tunelami",
   "2851d4a61427a90d": "Skończyły Ci się tunele (kosztują nas pieniądze).",
+  "d92d1201f3aa424b": "(brak argumentów)",
+  "cb85d4a9792068d5": "Zezwolić na sterowanie pulpitem?",
+  "d026764631290844": [
+    "Wątek ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " chce wykonać na pulpicie akcję „",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "”. Sprawdź dokładne dane wejściowe, zanim na to zezwolisz. Są widoczne tylko przy tej oczekującej decyzji i broker zatwierdzeń ich nie zapisuje."
+  ],
   "923433741e1c10a2": "Połączono",
   "55deb73d09aefc3a": "Oczekiwanie na zatwierdzenie…",
   "54749e4dbf685fcb": "Ponowne łączenie…",
@@ -17675,6 +17692,7 @@
     ". Zatwierdź tylko wtedy, gdy urządzenie przed Tobą pokazuje ten kod."
   ],
   "7c5eb60743d53f71": "Odrzuć",
+  "65947ad9a6cae20d": "Zezwól raz",
   "4fc92c62a4361578": [
     "Zaufane od",
     " ",
@@ -18519,6 +18537,14 @@
   "6a328224de0502b9": "domyślna",
   "3a6db4ed8fb7bb53": "Szukaj czcionek…",
   "ea08337bcadd35b4": "Nie znaleziono czcionek.",
+  "b7696998059e07cc": "Pytaj za każdym razem",
+  "9f31362c726e9d69": "Nie w pełnym dostępie",
+  "338adc52f3ecfbdb": "Nigdy nie pytaj",
+  "a58f115b3fd97146": "Przywróć domyślne sterowanie pulpitem przez agentów",
+  "5df0fe31bd236071": "Sterowanie pulpitem przez agentów",
+  "36dd8189b115f566": "Kiedy akcje agenta na pulpicie czekają na Twoją zgodę. Nie w pełnym dostępie: wątki z pełnym dostępem działają bez pytania. Nigdy nie pytaj: stała zgoda dla każdego wątku. Kończy ją Zatrzymaj albo nowa sesja.",
+  "3986789c00214bc4": "Przywróć domyślne zatwierdzanie pulpitu",
+  "e1941f5c6591dc23": "Zatwierdzanie pulpitu",
   "552e844450a93349": "Brak danych profilu przeglądarki do wyczyszczenia.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Jasny",
@@ -18606,6 +18632,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Pozwól agentom w tym projekcie widzieć pulpit tego komputera i nim sterować. Linux wymaga",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Pozwól agentom widzieć pulpit tego komputera i nim sterować; projekty mogą to nadpisać. Linux wymaga ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
   ],
   "093c68324c1b1280": "Dodaj profil",
   "1f404c456e5b2a0b": "Pusty profil",
@@ -22311,6 +22368,9 @@
   ],
   "625f25278bc683ba": "Wybrane środowisko (niedostępne)",
   "e69e34d4f44d4136": "Wbudowane",
+  "e55879a6a62fd41a": "sterowanie komputerem linux ubuntu gnome wayland windows ekran mysz klawiatura zrzut ekranu kliknięcie pisanie zatwierdzanie",
+  "05495b9974333523": "Zatwierdzanie pulpitu dla agentów",
+  "eb04997423c85584": "sterowanie komputerem zatwierdzanie pytaj za każdym razem pełny dostęp stała zgoda nigdy nie pytaj sterowanie pulpitem",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "16c4d5f3c37666d0": "Zresetuj początek nowych worktree od zdalnego repo do domyślnego",
   "d013fecdabd3c75f": "Domyślnie zaczynaj nowe worktree od zdalnego repo",
