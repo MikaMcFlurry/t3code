@@ -35,3 +35,6 @@ mika/selection-waiting-run
 mika/upstream-claude-shared-memory
 # Upstream PR #24347 (aidenkt), ends native subagents after a usage-limit failure (#39604); keep until merged upstream.
 mika/pr-24347
+# Upstream PR #44962: the "Context handoff pending" footer compares with the thread's latest run by
+# ordinal, not the last one in the client's array; keep until merged upstream.
+mika/stale-handoff-footer
