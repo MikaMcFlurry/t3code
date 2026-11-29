@@ -7129,6 +7129,7 @@
   "7d4bb884e519b298": "Pliki są kopiowane po zakończeniu klonowania. Foldery ignorowane w całości przez gita, jak node_modules, są pomijane.",
   "10da7d087cc8511f": "Zamknij",
   "68c3fc91482c027e": "Zamknij (Esc)",
+  "b06a8dea38de4cf0": "Nieprawidłowy priorytet modeli",
   "9cf217639b7829ef": "Przełącz główny pasek boczny",
   "5a5871ff4f304d82": ["Przełącz główny pasek boczny (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Wątki",
@@ -7239,6 +7240,7 @@
   "075797c48575b7e8": "Pokaż źródło Markdown",
   "20df453ecfaeffbd": "Pokaż wyrenderowany Markdown",
   "6175dd43131634a3": "Użyj szablonu",
+  "c56649a5925aa9c6": "Podaj najwyżej 16 modeli.",
   "9e144716c09c86f4": "Zamknąć przeglądarkę, gdy agent z niej korzysta?",
   "fe287dad64a03677": "Agent aktywnie steruje tą przeglądarką. Zamknięcie jej może przerwać bieżące działanie przeglądarki.",
   "e6a04e5b5ea8e710": [
@@ -10033,6 +10035,7 @@
   ],
   "5ac1024352ce36a5": "Treść ustawień",
   "dc06ede61ff5d1cc": "Przywróć ustawienia domyślne urządzenia",
+  "40b8d7dfab4df0e5": "Min. % pozostało",
   "dc82afec0b71a847": [
     "Połącz ponownie ",
     {
@@ -10292,6 +10295,7 @@
     " Tekst kończy się na:"
   ],
   "011b1ef726fa9928": "Przewiń każdą część, aby przeczytać całość.",
+  "f658a09944ffe93e": "Każde uruchomienie zaczyna swój wątek na pierwszym koncie lub modelu z listy, któremu zostało co najmniej tyle użycia; jeśli żadnemu, na takim bez danych o użyciu, a w przeciwnym razie na tym, któremu zostało najwięcej. Wpisy: konto, konto/model lub driver:rodzaj. Puste: model powyżej z automatycznymi ustawieniami konta.",
   "6c6e16b9488f8b91": "Przewiń, aby przeczytać całość.",
   "66d7c8b47243bc61": ["Przejdź do cytowanej odpowiedzi: ", ["label"]],
   "68022c0f55362724": ["Przejdź do odpowiedzi, na którą to odpowiada: ", ["label"]],
@@ -11350,6 +11354,7 @@
   "aae1e87a3919b642": "Może brakować mu pamięci. Wymuszone zatrzymanie kończy jego procesy.",
   "e9d48e7c2bae2f68": "Wymuszanie zatrzymania...",
   "b9a547b1936fb658": "Wymuś zatrzymanie",
+  "b9aab93d843ab470": "Wpisz liczbę całkowitą od 0 do 100 jako minimalne pozostałe użycie.",
   "3ec95125ff90f5aa": [
     "Oczekiwanie · ",
     {
@@ -13365,6 +13370,7 @@
   "6e121d73fc197357": "Zmień rozmiar eksploratora plików",
   "d4f11bddd5433567": "Hasło pliku",
   "51cbb1c3dc221ce0": "Odblokuj",
+  "9af48a6a08de6e0f": "Priorytet modeli",
   "d3712f31ab236465": "Ten plik jest niedostępny.",
   "7cf00bd57f039338": "Plik",
   "d78cfeb7477ba03b": "To połączenie nie może odczytać plików hosta.",
@@ -22283,6 +22289,7 @@
   ],
   "625f25278bc683ba": "Wybrane środowisko (niedostępne)",
   "e69e34d4f44d4136": "Wbudowane",
+  "9bae0ddafa43e64b": "Minimalne pozostałe użycie w procentach",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "16c4d5f3c37666d0": "Zresetuj początek nowych worktree od zdalnego repo do domyślnego",
   "d013fecdabd3c75f": "Domyślnie zaczynaj nowe worktree od zdalnego repo",
