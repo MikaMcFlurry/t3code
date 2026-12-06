@@ -23,6 +23,7 @@ import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDia
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { UseInAnotherAppDialogHost } from "../components/mcp/UseInAnotherAppDialog";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
+import { DesktopApprovalCoordinator } from "../components/desktop/DesktopApprovalCoordinator";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
 import { DevReplayHost } from "../components/DevReplayHost";
@@ -216,6 +217,7 @@ function RootRouteBranch() {
       <ConnectDeviceApprovalCoordinator />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
+      {primaryEnvironmentAuthenticated ? <DesktopApprovalCoordinator /> : null}
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
     </>
   );

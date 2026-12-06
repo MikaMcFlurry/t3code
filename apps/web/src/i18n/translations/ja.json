@@ -11338,9 +11338,24 @@
   "2e8204f5adb9ab51": "T3 Chat をリンク",
   "15d0b952ce2b6cf7": "トンネルを管理",
   "2851d4a61427a90d": "トンネルを使い切りました (トンネルには費用がかかっています)。",
+  "cb85d4a9792068d5": "Allow desktop control?",
+  "bddcb1ccb04265b2": [
+    "Thread ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to run the desktop action \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\". Review the exact input before allowing it. It is shown only for this pending decision and is not saved by the approval broker."
+  ],
   "923433741e1c10a2": "接続済み",
   "55deb73d09aefc3a": "承認を待っています…",
   "54749e4dbf685fcb": "再接続しています…",
+  "d864c230e0f42214": "(no arguments)",
   "98d972592024c01a": "リンクを開けませんでした",
   "66c2203e8ec53f5e": "バックエンドを追加できませんでした",
   "54012076139dd46f": "バックエンドを追加できませんでした。",
@@ -15230,6 +15245,18 @@
     "からショートカットを削除してください。"
   ],
   "4bf700ad94c0c486": "ショートカットを追加しました",
+  "b64541051a2195ed": ["Use letters, digits, '-' or '_' for the name (not ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Enter a command or an http(s) URL.",
+  "138de33d0ee7de07": "Use letters, digits and '_' for the variable name, not starting with a digit.",
+  "064a66daa79287a6": ["Enter a valid header name, such as ", ["example"], "."],
+  "5ac28f81ade6661a": ["A central MCP server named ", ["name"], " already exists."],
+  "8d22726589670ed4": "Central MCP servers",
+  "6b5aadecca829d02": "Add MCP server",
+  "f9bc0720daed844b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
+  "b51986c0ae3b1d76": "name",
+  "4d8ec16bc8f34c10": "MCP server name",
+  "e5479a3613e9663d": ["Command (", ["example"], " …) or ", ["scheme"], " URL"],
+  "1e3e4af9355e743d": "MCP server command or URL",
   "03db54f982db7616": "共通スキル",
   "6db073430392014e": "スキルライブラリ",
   "b698696d5ac64bed": "有効なスキルはこのマシンのすべてのプロバイダーアカウントで使えます。Claude は直接読み込み、Codex のホームには管理されたコピーが置かれます。同じ名前の自分のスキルが優先されます。",
@@ -15462,6 +15489,7 @@
     "。目の前のデバイスにこのコードが表示されている場合のみ承認してください。"
   ],
   "7c5eb60743d53f71": "拒否",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "信頼開始:",
     " ",
@@ -16255,6 +16283,9 @@
   "d157682b994030ef": "レスポンシブ",
   "9f35421f6edb658c": "デフォルトのブラウザー",
   "351355c7f6227ad5": "カスタム",
+  "5b2e88ed837b9694": "Ask every time",
+  "80b4a47f9309225e": "Not in full access",
+  "1e2d63e942d940c3": "Never ask",
   "daf626d7e9b8f321": "あなたとエージェントが使うタブのサイズです。「パネルに合わせる」はパネル全体に表示し、その他のサイズではデバイスツールバーを表示します。",
   "5a4923b4bc6f78a1": "ブラウザーのデフォルトのビューポートをデフォルトにリセット",
   "4af5c9dc0ff277e5": "ブラウザーのデフォルトのビューポート",
@@ -16297,6 +16328,11 @@
   "b8769de4131b9f99": "エージェントに共有ブラウザーの使用を許可します。プロジェクトごとに上書きできます。",
   "02115dc63dd76d95": "デフォルトのブラウザーアクセスをデフォルトにリセット",
   "cc274ca68179cb42": "エージェントのブラウザーアクセス",
+  "033e90d28bfac3b6": "Reset agent desktop control to default",
+  "ca69bb15b8fd36dc": "Agent desktop control",
+  "815876a661973f4f": "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
+  "956d2d8e258448c1": "Reset agent desktop approval to default",
+  "62a8e586bdabe96c": "Desktop approval",
   "3d0196e1070ccbe0": "エージェントがブラウザーやデバイスを開いたとき（エージェントが別途指定しない限り）と、右パネルを閉じたときにフローティングプレビューを表示します。",
   "764b9b9c1633148c": "「フローティングプレビューを自動表示」をデフォルトにリセット",
   "895464babf5c9670": "フローティングプレビューを自動表示",
@@ -16334,6 +16370,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Let agents in this project see and control this machine's desktop. Linux needs",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Let agents see and control this machine's desktop; projects can override it. Linux needs ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
   ],
   "093c68324c1b1280": "プロファイルを追加",
   "1f404c456e5b2a0b": "空のプロファイル",
@@ -16742,6 +16809,10 @@
   "be21b2f58d2e4c60": "ヘッダー名",
   "1894118c5ac15892": "変数名",
   "3bcdb4aa83c99ebf": "値",
+  "442ce6f7b2f4e3df": ["New environment variable value for ", ["name"]],
+  "6e87eff90abbd608": ["New header value for ", ["name"]],
+  "4f98a58a8f112e36": "Add variable",
+  "4b105c80b77f55a1": "Add header",
   "427ae6ae4b00ea39": ["ヘッダー ", ["name"], " の値"],
   "9d81377ebcc1ad8c": [["name"], " の値"],
   "305dbd9eab931373": "ヘッダーを削除",
@@ -16964,6 +17035,7 @@
   "111a44209dc6e701": "削除",
   "daafb41c2b3c066f": "ワークスペースファイルに記載",
   "2c5c798252f91fdc": "追加",
+  "b7088cd1c566d9c9": "Replace",
   "7e4d1ce9725c2327": "このプロジェクトのマシン上の任意の場所にあるリポジトリまたはフォルダーを追跡します。",
   "477d4252dc7c3df4": "フォルダーのパス",
   "d00aa47a947923ee": "フォルダーを読み込んでいます…",
@@ -17936,6 +18008,12 @@
     ]
   ],
   "414e3f6e0e5b0df9": "空",
+  "c2d98169d742890a": ["New value for environment variable ", ["key"]],
+  "d9ddc7c134fd806e": ["New value for header ", ["key"]],
+  "da37218e8ae28c48": ["Remove environment variable ", ["key"]],
+  "7c57a1acef0d7fb6": ["Remove header ", ["key"]],
+  "377c89c741482f33": ["New environment variable name for ", ["name"]],
+  "c522a5e05050909d": ["New header name for ", ["name"]],
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -19236,6 +19314,8 @@
   "6cd8b646b9e46f4f": "オフ · ",
   "9f06f839d33cb550": [["name"], " のその他の操作"],
   "1d487dc5b3bc2704": [["name"], " を有効にする"],
+  "1e0f0d9e656c3bd1": [["key"], " is already set; type a new value in its row to replace it."],
+  "e90a538c9d3133c3": "Saved; type to replace",
   "d84be2bcb5ed7cda": "スキルを更新できませんでした",
   "3b5d1b149d3437c8": "スキルを削除できませんでした",
   "0faf99576edf98ea": "テキスト生成を追加",
@@ -20200,6 +20280,9 @@
   "d0a704131bf21945": "ツール tools mcp サーバー 追加 編集 削除 サインイン サインアウト oauth ゲートウェイ コネクタ トークン 取り消し",
   "152ac21fae301582": "インポート 取り込み mcp サーバー claude codex grok cursor kiro antigravity 設定",
   "9218dce2812c9f0d": "許可 無効 有効 開く 操作 プレビュー ツール セッション プロジェクト 上書き preview",
+  "d8cb5bde9b2b44e8": "computer use linux ubuntu gnome wayland windows screen mouse keyboard screenshot click type approve",
+  "10ca3fd990a275f0": "Agent desktop approval",
+  "a2df43a40800ca4e": "computer use approve ask every time full access standing never ask desktop control",
   "81aca3de1b2118ca": "デバイス ホスト SSH リモート Mac mini ID キー 接続 EAS Expo クラウド simlock プール ゲートウェイ ローカル シミュレーター device hosts",
   "13af20be1cca2a7e": "エージェントによるデバイスの使用",
   "6acc981c55b72099": "許可 シミュレーター エミュレーター iOS Android 操作 ツール セッション simulator",

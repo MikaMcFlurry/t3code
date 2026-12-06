@@ -87,6 +87,15 @@ describe("RPC authorization scopes", () => {
   it("still lets readers load settings the way installed Swift clients ask", () => {
     expect(requiredScopeForRpcMethod("server.getSettings")).toBe(AuthOrchestrationReadScope);
   });
+
+  it("keeps desktop approval details and decisions behind operate scope", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.subscribeDesktopApprovals)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.desktopApprovalRespond)).toBe(
+      AuthOrchestrationOperateScope,
+    );
+  });
 });
 
 it("requires operate permission for host retry while preserving read-only listing", () => {

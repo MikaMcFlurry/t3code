@@ -61,6 +61,11 @@ import {
   TrimmedNonEmptyString,
   TurnItemId,
 } from "./baseSchemas.ts";
+import {
+  DesktopApprovalRespondInput,
+  DesktopApprovalRespondResult,
+  DesktopApprovalSnapshot,
+} from "./desktopApproval.ts";
 import { SecretSourceCheckResult } from "./settingsSecretValue.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
@@ -795,6 +800,8 @@ export const WS_METHODS = {
   subscribeServerLifecycle: "subscribeServerLifecycle",
   subscribeAuthAccess: "subscribeAuthAccess",
   subscribeResourceTelemetry: "subscribeResourceTelemetry",
+  subscribeDesktopApprovals: "subscribeDesktopApprovals",
+  desktopApprovalRespond: "desktopApproval.respond",
 } as const;
 
 const WsServerUpsertKeybindingRpc = Rpc.make(WS_METHODS.serverUpsertKeybinding, {
@@ -2299,6 +2306,19 @@ const WsSubscribeDeviceStateRpc = Rpc.make(WS_METHODS.subscribeDeviceState, {
   stream: true,
 });
 
+const WsSubscribeDesktopApprovalsRpc = Rpc.make(WS_METHODS.subscribeDesktopApprovals, {
+  payload: Schema.Struct({}),
+  success: DesktopApprovalSnapshot,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsDesktopApprovalRespondRpc = Rpc.make(WS_METHODS.desktopApprovalRespond, {
+  payload: DesktopApprovalRespondInput,
+  success: DesktopApprovalRespondResult,
+  error: EnvironmentAuthorizationError,
+});
+
 const WsOrchestrationV2DispatchCommandRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, {
   payload: OrchestrationV2RpcSchemas.dispatchCommand.input,
   success: OrchestrationV2RpcSchemas.dispatchCommand.output,
@@ -2952,6 +2972,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsDeviceDetailRpc,
   WsDeviceActionRpc,
   WsSubscribeDeviceStateRpc,
+  WsSubscribeDesktopApprovalsRpc,
+  WsDesktopApprovalRespondRpc,
   WsSubscribeServerConfigRpc,
   WsSubscribeServerLifecycleRpc,
   WsSubscribeAuthAccessRpc,

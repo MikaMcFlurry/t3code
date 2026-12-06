@@ -12910,9 +12910,24 @@
   "2e8204f5adb9ab51": "Powiąż T3 Chat",
   "15d0b952ce2b6cf7": "Zarządzaj tunelami",
   "2851d4a61427a90d": "Skończyły Ci się tunele (kosztują nas pieniądze).",
+  "cb85d4a9792068d5": "Zezwolić na sterowanie pulpitem?",
+  "bddcb1ccb04265b2": [
+    "Wątek ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce wykonać na pulpicie akcję „",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "”. Sprawdź dokładne dane wejściowe, zanim na to zezwolisz. Są widoczne tylko przy tej oczekującej decyzji i broker zatwierdzeń ich nie zapisuje."
+  ],
   "923433741e1c10a2": "Połączono",
   "55deb73d09aefc3a": "Oczekiwanie na zatwierdzenie…",
   "54749e4dbf685fcb": "Ponowne łączenie…",
+  "d864c230e0f42214": "(brak argumentów)",
   "98d972592024c01a": "Nie udało się otworzyć linku",
   "66c2203e8ec53f5e": "Nie udało się dodać backendu",
   "54012076139dd46f": "Nie udało się dodać backendu.",
@@ -17426,6 +17441,18 @@
     "aby zwolnić klawisze."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
+  "b64541051a2195ed": ["Użyj w nazwie liter, cyfr, „-” lub „_” (nie ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Wpisz polecenie albo adres URL http(s).",
+  "138de33d0ee7de07": "Użyj w nazwie zmiennej liter, cyfr i „_”; nazwa nie może zaczynać się od cyfry.",
+  "064a66daa79287a6": ["Wpisz prawidłową nazwę nagłówka, np. ", ["example"], "."],
+  "5ac28f81ade6661a": ["Centralny serwer MCP o nazwie ", ["name"], " już istnieje."],
+  "8d22726589670ed4": "Centralne serwery MCP",
+  "6b5aadecca829d02": "Dodaj serwer MCP",
+  "f9bc0720daed844b": "Dodawane do każdej sesji Claude i Codex na tym komputerze, niezależnie od tego, które konto ją uruchamia. Zmienne środowiskowe i nagłówki są przechowywane w magazynie sekretów.",
+  "b51986c0ae3b1d76": "nazwa",
+  "4d8ec16bc8f34c10": "Nazwa serwera MCP",
+  "e5479a3613e9663d": ["Polecenie (", ["example"], " …) lub adres URL ", ["scheme"]],
+  "1e3e4af9355e743d": "Polecenie lub adres URL serwera MCP",
   "03db54f982db7616": "Centralne umiejętności",
   "6db073430392014e": "Biblioteka umiejętności",
   "b698696d5ac64bed": "Włączone umiejętności trafiają do każdego konta dostawcy na tym komputerze: Claude wczytuje je bezpośrednio, katalogi domowe Codex dostają zarządzaną kopię. Twoje własne umiejętności o tej samej nazwie mają pierwszeństwo.",
@@ -17671,6 +17698,7 @@
     ". Zatwierdź tylko wtedy, gdy urządzenie przed Tobą pokazuje ten kod."
   ],
   "7c5eb60743d53f71": "Odrzuć",
+  "65947ad9a6cae20d": "Zezwól raz",
   "4fc92c62a4361578": [
     "Zaufane od",
     " ",
@@ -18523,6 +18551,9 @@
   "d157682b994030ef": "Responsywny",
   "9f35421f6edb658c": "Twoja domyślna przeglądarka",
   "351355c7f6227ad5": "Niestandardowy",
+  "5b2e88ed837b9694": "Pytaj za każdym razem",
+  "80b4a47f9309225e": "Nie w pełnym dostępie",
+  "1e2d63e942d940c3": "Nigdy nie pytaj",
   "daf626d7e9b8f321": "Rozmiar karty dla Ciebie i agentów. Wypełnij dopasowuje rozmiar do panelu; inne rozmiary pokazują pasek narzędzi urządzenia.",
   "5a4923b4bc6f78a1": "Resetuj viewport domyślnej przeglądarki do wartości domyślnej",
   "4af5c9dc0ff277e5": "Domyślny viewport przeglądarki",
@@ -18565,6 +18596,11 @@
   "b8769de4131b9f99": "Pozwól agentom korzystać z udostępnionej przeglądarki. Projekty mogą to nadpisać.",
   "02115dc63dd76d95": "Resetuj dostęp domyślnej przeglądarki do wartości domyślnej",
   "cc274ca68179cb42": "Dostęp agentów do przeglądarki",
+  "033e90d28bfac3b6": "Przywróć domyślne sterowanie pulpitem przez agentów",
+  "ca69bb15b8fd36dc": "Sterowanie pulpitem przez agentów",
+  "815876a661973f4f": "Kiedy akcje agenta na pulpicie czekają na Twoją zgodę. Nie w pełnym dostępie: wątki z pełnym dostępem działają bez pytania. Nigdy nie pytaj: stała zgoda dla każdego wątku. Kończy ją Zatrzymaj albo nowa sesja.",
+  "956d2d8e258448c1": "Przywróć domyślne zatwierdzanie pulpitu",
+  "62a8e586bdabe96c": "Zatwierdzanie pulpitu",
   "3d0196e1070ccbe0": "Pokazuj pływający podgląd, gdy agent otwiera przeglądarkę lub urządzenie, chyba że agent wskaże inaczej, oraz gdy zamykasz prawy panel.",
   "764b9b9c1633148c": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "895464babf5c9670": "Automatyczne pokazywanie pływającego podglądu",
@@ -18602,6 +18638,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Pozwól agentom w tym projekcie widzieć pulpit tego komputera i nim sterować. Linux wymaga",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Pozwól agentom widzieć pulpit tego komputera i nim sterować; projekty mogą to nadpisać. Linux wymaga ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " w PATH, Windows wymaga ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Narzędzia powłoki i plików pozostają wyłączone. Dotyczy nowych sesji."
   ],
   "093c68324c1b1280": "Dodaj profil",
   "1f404c456e5b2a0b": "Pusty profil",
@@ -19024,6 +19091,10 @@
   "be21b2f58d2e4c60": "Nazwa nagłówka",
   "1894118c5ac15892": "Nazwa zmiennej",
   "3bcdb4aa83c99ebf": "Wartość",
+  "442ce6f7b2f4e3df": ["Wartość nowej zmiennej środowiskowej dla ", ["name"]],
+  "6e87eff90abbd608": ["Wartość nowego nagłówka dla ", ["name"]],
+  "4f98a58a8f112e36": "Dodaj zmienną",
+  "4b105c80b77f55a1": "Dodaj nagłówek",
   "427ae6ae4b00ea39": ["Wartość nagłówka ", ["name"]],
   "9d81377ebcc1ad8c": ["Wartość ", ["name"]],
   "305dbd9eab931373": "Usuń nagłówek",
@@ -19246,6 +19317,7 @@
   "111a44209dc6e701": "Usuń",
   "daafb41c2b3c066f": "W pliku workspace",
   "2c5c798252f91fdc": "Dodaj",
+  "b7088cd1c566d9c9": "Zastąp",
   "7e4d1ce9725c2327": "Śledź repozytorium lub folder w dowolnym miejscu na komputerze tego projektu.",
   "477d4252dc7c3df4": "Ścieżka folderu",
   "d00aa47a947923ee": "Wczytywanie folderów…",
@@ -20260,6 +20332,12 @@
     ]
   ],
   "414e3f6e0e5b0df9": "Puste",
+  "c2d98169d742890a": ["Nowa wartość zmiennej środowiskowej ", ["key"]],
+  "d9ddc7c134fd806e": ["Nowa wartość nagłówka ", ["key"]],
+  "da37218e8ae28c48": ["Usuń zmienną środowiskową ", ["key"]],
+  "7c57a1acef0d7fb6": ["Usuń nagłówek ", ["key"]],
+  "377c89c741482f33": ["Nazwa nowej zmiennej środowiskowej dla ", ["name"]],
+  "c522a5e05050909d": ["Nazwa nowego nagłówka dla ", ["name"]],
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -21613,6 +21691,11 @@
   "6cd8b646b9e46f4f": "Wył. · ",
   "9f06f839d33cb550": ["Więcej akcji dla ", ["name"]],
   "1d487dc5b3bc2704": ["Włącz ", ["name"]],
+  "1e0f0d9e656c3bd1": [
+    ["key"],
+    " jest już ustawiony; wpisz nową wartość w jego wierszu, aby go zastąpić."
+  ],
+  "e90a538c9d3133c3": "Zapisano; wpisz, aby zastąpić",
   "d84be2bcb5ed7cda": "Nie udało się zaktualizować umiejętności",
   "3b5d1b149d3437c8": "Nie udało się usunąć umiejętności",
   "0faf99576edf98ea": "Dodaj generator tekstu",
@@ -22605,6 +22688,9 @@
   "d0a704131bf21945": "narzędzia tools mcp serwer dodaj edytuj usuń zaloguj wyloguj oauth brama konektor token unieważnij",
   "152ac21fae301582": "importuj mcp serwery claude codex grok cursor kiro antigravity konfiguracja",
   "9218dce2812c9f0d": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
+  "d8cb5bde9b2b44e8": "sterowanie komputerem linux ubuntu gnome wayland windows ekran mysz klawiatura zrzut ekranu kliknięcie pisanie zatwierdzanie",
+  "10ca3fd990a275f0": "Zatwierdzanie pulpitu dla agentów",
+  "a2df43a40800ca4e": "sterowanie komputerem zatwierdzanie pytaj za każdym razem pełny dostęp stała zgoda nigdy nie pytaj sterowanie pulpitem",
   "81aca3de1b2118ca": "hosty urządzeń ssh zdalny mac mini tożsamość klucz połączenie eas expo cloud simlock pula brama lokalne symulatory",
   "13af20be1cca2a7e": "Agenci mogą używać urządzeń",
   "6acc981c55b72099": "zezwól symulator emulator ios android sterowanie narzędzia sesje",

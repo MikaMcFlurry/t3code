@@ -11811,9 +11811,24 @@
   "2e8204f5adb9ab51": "Länka T3 Chat",
   "15d0b952ce2b6cf7": "Hantera tunnlar",
   "2851d4a61427a90d": "Du har slut på tunnlar (de kostar oss pengar).",
+  "cb85d4a9792068d5": "Allow desktop control?",
+  "bddcb1ccb04265b2": [
+    "Thread ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to run the desktop action \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\". Review the exact input before allowing it. It is shown only for this pending decision and is not saved by the approval broker."
+  ],
   "923433741e1c10a2": "Ansluten",
   "55deb73d09aefc3a": "Väntar på godkännande…",
   "54749e4dbf685fcb": "Återansluter…",
+  "d864c230e0f42214": "(no arguments)",
   "98d972592024c01a": "Kunde inte öppna länken",
   "66c2203e8ec53f5e": "Kunde inte lägga till backend",
   "54012076139dd46f": "Det gick inte att lägga till backend.",
@@ -15979,6 +15994,18 @@
     "för att frigöra tangenterna."
   ],
   "4bf700ad94c0c486": "Jag har lagt till kortkommandot",
+  "b64541051a2195ed": ["Use letters, digits, '-' or '_' for the name (not ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Enter a command or an http(s) URL.",
+  "138de33d0ee7de07": "Use letters, digits and '_' for the variable name, not starting with a digit.",
+  "064a66daa79287a6": ["Enter a valid header name, such as ", ["example"], "."],
+  "5ac28f81ade6661a": ["A central MCP server named ", ["name"], " already exists."],
+  "8d22726589670ed4": "Central MCP servers",
+  "6b5aadecca829d02": "Add MCP server",
+  "f9bc0720daed844b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
+  "b51986c0ae3b1d76": "name",
+  "4d8ec16bc8f34c10": "MCP server name",
+  "e5479a3613e9663d": ["Command (", ["example"], " …) or ", ["scheme"], " URL"],
+  "1e3e4af9355e743d": "MCP server command or URL",
   "03db54f982db7616": "Centrala färdigheter",
   "6db073430392014e": "Färdighetsbibliotek",
   "b698696d5ac64bed": "Aktiverade färdigheter når varje leverantörskonto på den här datorn: Claude läser in dem direkt och Codex-hemkataloger får en hanterad kopia. Dina egna färdigheter med samma namn har företräde.",
@@ -16216,6 +16243,7 @@
     ". Godkänn bara om enheten framför dig visar den här koden."
   ],
   "7c5eb60743d53f71": "Neka",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "Betrodd sedan",
     " ",
@@ -17018,6 +17046,9 @@
   "d157682b994030ef": "Responsiv",
   "9f35421f6edb658c": "Din standardwebbläsare",
   "351355c7f6227ad5": "Anpassad",
+  "5b2e88ed837b9694": "Ask every time",
+  "80b4a47f9309225e": "Not in full access",
+  "1e2d63e942d940c3": "Never ask",
   "daf626d7e9b8f321": "Flikstorlek för dig och agenter. Fyll anpassas till panelen; andra storlekar visar enhetsverktygsfältet.",
   "5a4923b4bc6f78a1": "Återställ webbläsarens standardvisningsområde till standard",
   "4af5c9dc0ff277e5": "Standardvisningsyta för webbläsaren",
@@ -17060,6 +17091,11 @@
   "b8769de4131b9f99": "Låt agenter använda den delade webbläsaren. Projekt kan åsidosätta det.",
   "02115dc63dd76d95": "Återställ standardåtkomst för webbläsaren till standard",
   "cc274ca68179cb42": "Agenters webbläsaråtkomst",
+  "033e90d28bfac3b6": "Reset agent desktop control to default",
+  "ca69bb15b8fd36dc": "Agent desktop control",
+  "815876a661973f4f": "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
+  "956d2d8e258448c1": "Reset agent desktop approval to default",
+  "62a8e586bdabe96c": "Desktop approval",
   "3d0196e1070ccbe0": "Visa den flytande förhandsvisningen när en agent öppnar en webbläsare eller enhet, om inte agenten säger något annat, och när du stänger den högra panelen.",
   "764b9b9c1633148c": "Återställ automatisk visning av flytande förhandsvisning till standard",
   "895464babf5c9670": "Visa flytande förhandsvisning automatiskt",
@@ -17097,6 +17133,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Let agents in this project see and control this machine's desktop. Linux needs",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Let agents see and control this machine's desktop; projects can override it. Linux needs ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
   ],
   "093c68324c1b1280": "Lägg till profil",
   "1f404c456e5b2a0b": "Tom profil",
@@ -17503,6 +17570,10 @@
   "be21b2f58d2e4c60": "Rubriknamn",
   "1894118c5ac15892": "Variabelnamn",
   "3bcdb4aa83c99ebf": "Värde",
+  "442ce6f7b2f4e3df": ["New environment variable value for ", ["name"]],
+  "6e87eff90abbd608": ["New header value for ", ["name"]],
+  "4f98a58a8f112e36": "Add variable",
+  "4b105c80b77f55a1": "Add header",
   "427ae6ae4b00ea39": ["Värde för rubriken ", ["name"]],
   "9d81377ebcc1ad8c": ["Värde för ", ["name"]],
   "305dbd9eab931373": "Ta bort rubrik",
@@ -17723,6 +17794,7 @@
   "111a44209dc6e701": "Ta bort",
   "daafb41c2b3c066f": "I arbetsytefilen",
   "2c5c798252f91fdc": "Lägg till",
+  "b7088cd1c566d9c9": "Replace",
   "7e4d1ce9725c2327": "Spåra ett repo eller en mapp var som helst på projektets dator.",
   "477d4252dc7c3df4": "Mappsökväg",
   "d00aa47a947923ee": "Läser in mappar…",
@@ -18720,6 +18792,12 @@
     ]
   ],
   "414e3f6e0e5b0df9": "Tom",
+  "c2d98169d742890a": ["New value for environment variable ", ["key"]],
+  "d9ddc7c134fd806e": ["New value for header ", ["key"]],
+  "da37218e8ae28c48": ["Remove environment variable ", ["key"]],
+  "7c57a1acef0d7fb6": ["Remove header ", ["key"]],
+  "377c89c741482f33": ["New environment variable name for ", ["name"]],
+  "c522a5e05050909d": ["New header name for ", ["name"]],
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -20042,6 +20120,8 @@
   "6cd8b646b9e46f4f": "Av · ",
   "9f06f839d33cb550": ["Fler åtgärder för ", ["name"]],
   "1d487dc5b3bc2704": ["Aktivera ", ["name"]],
+  "1e0f0d9e656c3bd1": [["key"], " is already set; type a new value in its row to replace it."],
+  "e90a538c9d3133c3": "Saved; type to replace",
   "d84be2bcb5ed7cda": "Det gick inte att uppdatera färdigheten",
   "3b5d1b149d3437c8": "Det gick inte att ta bort färdigheten",
   "0faf99576edf98ea": "Lägg till en textgenerator",
@@ -21000,6 +21080,9 @@
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
   "152ac21fae301582": "importera mcp servrar claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
+  "d8cb5bde9b2b44e8": "computer use linux ubuntu gnome wayland windows screen mouse keyboard screenshot click type approve",
+  "10ca3fd990a275f0": "Agent desktop approval",
+  "a2df43a40800ca4e": "computer use approve ask every time full access standing never ask desktop control",
   "81aca3de1b2118ca": "enhetsvärdar ssh fjärr mac mini identitet nyckel anslutning eas expo moln simlock pool gateway lokala simulatorer",
   "13af20be1cca2a7e": "Agenter kan använda enheter",
   "6acc981c55b72099": "tillåt simulator emulator ios android styr verktyg sessioner",

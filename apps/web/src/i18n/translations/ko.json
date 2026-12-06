@@ -11189,9 +11189,24 @@
   "2e8204f5adb9ab51": "T3 Chat 연결",
   "15d0b952ce2b6cf7": "터널 관리",
   "2851d4a61427a90d": "터널을 모두 사용했습니다(저희도 비용이 들어서요).",
+  "cb85d4a9792068d5": "Allow desktop control?",
+  "bddcb1ccb04265b2": [
+    "Thread ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to run the desktop action \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\". Review the exact input before allowing it. It is shown only for this pending decision and is not saved by the approval broker."
+  ],
   "923433741e1c10a2": "연결됨",
   "55deb73d09aefc3a": "승인 대기 중…",
   "54749e4dbf685fcb": "다시 연결하는 중…",
+  "d864c230e0f42214": "(no arguments)",
   "98d972592024c01a": "링크를 열 수 없습니다",
   "66c2203e8ec53f5e": "백엔드를 추가할 수 없습니다",
   "54012076139dd46f": "백엔드를 추가하지 못했습니다.",
@@ -15156,6 +15171,18 @@
     "단축키를 제거하세요."
   ],
   "4bf700ad94c0c486": "단축키를 추가했습니다",
+  "b64541051a2195ed": ["Use letters, digits, '-' or '_' for the name (not ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Enter a command or an http(s) URL.",
+  "138de33d0ee7de07": "Use letters, digits and '_' for the variable name, not starting with a digit.",
+  "064a66daa79287a6": ["Enter a valid header name, such as ", ["example"], "."],
+  "5ac28f81ade6661a": ["A central MCP server named ", ["name"], " already exists."],
+  "8d22726589670ed4": "Central MCP servers",
+  "6b5aadecca829d02": "Add MCP server",
+  "f9bc0720daed844b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
+  "b51986c0ae3b1d76": "name",
+  "4d8ec16bc8f34c10": "MCP server name",
+  "e5479a3613e9663d": ["Command (", ["example"], " …) or ", ["scheme"], " URL"],
+  "1e3e4af9355e743d": "MCP server command or URL",
   "03db54f982db7616": "중앙 스킬",
   "6db073430392014e": "스킬 라이브러리",
   "b698696d5ac64bed": "활성화된 스킬은 이 컴퓨터의 모든 제공자 계정에서 사용할 수 있습니다. Claude는 직접 불러오고, Codex 홈에는 관리되는 사본이 생깁니다. 이름이 같은 내 스킬이 우선합니다.",
@@ -15385,6 +15412,7 @@
     ". 눈앞의 기기에 이 코드가 표시되는 경우에만 승인하세요."
   ],
   "7c5eb60743d53f71": "거부",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     {
       "i": 1,
@@ -16163,6 +16191,9 @@
   "d157682b994030ef": "반응형",
   "9f35421f6edb658c": "기본 브라우저",
   "351355c7f6227ad5": "사용자 지정",
+  "5b2e88ed837b9694": "Ask every time",
+  "80b4a47f9309225e": "Not in full access",
+  "1e2d63e942d940c3": "Never ask",
   "daf626d7e9b8f321": "사용자와 에이전트에 적용되는 탭 크기입니다. 채우기는 패널에 맞추고, 다른 크기는 기기 도구 모음을 표시합니다.",
   "5a4923b4bc6f78a1": "기본 브라우저 뷰포트 기본값으로 재설정",
   "4af5c9dc0ff277e5": "기본 브라우저 뷰포트",
@@ -16205,6 +16236,11 @@
   "b8769de4131b9f99": "에이전트가 공유 브라우저를 사용하도록 허용합니다. 프로젝트별로 재정의할 수 있습니다.",
   "02115dc63dd76d95": "기본 브라우저 액세스 기본값으로 재설정",
   "cc274ca68179cb42": "에이전트 브라우저 액세스",
+  "033e90d28bfac3b6": "Reset agent desktop control to default",
+  "ca69bb15b8fd36dc": "Agent desktop control",
+  "815876a661973f4f": "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
+  "956d2d8e258448c1": "Reset agent desktop approval to default",
+  "62a8e586bdabe96c": "Desktop approval",
   "3d0196e1070ccbe0": "에이전트가 브라우저나 기기를 열 때(에이전트가 별도로 지정하지 않는 한)와 오른쪽 패널을 닫을 때 플로팅 미리 보기를 표시합니다.",
   "764b9b9c1633148c": "플로팅 미리 보기 자동 표시 기본값으로 재설정",
   "895464babf5c9670": "플로팅 미리 보기 자동 표시",
@@ -16242,6 +16278,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Let agents in this project see and control this machine's desktop. Linux needs",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Let agents see and control this machine's desktop; projects can override it. Linux needs ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
   ],
   "093c68324c1b1280": "프로필 추가",
   "1f404c456e5b2a0b": "빈 프로필",
@@ -16651,6 +16718,10 @@
   "be21b2f58d2e4c60": "헤더 이름",
   "1894118c5ac15892": "변수 이름",
   "3bcdb4aa83c99ebf": "값",
+  "442ce6f7b2f4e3df": ["New environment variable value for ", ["name"]],
+  "6e87eff90abbd608": ["New header value for ", ["name"]],
+  "4f98a58a8f112e36": "Add variable",
+  "4b105c80b77f55a1": "Add header",
   "427ae6ae4b00ea39": ["헤더 ", ["name"], "의 값"],
   "9d81377ebcc1ad8c": [["name"], "의 값"],
   "305dbd9eab931373": "헤더 삭제",
@@ -16869,6 +16940,7 @@
   "111a44209dc6e701": "제거",
   "daafb41c2b3c066f": "작업 영역 파일에 있음",
   "2c5c798252f91fdc": "추가",
+  "b7088cd1c566d9c9": "Replace",
   "7e4d1ce9725c2327": "이 프로젝트의 컴퓨터 어디에 있든 저장소나 폴더를 추적합니다.",
   "477d4252dc7c3df4": "폴더 경로",
   "d00aa47a947923ee": "폴더 불러오는 중…",
@@ -17830,6 +17902,12 @@
     ]
   ],
   "414e3f6e0e5b0df9": "비어 있음",
+  "c2d98169d742890a": ["New value for environment variable ", ["key"]],
+  "d9ddc7c134fd806e": ["New value for header ", ["key"]],
+  "da37218e8ae28c48": ["Remove environment variable ", ["key"]],
+  "7c57a1acef0d7fb6": ["Remove header ", ["key"]],
+  "377c89c741482f33": ["New environment variable name for ", ["name"]],
+  "c522a5e05050909d": ["New header name for ", ["name"]],
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -19121,6 +19199,8 @@
   "6cd8b646b9e46f4f": "끔 · ",
   "9f06f839d33cb550": [["name"], "에 대한 추가 작업"],
   "1d487dc5b3bc2704": [["name"], " 사용"],
+  "1e0f0d9e656c3bd1": [["key"], " is already set; type a new value in its row to replace it."],
+  "e90a538c9d3133c3": "Saved; type to replace",
   "d84be2bcb5ed7cda": "스킬을 업데이트할 수 없습니다",
   "3b5d1b149d3437c8": "스킬을 제거할 수 없습니다",
   "0faf99576edf98ea": "텍스트 생성기 추가",
@@ -20069,6 +20149,9 @@
   "d0a704131bf21945": "도구 tools mcp 서버 추가 편집 삭제 로그인 로그아웃 oauth 게이트웨이 커넥터 토큰 해지",
   "152ac21fae301582": "가져오기 mcp 서버 claude codex grok cursor kiro antigravity 설정",
   "9218dce2812c9f0d": "허용 끄기 켜기 열기 조작 미리 보기 도구 세션 프로젝트 재정의",
+  "d8cb5bde9b2b44e8": "computer use linux ubuntu gnome wayland windows screen mouse keyboard screenshot click type approve",
+  "10ca3fd990a275f0": "Agent desktop approval",
+  "a2df43a40800ca4e": "computer use approve ask every time full access standing never ask desktop control",
   "81aca3de1b2118ca": "기기 호스트 ssh 원격 mac mini ID 키 연결 eas expo 클라우드 simlock 풀 게이트웨이 로컬 시뮬레이터",
   "13af20be1cca2a7e": "에이전트가 기기를 사용할 수 있음",
   "6acc981c55b72099": "허용 시뮬레이터 에뮬레이터 iOS Android 조작 도구 세션",

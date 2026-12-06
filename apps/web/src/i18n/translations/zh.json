@@ -10940,9 +10940,24 @@
   "2e8204f5adb9ab51": "关联 T3 Chat",
   "15d0b952ce2b6cf7": "管理隧道",
   "2851d4a61427a90d": "你的隧道已用完（隧道需要我们付费）。",
+  "cb85d4a9792068d5": "Allow desktop control?",
+  "bddcb1ccb04265b2": [
+    "Thread ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to run the desktop action \"",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "\". Review the exact input before allowing it. It is shown only for this pending decision and is not saved by the approval broker."
+  ],
   "923433741e1c10a2": "已连接",
   "55deb73d09aefc3a": "等待批准…",
   "54749e4dbf685fcb": "正在重新连接…",
+  "d864c230e0f42214": "(no arguments)",
   "98d972592024c01a": "无法打开链接",
   "66c2203e8ec53f5e": "无法添加后端",
   "54012076139dd46f": "无法添加后端。",
@@ -14889,6 +14904,18 @@
     "中移除快捷键以释放按键。"
   ],
   "4bf700ad94c0c486": "我已添加快捷键",
+  "b64541051a2195ed": ["Use letters, digits, '-' or '_' for the name (not ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Enter a command or an http(s) URL.",
+  "138de33d0ee7de07": "Use letters, digits and '_' for the variable name, not starting with a digit.",
+  "064a66daa79287a6": ["Enter a valid header name, such as ", ["example"], "."],
+  "5ac28f81ade6661a": ["A central MCP server named ", ["name"], " already exists."],
+  "8d22726589670ed4": "Central MCP servers",
+  "6b5aadecca829d02": "Add MCP server",
+  "f9bc0720daed844b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
+  "b51986c0ae3b1d76": "name",
+  "4d8ec16bc8f34c10": "MCP server name",
+  "e5479a3613e9663d": ["Command (", ["example"], " …) or ", ["scheme"], " URL"],
+  "1e3e4af9355e743d": "MCP server command or URL",
   "03db54f982db7616": "中央技能",
   "6db073430392014e": "技能库",
   "b698696d5ac64bed": "已启用的技能会提供给这台机器上的每个提供方账户：Claude 直接加载，Codex 主目录会获得一份托管副本。同名的自有技能优先。",
@@ -15118,6 +15145,7 @@
     "。仅当你面前的设备显示此验证码时才批准。"
   ],
   "7c5eb60743d53f71": "拒绝",
+  "65947ad9a6cae20d": "Allow once",
   "4fc92c62a4361578": [
     "信任自",
     " ",
@@ -15876,6 +15904,9 @@
   "d157682b994030ef": "响应式",
   "9f35421f6edb658c": "你的默认浏览器",
   "351355c7f6227ad5": "自定义",
+  "5b2e88ed837b9694": "Ask every time",
+  "80b4a47f9309225e": "Not in full access",
+  "1e2d63e942d940c3": "Never ask",
   "daf626d7e9b8f321": "你和智能体使用的标签页尺寸。“填满面板”会适应面板大小；其他尺寸会显示设备工具栏。",
   "5a4923b4bc6f78a1": "重置默认浏览器视口为默认值",
   "4af5c9dc0ff277e5": "默认浏览器视口",
@@ -15918,6 +15949,11 @@
   "b8769de4131b9f99": "允许智能体使用共享浏览器。项目可以覆盖此设置。",
   "02115dc63dd76d95": "重置默认浏览器访问权限为默认值",
   "cc274ca68179cb42": "智能体浏览器访问",
+  "033e90d28bfac3b6": "Reset agent desktop control to default",
+  "ca69bb15b8fd36dc": "Agent desktop control",
+  "815876a661973f4f": "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
+  "956d2d8e258448c1": "Reset agent desktop approval to default",
+  "62a8e586bdabe96c": "Desktop approval",
   "3d0196e1070ccbe0": "智能体打开浏览器或设备时（除非智能体另有要求）以及你关闭右侧面板时显示浮动预览。",
   "764b9b9c1633148c": "重置自动显示浮动预览为默认值",
   "895464babf5c9670": "自动显示浮动预览",
@@ -15955,6 +15991,37 @@
       "t": "DeviceToolVersions",
       "i": 1
     }
+  ],
+  "a90e1527a54348e0": [
+    "Let agents in this project see and control this machine's desktop. Linux needs",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
+  ],
+  "6a69b1f6c7e050ab": [
+    "Let agents see and control this machine's desktop; projects can override it. Linux needs ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "computer-use-linux"
+    },
+    " on PATH, Windows needs ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "uv"
+    },
+    ". Shell and file tools stay off. Applies to new sessions."
   ],
   "093c68324c1b1280": "添加浏览器配置",
   "1f404c456e5b2a0b": "空白浏览器配置",
@@ -16353,6 +16420,10 @@
   "be21b2f58d2e4c60": "标头名称",
   "1894118c5ac15892": "变量名称",
   "3bcdb4aa83c99ebf": "值",
+  "442ce6f7b2f4e3df": ["New environment variable value for ", ["name"]],
+  "6e87eff90abbd608": ["New header value for ", ["name"]],
+  "4f98a58a8f112e36": "Add variable",
+  "4b105c80b77f55a1": "Add header",
   "427ae6ae4b00ea39": ["标头 ", ["name"], " 的值"],
   "9d81377ebcc1ad8c": [["name"], " 的值"],
   "305dbd9eab931373": "移除标头",
@@ -16572,6 +16643,7 @@
   "111a44209dc6e701": "移除",
   "daafb41c2b3c066f": "在工作区文件中",
   "2c5c798252f91fdc": "添加",
+  "b7088cd1c566d9c9": "Replace",
   "7e4d1ce9725c2327": "跟踪此项目所在机器上任意位置的仓库或文件夹。",
   "477d4252dc7c3df4": "文件夹路径",
   "d00aa47a947923ee": "正在加载文件夹…",
@@ -17526,6 +17598,12 @@
     ]
   ],
   "414e3f6e0e5b0df9": "空",
+  "c2d98169d742890a": ["New value for environment variable ", ["key"]],
+  "d9ddc7c134fd806e": ["New value for header ", ["key"]],
+  "da37218e8ae28c48": ["Remove environment variable ", ["key"]],
+  "7c57a1acef0d7fb6": ["Remove header ", ["key"]],
+  "377c89c741482f33": ["New environment variable name for ", ["name"]],
+  "c522a5e05050909d": ["New header name for ", ["name"]],
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -18825,6 +18903,8 @@
   "6cd8b646b9e46f4f": "关闭 · ",
   "9f06f839d33cb550": [["name"], " 的更多操作"],
   "1d487dc5b3bc2704": ["启用 ", ["name"]],
+  "1e0f0d9e656c3bd1": [["key"], " is already set; type a new value in its row to replace it."],
+  "e90a538c9d3133c3": "Saved; type to replace",
   "d84be2bcb5ed7cda": "无法更新技能",
   "3b5d1b149d3437c8": "无法移除技能",
   "0faf99576edf98ea": "添加文本生成器",
@@ -19733,6 +19813,9 @@
   "d0a704131bf21945": "工具 tools mcp 服务器 添加 编辑 移除 登录 退出 oauth 网关 连接器 令牌 撤销",
   "152ac21fae301582": "导入 mcp 服务器 claude codex grok cursor kiro antigravity 配置",
   "9218dce2812c9f0d": "允许 禁用 启用 打开 操控 预览 工具 智能体会话 项目 覆盖",
+  "d8cb5bde9b2b44e8": "computer use linux ubuntu gnome wayland windows screen mouse keyboard screenshot click type approve",
+  "10ca3fd990a275f0": "Agent desktop approval",
+  "a2df43a40800ca4e": "computer use approve ask every time full access standing never ask desktop control",
   "81aca3de1b2118ca": "设备 主机 ssh 远程 mac mini 身份 密钥 连接 eas expo 云 simlock 池 网关 本地 模拟器",
   "13af20be1cca2a7e": "允许智能体使用设备",
   "6acc981c55b72099": "允许 模拟器 ios android 操控 工具 智能体会话",
