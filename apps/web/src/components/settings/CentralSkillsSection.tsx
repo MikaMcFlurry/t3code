@@ -62,14 +62,12 @@ export function CentralSkillsSection({
   const skills = data?.skills ?? [];
 
   return (
-    <SettingsSection title={gt("Central skills")}>
+    <SettingsSection title={gt`Central skills`}>
       <SettingsRow
-        title={gt("Skill library")}
+        title={gt`Skill library`}
         description={[
-          gt(
-            "Enabled skills reach every provider account on this machine: Claude loads them directly, Codex homes get a managed copy. Your own skills with the same name win.",
-          ),
-          data ? gt("Folder: {directory}", { directory: data.directory }) : null,
+          gt`Enabled skills reach every provider account on this machine: Claude loads them directly, Codex homes get a managed copy. Your own skills with the same name win.`,
+          data ? gt`Folder: ${{ directory: data.directory }}` : null,
         ]
           .filter(Boolean)
           .join(" ")}
@@ -79,8 +77,8 @@ export function CentralSkillsSection({
               size="sm"
               value={source}
               disabled={readOnly || busy}
-              placeholder={gt("Folder, git URL, or SKILL.md URL")}
-              aria-label={gt("Skill source")}
+              placeholder={gt`Folder, git URL, or SKILL.md URL`}
+              aria-label={gt`Skill source`}
               onChange={(event) => setSource(event.target.value)}
             />
             <Button
@@ -88,7 +86,7 @@ export function CentralSkillsSection({
               disabled={readOnly || busy || installSource === null}
               onClick={async () => {
                 if (installSource === null) return;
-                const installed = await run(gt("Could not install skill"), () =>
+                const installed = await run(gt`Could not install skill`, () =>
                   install({ environmentId, input: { source: installSource } }),
                 );
                 if (installed) setSource("");
@@ -117,7 +115,7 @@ export function CentralSkillsSection({
           title={skill.name}
           description={[
             skill.description,
-            skill.source ? gt("From {source}", { source: skill.source }) : null,
+            skill.source ? gt`From ${{ source: skill.source }}` : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -126,9 +124,9 @@ export function CentralSkillsSection({
               <Switch
                 checked={skill.enabled}
                 disabled={readOnly || busy}
-                aria-label={gt("Enable {name}", { name: skill.name })}
+                aria-label={gt`Enable ${{ name: skill.name }}`}
                 onCheckedChange={(enabled) =>
-                  run(gt("Could not update skill"), () =>
+                  run(gt`Could not update skill`, () =>
                     setEnabled({ environmentId, input: { name: skill.name, enabled } }),
                   )
                 }
@@ -137,9 +135,9 @@ export function CentralSkillsSection({
                 size="icon-sm"
                 variant="ghost"
                 disabled={readOnly || busy}
-                aria-label={gt("Remove {name}", { name: skill.name })}
+                aria-label={gt`Remove ${{ name: skill.name }}`}
                 onClick={() =>
-                  run(gt("Could not remove skill"), () =>
+                  run(gt`Could not remove skill`, () =>
                     remove({ environmentId, input: { name: skill.name } }),
                   )
                 }

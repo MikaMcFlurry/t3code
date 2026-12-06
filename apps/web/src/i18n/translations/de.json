@@ -16757,6 +16757,14 @@
     "um die Tasten freizugeben."
   ],
   "4bf700ad94c0c486": "Ich habe das Tastenkürzel hinzugefügt",
+  "03db54f982db7616": "Zentrale Skills",
+  "6db073430392014e": "Skill-Bibliothek",
+  "b698696d5ac64bed": "Aktivierte Skills stehen jedem Anbieterkonto auf diesem Rechner zur Verfügung: Claude lädt sie direkt, Codex-Homes erhalten eine verwaltete Kopie. Eigene Skills mit demselben Namen haben Vorrang.",
+  "e745feec9f197282": ["Ordner: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Ordner, Git-URL oder SKILL.md-URL",
+  "315aee46c0290fe2": "Skill-Quelle",
+  "a960dc9fc2e166f1": "Skill konnte nicht installiert werden",
+  "64d08d761d093356": ["Aus ", ["source"]],
   "d3885b2c71c0cca4": "ChatGPT-Konto wechseln",
   "74f2854431ae48ce": "ChatGPT neu verbinden",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
@@ -18912,6 +18920,8 @@
   "229961ee1c32a532": "Eingeschränkte Berechtigungen",
   "1a0c999db1e9896a": "Anbieter hinzufügen",
   "1d487dc5b3bc2704": [["name"], " aktivieren"],
+  "d84be2bcb5ed7cda": "Skill konnte nicht aktualisiert werden",
+  "3b5d1b149d3437c8": "Skill konnte nicht entfernt werden",
   "61eb4b3061c7057d": [["name"], " entfernt"],
   "bb83d16f0aa72f6c": "Wird entfernt",
   "975655e836e0d160": "Aus",
@@ -24821,22 +24831,11 @@
     }
   ],
   "b30e4bab74bac872": "Diese Änderung hat keine Dateien für eine Tour.",
-  "f3eeebac9160c736": "Zentrale Skills",
-  "41df551174846725": "Skill-Bibliothek",
-  "16f3efa6174af615": "Aktivierte Skills stehen jedem Anbieterkonto auf diesem Rechner zur Verfügung: Claude lädt sie direkt, Codex-Homes erhalten eine verwaltete Kopie. Eigene Skills mit demselben Namen haben Vorrang.",
-  "6248d665f995d8d1": "Ordner: {directory}",
-  "786d17c346c53e64": "Ordner, Git-URL oder SKILL.md-URL",
-  "95b612e63247ef9b": "Skill-Quelle",
-  "1bc402d7ddebc6c9": "Skill konnte nicht installiert werden",
-  "c62a0c9e2a477626": "Aus {source}",
-  "05a06bc27d4f461e": "Skill konnte nicht aktualisiert werden",
-  "9f750ea9758231e9": "Skill konnte nicht entfernt werden",
   "b848773fd942cc02": "Installieren",
-  "bcd81f6bc8be0377": [
+  "5aaa96bb6cb2df53": [
     "Skills konnten nicht geladen werden: ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ],
