@@ -22754,6 +22754,42 @@
       "duration"
     ]
   ],
+  "2e9a6585b67178ab": [
+    [
+      "label"
+    ],
+    ": pozostało ",
+    [
+      "remaining"
+    ],
+    "%"
+  ],
+  "781113a2eb781728": [
+    "tygodniowo, wszystkie modele: pozostało ",
+    [
+      "remaining"
+    ],
+    "%"
+  ],
+  "5235ce660e5b3447": [
+    "tygodniowo, tylko ",
+    [
+      "label"
+    ],
+    ": pozostało ",
+    [
+      "remaining"
+    ],
+    "%"
+  ],
+  "d0274c81ded262a2": "szybciej niż tempo",
+  "b347fbdddb977c28": "prawie wyczerpane",
+  "93f25b721c730def": [
+    "Ostatnie znane użycie: ",
+    [
+      "usage"
+    ]
+  ],
   "816a5b426cba009e": "Archiwum",
   "16da8b4d8924a6a2": "Czat",
   "e16a5f04ad34bea6": "Edytuj zaplanowane zadanie",
@@ -26107,6 +26143,9 @@
       "item"
     ]
   ],
+  "65212fd67a03640f": "Beta: Użycie w arkuszu modeli",
+  "9bb018b9bdf4752a": "Użycie w arkuszu modeli",
+  "800f1723a2db27c2": "Pokazuj w arkuszu modeli pozostałe limity 5-godzinne i tygodniowe każdego konta Claude i Codex wraz z odliczaniem do każdego resetu.",
   "c8c52fccfab3ed12": "Dni bezczynności",
   "bd1801b4c1402c9f": "Domyślne automatyczne dokańczanie różni się",
   "a39859173ceced06": "Składaj wątki robocze i monitorujące do Sekcji roboczej. Wracają na górę listy, gdy Cię potrzebują. Gdy to jest włączone, aktywne wątki są uporządkowane według czasu i nie można ich przenosić.",
@@ -26213,6 +26252,8 @@
   "b97458947ebf9019": "klonuj do folderów hosta",
   "a9030c9eba6d00fd": "połącz maszynę",
   "1760c55a7a195c2c": "pamięć podręczna klonów",
+  "ba174890d4e2404e": "użycie w arkuszu modeli",
+  "c7e5a70e81ac6f9b": "limity 5 godzin tygodniowe",
   "356b52cd742988fa": "kompaktowanie w tle",
   "e35396ecf826c594": "Nie udało się zaimportować udostępnionej treści",
   "e081de9587c0d7b0": "Nie udało się zapisać udostępnionej treści.",
@@ -27173,6 +27214,46 @@
     ", ",
     [
       "model"
+    ]
+  ],
+  "ad2ec2929e791a7a": [
+    [
+      "provider"
+    ],
+    ", ",
+    [
+      "usage"
+    ],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [
+          [
+            "count"
+          ],
+          " modele"
+        ],
+        "many": [
+          [
+            "count"
+          ],
+          " modeli"
+        ],
+        "one": [
+          [
+            "count"
+          ],
+          " model"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " modelu"
+        ]
+      }
     ]
   ],
   "fefa1d0b02f85541": [
@@ -28487,18 +28568,6 @@
     ]
   ],
   "8d545d54c0a9e950": "Ukrywa polecenia, edycje i wyszukiwania uruchamiane przez agentów. Ukryj udane zachowuje niepowodzenia. Zen pokazuje tylko końcowe odpowiedzi. Zatwierdzenia, pytania i błędy są zawsze widoczne.",
-  "3d55c97a8189568e": "{label}: pozostało {remaining}%",
-  "ee8575e62c8f1b8e": "tygodniowo, wszystkie modele: pozostało {remaining}%",
-  "a0023c491895c917": "tygodniowo, tylko {label}: pozostało {remaining}%",
-  "ceab8e2addb67499": "szybciej niż tempo",
-  "fd559a5b80169f19": "prawie wyczerpane",
-  "6b72d86be511939b": "Ostatnie znane użycie: {usage}",
-  "4656ac4e72ca7d52": "Beta: Użycie w arkuszu modeli",
-  "5e023fe613cbc189": "Użycie w arkuszu modeli",
-  "eb116efabc047d0c": "Pokazuj w arkuszu modeli pozostałe limity 5-godzinne i tygodniowe każdego konta Claude i Codex wraz z odliczaniem do każdego resetu.",
-  "8902ff5e65a79979": "użycie w arkuszu modeli",
-  "d9aa957e5bf1f094": "limity 5 godzin tygodniowe",
-  "eaead8bc90f4bf1f": "{provider}, {usage}, {count, plural, one {{count} model} few {{count} modele} many {{count} modeli} other {{count} modelu}}",
   "206e7ded56e57bd0": "Zapisano w Zdjęciach",
   "3ddbe29369a0f958": "Wideo jest za duże, aby udostępnić je jako plik",
   "83eb023509d8d7e6": "Nie można bezpośrednio udostępniać filmów większych niż 50 MB. Zapisz je w Zdjęciach lub udostępnij tymczasowy link (odbiorcy muszą mieć dostęp do tego serwera).",

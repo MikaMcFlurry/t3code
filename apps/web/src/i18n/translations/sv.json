@@ -29364,6 +29364,8 @@
   "5e44213d3518a6cd": "beta grupp relaterade trådar sidofält datorer lägg till i grupp flytta till grupp organisera efter ämne projekt förgreningar subagenter",
   "d15c3375b72fa1de": "Visa trådar i mappar på två rader: rubriken och därunder de objekt du placerar på sidofältets trådkort under Utseende.",
   "6601877529f4e924": "Mapprader på två rader",
+  "28215ab11039e366": "Visar varje kontos återstående 5-timmars- och veckogränser i modellväljaren, med en nedräkning till varje återställning.",
+  "94606abcb917ed4d": "Användning i modellväljaren",
   "ce10c93218c1a0df": "Tonar en trådgrupp och dess trådar med gruppikonens färg.",
   "76d55f86413808ad": "Gruppfärg som bakgrund",
   "0fe6e693462795bc": "beta trådgrupp ton färg bakgrund markering sidofält tint colour background",
@@ -35106,6 +35108,7 @@
   "cac7d70a0cd22347": "dölj fäll ihop pågående bevakning trådar inkorg sidofält hylla",
   "743dda5e37bdd614": "beta mappar projektträd klassiskt sidofält",
   "43eeee8c6cc810b8": "beta enkelt sidofält mapprader flera rader gren pull request detaljer",
+  "73b54f1c4b6027a5": "beta gränser 5 timmar vecka kvot återställning nedräkning konto marginal ringar",
   "87826b0c9c56666e": "dölj verktygsanrop kommandon redigeringar sökningar arbetslogg aktivitet tyst chatt zen bara slutliga svar",
   "c5fe746ec731243f": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren tal meddela läs upp meddelanden aktivitet steg",
   "6a6e92b79568d715": "tillgänglighet a11y skärmläsare nvda jaws voiceover orca skärmläsaren fönstertitel fliktitel alt tab aktivitetsfält trådstatus ordning arbetar godkännande",
@@ -36653,6 +36656,32 @@
     ],
     " % kvar"
   ],
+  "781113a2eb781728": [
+    "veckovis, alla modeller: ",
+    [
+      "remaining"
+    ],
+    " % kvar"
+  ],
+  "5235ce660e5b3447": [
+    "veckovis, endast ",
+    [
+      "label"
+    ],
+    ": ",
+    [
+      "remaining"
+    ],
+    " % kvar"
+  ],
+  "d0274c81ded262a2": "före takten",
+  "b347fbdddb977c28": "nästan förbrukad",
+  "93f25b721c730def": [
+    "Senast kända användning: ",
+    [
+      "usage"
+    ]
+  ],
   "c87fc6747c147890": [
     [
       "label"
@@ -37988,14 +38017,6 @@
     }
   ],
   "b30e4bab74bac872": "Ändringen har inga filer att visa.",
-  "ee8575e62c8f1b8e": "veckovis, alla modeller: {remaining} % kvar",
-  "a0023c491895c917": "veckovis, endast {label}: {remaining} % kvar",
-  "ceab8e2addb67499": "före takten",
-  "fd559a5b80169f19": "nästan förbrukad",
-  "6b72d86be511939b": "Senast kända användning: {usage}",
-  "17e97849f48296e3": "Visar varje kontos återstående 5-timmars- och veckogränser i modellväljaren, med en nedräkning till varje återställning.",
-  "aad8594acc996529": "Användning i modellväljaren",
-  "04e47f8c29b35dc5": "beta gränser 5 timmar vecka kvot återställning nedräkning konto marginal ringar",
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",

@@ -35596,6 +35596,8 @@
   "5e44213d3518a6cd": "beta grupa powiązane wątki panel boczny komputery dodaj do grupy przenieś do grupy organizuj uporządkuj według tematu projekty forki subagenci",
   "d15c3375b72fa1de": "Pokazuj wątki w folderach w dwóch wierszach: tytuł, a pod nim elementy, które umieścisz na karcie wątku na pasku bocznym w sekcji Wygląd.",
   "6601877529f4e924": "Wiersze folderów w dwóch liniach",
+  "28215ab11039e366": "Pokazuj w wyborze modelu pozostałe limity 5-godzinne i tygodniowe każdego konta wraz z odliczaniem do każdego resetu.",
+  "94606abcb917ed4d": "Użycie w wyborze modelu",
   "ce10c93218c1a0df": "Zabarwia grupę wątków i jej wątki kolorem ikony grupy.",
   "76d55f86413808ad": "Tło w kolorze grupy",
   "0fe6e693462795bc": "beta grupa wątków odcień kolor tło wyróżnienie pasek boczny tint colour background",
@@ -41758,6 +41760,7 @@
   "cac7d70a0cd22347": "ukryj zwiń uruchomione monitorowane wątki skrzynka panel boczny półka",
   "743dda5e37bdd614": "beta foldery drzewo projektu klasyczny panel boczny",
   "43eeee8c6cc810b8": "beta nudny panel boczny foldery wiersze wielolinijkowe gałąź pull request szczegóły",
+  "73b54f1c4b6027a5": "beta limity 5 godzin tygodniowy limit reset odliczanie konto zapas pierścienie",
   "87826b0c9c56666e": "ukryj wywołania narzędzi komendy edycje wyszukiwania dziennik pracy aktywność cichy czat zen tylko ostateczne odpowiedzi",
   "c5fe746ec731243f": "dostępność a11y czytnik ekranu nvda jaws voiceover orca narrator mowa ogłaszaj czytaj na głos wiadomości aktywność kroki",
   "6a6e92b79568d715": "dostępność a11y czytnik ekranu nvda jaws voiceover orca narrator tytuł okna tytuł karty alt tab pasek zadań status wątku kolejność praca zatwierdzenie",
@@ -43872,6 +43875,32 @@
     ],
     "%"
   ],
+  "781113a2eb781728": [
+    "tygodniowo, wszystkie modele: pozostało ",
+    [
+      "remaining"
+    ],
+    "%"
+  ],
+  "5235ce660e5b3447": [
+    "tygodniowo, tylko ",
+    [
+      "label"
+    ],
+    ": pozostało ",
+    [
+      "remaining"
+    ],
+    "%"
+  ],
+  "d0274c81ded262a2": "szybciej niż tempo",
+  "b347fbdddb977c28": "prawie wyczerpane",
+  "93f25b721c730def": [
+    "Ostatnie znane użycie: ",
+    [
+      "usage"
+    ]
+  ],
   "c87fc6747c147890": [
     [
       "label"
@@ -45383,14 +45412,6 @@
     }
   ],
   "b30e4bab74bac872": "Ta zmiana nie ma plików do oprowadzania.",
-  "ee8575e62c8f1b8e": "tygodniowo, wszystkie modele: pozostało {remaining}%",
-  "a0023c491895c917": "tygodniowo, tylko {label}: pozostało {remaining}%",
-  "ceab8e2addb67499": "szybciej niż tempo",
-  "fd559a5b80169f19": "prawie wyczerpane",
-  "6b72d86be511939b": "Ostatnie znane użycie: {usage}",
-  "17e97849f48296e3": "Pokazuj w wyborze modelu pozostałe limity 5-godzinne i tygodniowe każdego konta wraz z odliczaniem do każdego resetu.",
-  "aad8594acc996529": "Użycie w wyborze modelu",
-  "04e47f8c29b35dc5": "beta limity 5 godzin tygodniowy limit reset odliczanie konto zapas pierścienie",
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",

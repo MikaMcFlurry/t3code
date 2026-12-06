@@ -18161,6 +18161,42 @@
       "duration"
     ]
   ],
+  "2e9a6585b67178ab": [
+    [
+      "label"
+    ],
+    ": ",
+    [
+      "remaining"
+    ],
+    " % übrig"
+  ],
+  "781113a2eb781728": [
+    "wöchentlich, alle Modelle: ",
+    [
+      "remaining"
+    ],
+    " % übrig"
+  ],
+  "5235ce660e5b3447": [
+    "wöchentlich, nur ",
+    [
+      "label"
+    ],
+    ": ",
+    [
+      "remaining"
+    ],
+    " % übrig"
+  ],
+  "d0274c81ded262a2": "schneller als vorgesehen",
+  "b347fbdddb977c28": "fast aufgebraucht",
+  "93f25b721c730def": [
+    "Zuletzt bekannte Nutzung: ",
+    [
+      "usage"
+    ]
+  ],
   "816a5b426cba009e": "Archiv",
   "16da8b4d8924a6a2": "Chat",
   "e16a5f04ad34bea6": "Geplante Aufgabe bearbeiten",
@@ -21067,6 +21103,9 @@
     ],
     " entfernen"
   ],
+  "65212fd67a03640f": "Beta: Nutzung im Modellblatt",
+  "9bb018b9bdf4752a": "Nutzung im Modellblatt",
+  "800f1723a2db27c2": "Zeigt für jedes Claude- und Codex-Konto die verbleibenden 5-Stunden- und Wochenlimits im Modellblatt, mit einem Countdown bis zum jeweiligen Zurücksetzen.",
   "c8c52fccfab3ed12": "Inaktive Tage",
   "bd1801b4c1402c9f": "Standards für automatisches Erledigen unterscheiden sich",
   "a39859173ceced06": "Laufende und überwachende Threads im Bereich „In Arbeit“ bündeln. Sie rücken in der Liste wieder nach oben, sobald sie dich brauchen. Solange das aktiv ist, werden aktive Threads nach Zeit sortiert und können nicht verschoben werden.",
@@ -21171,6 +21210,8 @@
   "b97458947ebf9019": "in host-ordner klonen",
   "a9030c9eba6d00fd": "rechner verknüpfen",
   "1760c55a7a195c2c": "klon-cache",
+  "ba174890d4e2404e": "nutzung im modellblatt",
+  "c7e5a70e81ac6f9b": "5 stunden wöchentliche limits",
   "356b52cd742988fa": "komprimierung im hintergrund",
   "e35396ecf826c594": "Geteilte Inhalte konnten nicht importiert werden",
   "e081de9587c0d7b0": "Die geteilten Inhalte konnten nicht gespeichert werden.",
@@ -22115,6 +22156,34 @@
     ", ",
     [
       "model"
+    ]
+  ],
+  "ad2ec2929e791a7a": [
+    [
+      "provider"
+    ],
+    ", ",
+    [
+      "usage"
+    ],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " Modell"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " Modelle"
+        ]
+      }
     ]
   ],
   "fefa1d0b02f85541": [
@@ -23267,18 +23336,6 @@
     ]
   ],
   "8d545d54c0a9e950": "Die Befehle, Bearbeitungen und Suchen ausblenden, die Agenten ausführen. „Erfolgreiche ausblenden“ behält Fehler. „Zen“ zeigt nur endgültige Antworten. Genehmigungen, Fragen und Fehler werden immer angezeigt.",
-  "3d55c97a8189568e": "{label}: {remaining} % übrig",
-  "ee8575e62c8f1b8e": "wöchentlich, alle Modelle: {remaining} % übrig",
-  "a0023c491895c917": "wöchentlich, nur {label}: {remaining} % übrig",
-  "ceab8e2addb67499": "schneller als vorgesehen",
-  "fd559a5b80169f19": "fast aufgebraucht",
-  "6b72d86be511939b": "Zuletzt bekannte Nutzung: {usage}",
-  "4656ac4e72ca7d52": "Beta: Nutzung im Modellblatt",
-  "5e023fe613cbc189": "Nutzung im Modellblatt",
-  "eb116efabc047d0c": "Zeigt für jedes Claude- und Codex-Konto die verbleibenden 5-Stunden- und Wochenlimits im Modellblatt, mit einem Countdown bis zum jeweiligen Zurücksetzen.",
-  "8902ff5e65a79979": "nutzung im modellblatt",
-  "d9aa957e5bf1f094": "5 stunden wöchentliche limits",
-  "eaead8bc90f4bf1f": "{provider}, {usage}, {count, plural, one {{count} Modell} other {{count} Modelle}}",
   "206e7ded56e57bd0": "In Fotos gesichert",
   "3ddbe29369a0f958": "Video ist zu groß, um es als Datei zu teilen",
   "83eb023509d8d7e6": "Videos über 50 MB können nicht direkt geteilt werden. Sichere es stattdessen in Fotos oder teile einen temporären Link (Empfänger müssen diesen Server erreichen können).",
