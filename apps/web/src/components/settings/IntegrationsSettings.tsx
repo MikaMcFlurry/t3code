@@ -1178,7 +1178,7 @@ function AgentDesktopAccessSetting() {
       resetAction={
         settings.enableAgentDesktopAccess !== DEFAULT_SERVER_SETTINGS.enableAgentDesktopAccess ? (
           <SettingResetButton
-            ariaLabel={gt("Reset agent desktop control to default")}
+            ariaLabel={gt`Reset agent desktop control to default`}
             onClick={() =>
               updateSettings({
                 enableAgentDesktopAccess: DEFAULT_SERVER_SETTINGS.enableAgentDesktopAccess,
@@ -1190,7 +1190,7 @@ function AgentDesktopAccessSetting() {
       control={
         <ScopedSwitch
           settingKeys={["enableAgentDesktopAccess"]}
-          aria-label={gt("Agent desktop control")}
+          aria-label={gt`Agent desktop control`}
           checked={settings.enableAgentDesktopAccess}
           onCheckedChange={(enabled) => updateSettings({ enableAgentDesktopAccess: enabled })}
         />
@@ -1199,10 +1199,10 @@ function AgentDesktopAccessSetting() {
   );
 }
 
-const DESKTOP_APPROVAL_LABELS: Readonly<Record<AgentDesktopApproval, string>> = {
-  "every-action": msg("Ask every time", { $context: "desktop action approval" }),
-  "full-access-threads": msg("Not in full access", { $context: "desktop action approval" }),
-  standing: msg("Never ask", { $context: "desktop action approval" }),
+const DESKTOP_APPROVAL_LABELS: Readonly<Record<AgentDesktopApproval, string | Msg>> = {
+  "every-action": msg({ context: "desktop action approval" })`Ask every time`,
+  "full-access-threads": msg({ context: "desktop action approval" })`Not in full access`,
+  standing: msg({ context: "desktop action approval" })`Never ask`,
 };
 
 function AgentDesktopApprovalSetting() {
@@ -1217,13 +1217,11 @@ function AgentDesktopApprovalSetting() {
       serverScoped
       settingKeys={["agentDesktopApproval"]}
       {...searchableSetting("agent-desktop-approval")}
-      description={gt(
-        "When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.",
-      )}
+      description={gt`When an agent's desktop actions wait for your approval. Not in full access: full-access threads act without asking. Never ask: a standing approval for every thread. Stop or a new session ends it.`}
       resetAction={
         settings.agentDesktopApproval !== DEFAULT_SERVER_SETTINGS.agentDesktopApproval ? (
           <SettingResetButton
-            ariaLabel={gt("Reset agent desktop approval to default")}
+            ariaLabel={gt`Reset agent desktop approval to default`}
             onClick={() =>
               updateSettings({ agentDesktopApproval: DEFAULT_SERVER_SETTINGS.agentDesktopApproval })
             }
@@ -1243,7 +1241,7 @@ function AgentDesktopApprovalSetting() {
             }
           }}
         >
-          <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={gt("Desktop approval")}>
+          <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={gt`Desktop approval`}>
             <SelectValue>{m(DESKTOP_APPROVAL_LABELS[settings.agentDesktopApproval])}</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>
