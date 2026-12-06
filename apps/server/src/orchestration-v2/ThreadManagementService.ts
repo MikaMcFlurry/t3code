@@ -2754,7 +2754,7 @@ const make = Effect.gen(function* () {
           walk.finishedRemoteTasks.push({ ...input, taskId: task.id });
           continue;
         }
-        yield* (input.remoteDispatch ?? dispatch)({
+        const stopCommand: OrchestrationV2ServerCommand = {
           type: "delegated_task.remote.complete",
           commandId: CommandId.make(`${input.commandId}:stop:${task.id}`),
           parentThreadId: input.threadId,
@@ -2764,7 +2764,10 @@ const make = Effect.gen(function* () {
             input.reason === undefined
               ? "Stopped with its parent."
               : `Stopped with its parent: ${input.reason}`,
-        }).pipe(
+        };
+        yield* (
+          input.remoteDispatch === undefined ? dispatch(stopCommand) : input.remoteDispatch(stopCommand)
+        ).pipe(
           Effect.catch((error) =>
             Effect.logWarning("Unable to stop a delegated task", {
               parentThreadId: input.threadId,
@@ -2852,12 +2855,15 @@ const make = Effect.gen(function* () {
     // come after everything still running. Each shares its command id with the stop it would get
     // while running: a retry then replays that one instead of stopping newer work there.
     for (const { taskId, threadId, commandId, remoteDispatch } of walk.finishedRemoteTasks) {
-      yield* (remoteDispatch ?? dispatch)({
+      const stopCommand: OrchestrationV2ServerCommand = {
         type: "delegated_task.remote.stop",
         commandId: CommandId.make(`${commandId}:stop:${taskId}`),
         parentThreadId: threadId,
         taskId,
-      }).pipe(
+      };
+      yield* (
+        remoteDispatch === undefined ? dispatch(stopCommand) : remoteDispatch(stopCommand)
+      ).pipe(
         Effect.catch((error) =>
           Effect.logWarning("Unable to stop a finished remote task", {
             parentThreadId: threadId,
