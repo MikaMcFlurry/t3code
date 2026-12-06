@@ -12735,8 +12735,14 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               agentRequests.size > 0)
           )
             return true;
-          if ((yield* Ref.get(wakeBuffer)).length > 0) return true;
-          if (yield* Ref.get(continuationRequested)) return true;
+          // An agent that settled idle after its wake turn has finished that
+          // output; like a Claude wake buffer ending in `result`, only a
+          // continuation still owes it, and a detach ends nothing. ACP v1
+          // (Grok) has no such end signal, so its buffer keeps counting.
+          const wakeSettled =
+            followsAgentWorkState && agentWork?.state === "idle" && agentRequests.size === 0;
+          if (!wakeSettled && (yield* Ref.get(wakeBuffer)).length > 0) return true;
+          if (!wakeSettled && (yield* Ref.get(continuationRequested))) return true;
           if (
             yield* hasRunningDetachedOutlivingCommands(rootSessionId, { excludeHoldExpired: true })
           )

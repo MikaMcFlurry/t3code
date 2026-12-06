@@ -2103,6 +2103,31 @@ describe("AcpRegistryAdapter", () => {
       }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("stops counting Claude's root wake as running work once it settles idle", () =>
+    Effect.gen(function* () {
+      const reg = yield* openRegistryHarness({
+        runtime: { onPrompt: emitPrompt(...claudeAccept(1), u.idle()) },
+      });
+      assert.equal((yield* reg.thread.turn("test prompt")).terminal.status, "completed");
+      const session = reg.harness.session;
+      assert.isFalse(yield* session.hasPendingBackgroundWork!);
+      yield* emit(
+        reg.controller(),
+        u.state("running"),
+        u.user("wake-user", "Background task finished."),
+        u.chunk("The tests passed.", "wake-reply"),
+      );
+      yield* reg.awaitMarker("wake running");
+      yield* Queue.take(reg.offered);
+      assert.isTrue(yield* session.hasPendingBackgroundWork!);
+      yield* reg.offers[0]!.clearIfCurrent!();
+      assert.isTrue(yield* session.hasPendingBackgroundWork!);
+      yield* emit(reg.controller(), u.idle());
+      yield* reg.awaitMarker("wake settled");
+      assert.isFalse(yield* session.hasPendingBackgroundWork!);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("releases nested Claude children when the process exits after settlement", () =>
     Effect.gen(function* () {
       const reg = yield* openRegistryHarness({
