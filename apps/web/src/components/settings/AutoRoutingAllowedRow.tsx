@@ -35,15 +35,13 @@ export function AutoRoutingAllowedRow() {
       settingKeys={["autoRoutingAllowed"]}
       mixed={mixed}
       id="auto-routing-allowed"
-      title={gt("Allowed models for automatic routing")}
-      description={gt(
-        "Limits automatic accounts, Auto threads and routed scheduled runs. Entries: an account id (codex-2), account/model (claude-2/claude-opus-5-5) or driver:codex. Empty allows every model.",
-      )}
+      title={gt`Allowed models for automatic routing`}
+      description={gt`Limits automatic accounts, Auto threads and routed scheduled runs. Entries: an account id (codex-2), account/model (claude-2/claude-opus-5-5) or driver:codex. Empty allows every model.`}
       resetAction={
         settings.autoRoutingAllowed.length > 0 ? (
           <SettingResetButton
-            ariaLabel={gt("Reset allowed models to default")}
-            tooltip={gt("Allow every model")}
+            ariaLabel={gt`Reset allowed models to default`}
+            tooltip={gt`Allow every model`}
             onClick={() => updateSettings({ autoRoutingAllowed: [] })}
           />
         ) : null
@@ -54,9 +52,9 @@ export function AutoRoutingAllowedRow() {
           className="w-72"
           value={draft ?? (mixed ? "" : saved)}
           placeholder={
-            mixed ? gt("Mixed", { $context: "values differ across targets" }) : gt("All models")
+            mixed ? gt({ context: "values differ across targets" })`Mixed` : gt`All models`
           }
-          aria-label={gt("Allowed models for automatic routing")}
+          aria-label={gt`Allowed models for automatic routing`}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
           onKeyDown={(event) => {
