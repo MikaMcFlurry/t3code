@@ -354,20 +354,18 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
       settingKeys={["fallbackToAvailableAccounts"]}
       mixed={mixedAvailableAccounts}
       {...searchableSetting("fallback-available-accounts")}
-      description={gt(
-        "When an account runs out of usage, threads that hit a limit continue with the same model on another account of that provider, then on another provider. New threads try the fallback model first.",
-      )}
+      description={gt`When an account runs out of usage, threads that hit a limit continue with the same model on another account of that provider, then on another provider. New threads try the fallback model first.`}
       resetAction={
         settings.fallbackToAvailableAccounts ? (
           <SettingResetButton
-            ariaLabel={gt("Reset switching to available accounts to default")}
+            ariaLabel={gt`Reset switching to available accounts to default`}
             onClick={() => updateSettings({ fallbackToAvailableAccounts: false })}
           />
         ) : null
       }
       control={
         <Switch
-          aria-label={gt("Switch to an account with usage left")}
+          aria-label={gt`Switch to an account with usage left`}
           mixed={mixedAvailableAccounts}
           checked={mixedAvailableAccounts ? false : settings.fallbackToAvailableAccounts}
           onCheckedChange={(enabled) => updateSettings({ fallbackToAvailableAccounts: enabled })}
