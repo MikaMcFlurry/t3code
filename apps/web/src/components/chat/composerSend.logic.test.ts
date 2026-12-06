@@ -3,9 +3,15 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { describe, expect, it } from "vite-plus/test";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
 import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
-import { composerDraftContentChanged, multipleModelSendBlock } from "./composerSend.logic";
+import {
+  composerDraftContentChanged,
+  composerSendRefusal,
+  composerSendRefusalToast,
+  multipleModelSendBlock,
+} from "./composerSend.logic";
 
 const local = EnvironmentId.make("local");
+const remote = EnvironmentId.make("remote");
 const localThread = threadContextRecord(scopeThreadRef(local, ThreadId.make("a")), "Local");
 
 it("detects draft edits during upload preparation without treating upload metadata as an edit", () => {
@@ -94,5 +100,79 @@ describe("multipleModelSendBlock", () => {
     { selectionCount: 0 },
   ])("needs a new Git thread with a branch and models (%o)", (override) => {
     expect(multipleModelSendBlock({ ...ready, ...override })).toBe("needs-new-git-thread");
+  });
+});
+
+describe("composerSendRefusal", () => {
+  it("offers Stop next to a refusal over background work, with what still runs", () => {
+    const message =
+      'The previous account is still running background agents or commands, and switching would end them. Wait for them to finish, or press Stop, then send the message again. Still running: background task "npm test", wake turn.';
+    expect(composerSendRefusal(message)).toEqual({
+      title: "Message not sent",
+      description: message,
+      offersBackgroundStop: true,
+    });
+    expect(
+      composerSendRefusal(
+        "Claude is still running background agents or commands, and this model or setting change would end them.",
+      ).offersBackgroundStop,
+    ).toBe(true);
+  });
+
+  it("shows any other refusal without a Stop offer", () => {
+    expect(composerSendRefusal("Thread is archived.")).toEqual({
+      title: "Message not sent",
+      description: "Thread is archived.",
+      offersBackgroundStop: false,
+    });
+  });
+});
+
+describe("composerSendRefusalToast", () => {
+  const busy =
+    "Claude is still running background agents or commands, and this model or setting change would end them.";
+  const click = (toast: ReturnType<typeof composerSendRefusalToast>) =>
+    (toast.actionProps?.onClick as (() => void) | undefined)?.();
+
+  it("stops the refused thread even after the user moved to another thread", () => {
+    const refused = scopeThreadRef(local, ThreadId.make("thread-a"));
+    // The thread open at click time, as a route-reading Stop would see it.
+    let open = refused;
+    const stopped: Array<unknown> = [];
+    const toast = composerSendRefusalToast({
+      message: busy,
+      threadRef: refused,
+      isServerThread: true,
+      onStopBackgroundWork: (threadRef) => stopped.push(threadRef ?? open),
+    });
+    open = scopeThreadRef(local, ThreadId.make("thread-b"));
+    click(toast);
+    expect(stopped).toEqual([refused]);
+    expect(toast.data?.threadRef).toEqual(refused);
+  });
+
+  it("keeps the refused thread's environment when another environment has the same thread id", () => {
+    const refused = scopeThreadRef(remote, ThreadId.make("same"));
+    const stopped: Array<unknown> = [];
+    const toast = composerSendRefusalToast({
+      message: busy,
+      threadRef: refused,
+      isServerThread: true,
+      onStopBackgroundWork: (threadRef) => stopped.push(threadRef),
+    });
+    click(toast);
+    expect(stopped).toEqual([scopeThreadRef(remote, ThreadId.make("same"))]);
+  });
+
+  it("offers no Stop for other refusals", () => {
+    const toast = composerSendRefusalToast({
+      message: "Thread is archived.",
+      threadRef: scopeThreadRef(local, ThreadId.make("thread-a")),
+      isServerThread: true,
+      onStopBackgroundWork: () => {
+        throw new Error("no Stop offered");
+      },
+    });
+    expect(toast.actionProps).toBeUndefined();
   });
 });

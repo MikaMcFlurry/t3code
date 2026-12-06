@@ -1156,7 +1156,12 @@ describe("PiAdapterV2", () => {
         (event) =>
           event.type === "provider_session.updated" && event.providerSession.status === "ready",
       );
-      assert.isTrue(yield* runtime.hasPendingBackgroundWork!);
+      // regression: #32296 a settled wake whose continuation never runs pinned the session
+      assert.isFalse(
+        yield* runtime.hasPendingBackgroundWork!,
+        "a settled Pi wake still counts as running work",
+      );
+      assert.isFalse(yield* runtime.hasPendingBackgroundWorkForThread!(providerThread));
       yield* startTurn(
         runtime,
         providerThread,
