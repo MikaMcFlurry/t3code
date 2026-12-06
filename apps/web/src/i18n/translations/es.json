@@ -16128,6 +16128,14 @@
     "para liberar las teclas."
   ],
   "4bf700ad94c0c486": "Ya he añadido el atajo",
+  "03db54f982db7616": "Skills centrales",
+  "6db073430392014e": "Biblioteca de skills",
+  "b698696d5ac64bed": "Las skills activadas llegan a todas las cuentas de proveedor de esta máquina: Claude las carga directamente y los directorios de Codex reciben una copia gestionada. Tus propias skills con el mismo nombre tienen prioridad.",
+  "e745feec9f197282": ["Carpeta: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Carpeta, URL de git o URL de SKILL.md",
+  "315aee46c0290fe2": "Origen de la skill",
+  "a960dc9fc2e166f1": "No se pudo instalar la skill",
+  "64d08d761d093356": ["De ", ["source"]],
   "cfbbe439fd61d6dd": "Cuenta de ChatGPT que conectar",
   "b0f535667fb1e651": "Volver a conectar ChatGPT",
   "0060cf3253f851c6": "En OpenAI, inicia sesión con la cuenta que elijas aquí.",
@@ -18276,6 +18284,8 @@
   "2aa206bd0360e04e": ["Configuración de ", ["name"]],
   "adee23dfba3ea5b5": "Dispositivo que ejecuta este proveedor.",
   "1d487dc5b3bc2704": ["Activar ", ["name"]],
+  "d84be2bcb5ed7cda": "No se pudo actualizar la skill",
+  "3b5d1b149d3437c8": "No se pudo eliminar la skill",
   "c5dc359ae97ce1e9": "Configuración no disponible",
   "a7480b33edca5a5a": "La configuración del proveedor es de solo lectura.",
   "4a5322248e3eb6a1": "Actualización necesaria",
@@ -22814,22 +22824,11 @@
     }
   ],
   "b30e4bab74bac872": "Este cambio no tiene archivos que recorrer.",
-  "f3eeebac9160c736": "Skills centrales",
-  "41df551174846725": "Biblioteca de skills",
-  "16f3efa6174af615": "Las skills activadas llegan a todas las cuentas de proveedor de esta máquina: Claude las carga directamente y los directorios de Codex reciben una copia gestionada. Tus propias skills con el mismo nombre tienen prioridad.",
-  "6248d665f995d8d1": "Carpeta: {directory}",
-  "786d17c346c53e64": "Carpeta, URL de git o URL de SKILL.md",
-  "95b612e63247ef9b": "Origen de la skill",
-  "1bc402d7ddebc6c9": "No se pudo instalar la skill",
-  "c62a0c9e2a477626": "De {source}",
-  "05a06bc27d4f461e": "No se pudo actualizar la skill",
-  "9f750ea9758231e9": "No se pudo eliminar la skill",
   "b848773fd942cc02": "Instalar",
-  "bcd81f6bc8be0377": [
+  "5aaa96bb6cb2df53": [
     "No se pudieron cargar las skills: ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ],

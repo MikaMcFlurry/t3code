@@ -17506,6 +17506,14 @@
     "aby zwolnić klawisze."
   ],
   "4bf700ad94c0c486": "Dodałem skrót",
+  "03db54f982db7616": "Centralne umiejętności",
+  "6db073430392014e": "Biblioteka umiejętności",
+  "b698696d5ac64bed": "Włączone umiejętności trafiają do każdego konta dostawcy na tym komputerze: Claude wczytuje je bezpośrednio, katalogi domowe Codex dostają zarządzaną kopię. Twoje własne umiejętności o tej samej nazwie mają pierwszeństwo.",
+  "e745feec9f197282": ["Folder: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Folder, adres URL git lub adres URL SKILL.md",
+  "315aee46c0290fe2": "Źródło umiejętności",
+  "a960dc9fc2e166f1": "Nie udało się zainstalować umiejętności",
+  "64d08d761d093356": ["Z ", ["source"]],
   "cfbbe439fd61d6dd": "Konto ChatGPT do połączenia",
   "b0f535667fb1e651": "Połącz ponownie z ChatGPT",
   "0060cf3253f851c6": "Na OpenAI zaloguj się kontem, które wybierzesz tutaj.",
@@ -19699,6 +19707,8 @@
   "2aa206bd0360e04e": ["Konfiguracja ", ["name"]],
   "adee23dfba3ea5b5": "Urządzenie, na którym działa ten dostawca.",
   "1d487dc5b3bc2704": ["Włącz ", ["name"]],
+  "d84be2bcb5ed7cda": "Nie udało się zaktualizować umiejętności",
+  "3b5d1b149d3437c8": "Nie udało się usunąć umiejętności",
   "c5dc359ae97ce1e9": "Konfiguracja niedostępna",
   "a7480b33edca5a5a": "Konfiguracja dostawcy jest tylko do odczytu.",
   "4a5322248e3eb6a1": "Wymagana aktualizacja",
@@ -24453,22 +24463,11 @@
     }
   ],
   "b30e4bab74bac872": "Ta zmiana nie ma plików do oprowadzania.",
-  "f3eeebac9160c736": "Centralne umiejętności",
-  "41df551174846725": "Biblioteka umiejętności",
-  "16f3efa6174af615": "Włączone umiejętności trafiają do każdego konta dostawcy na tym komputerze: Claude wczytuje je bezpośrednio, katalogi domowe Codex dostają zarządzaną kopię. Twoje własne umiejętności o tej samej nazwie mają pierwszeństwo.",
-  "6248d665f995d8d1": "Folder: {directory}",
-  "786d17c346c53e64": "Folder, adres URL git lub adres URL SKILL.md",
-  "95b612e63247ef9b": "Źródło umiejętności",
-  "1bc402d7ddebc6c9": "Nie udało się zainstalować umiejętności",
-  "c62a0c9e2a477626": "Z {source}",
-  "05a06bc27d4f461e": "Nie udało się zaktualizować umiejętności",
-  "9f750ea9758231e9": "Nie udało się usunąć umiejętności",
   "b848773fd942cc02": "Zainstaluj",
-  "bcd81f6bc8be0377": [
+  "5aaa96bb6cb2df53": [
     "Nie udało się wczytać umiejętności: ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ],
