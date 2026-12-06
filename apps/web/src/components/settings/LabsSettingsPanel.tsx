@@ -114,16 +114,14 @@ function ModelPickerUsageRow() {
   return (
     <SettingsRow
       {...searchableSetting("model-picker-usage")}
-      description={gt(
-        "Show each account's remaining 5-hour and weekly limits in the model picker, with a countdown to each reset.",
-      )}
+      description={gt`Show each account's remaining 5-hour and weekly limits in the model picker, with a countdown to each reset.`}
       control={
         <Switch
           checked={settings.modelPickerUsageEnabled}
           onCheckedChange={(checked) =>
             updateSettings({ modelPickerUsageEnabled: Boolean(checked) })
           }
-          aria-label={gt("Usage in the model picker")}
+          aria-label={gt`Usage in the model picker`}
         />
       }
     />

@@ -243,37 +243,33 @@ export function formatResetsIn(
 export function describeUsageHeadroom(
   headroom: ProviderUsageHeadroom,
   now: number,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   const describe = (window: UsageHeadroomWindow) => {
-    const values = { label: window.label, remaining: window.remaining };
+    const { label, remaining: left } = window;
     const remaining =
       window.kind === "session"
-        ? resolve(msg("{label}: {remaining}% left", values))
+        ? resolve(msg`${{ label }}: ${{ remaining: left }}% left`)
         : window.kind === "weekly" && window.label === "all"
-          ? resolve(msg("weekly, all models: {remaining}% left", values))
+          ? resolve(msg`weekly, all models: ${{ remaining: left }}% left`)
           : window.kind === "weekly"
-            ? resolve(msg("{label}: {remaining}% left", values))
-            : resolve(msg("weekly, {label} only: {remaining}% left", values));
+            ? resolve(msg`${{ label }}: ${{ remaining: left }}% left`)
+            : resolve(msg`weekly, ${{ label }} only: ${{ remaining: left }}% left`);
     const tone =
       window.tone === "warning"
-        ? resolve(msg("ahead of pace", { $context: "usage limit spent faster than time passes" }))
+        ? resolve(msg({ context: "usage limit spent faster than time passes" })`ahead of pace`)
         : window.tone === "critical"
-          ? resolve(msg("nearly used up", { $context: "usage limit" }))
+          ? resolve(msg({ context: "usage limit" })`nearly used up`)
           : null;
     const reset =
       window.resetsAt === null
         ? null
-        : resolve(
-            msg("resets in {duration}", {
-              duration: formatDuration(window.resetsAt - now, resolve),
-            }),
-          );
+        : resolve(msg`resets in ${{ duration: formatDuration(window.resetsAt - now, resolve) }}`);
     return [remaining, tone, reset].filter(Boolean).join(", ");
   };
   const text = [headroom.session, headroom.weekly, ...headroom.scoped]
     .filter((window): window is UsageHeadroomWindow => window !== null)
     .map(describe)
     .join("; ");
-  return headroom.stale ? resolve(msg("Last known usage: {usage}", { usage: text })) : text;
+  return headroom.stale ? resolve(msg`Last known usage: ${{ usage: text }}`) : text;
 }

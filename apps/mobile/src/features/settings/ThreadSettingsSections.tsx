@@ -76,13 +76,11 @@ function ModelSheetUsageSection() {
   const enabled =
     AsyncResult.isSuccess(preferences) && preferences.value.modelPickerUsageEnabled === true;
   return (
-    <SettingsSection title={gt("Beta: Usage in the model sheet")}>
+    <SettingsSection title={gt`Beta: Usage in the model sheet`}>
       <SettingsSwitchRow
         icon="chart.bar.xaxis"
-        label={gt("Usage in the model sheet")}
-        subtitle={gt(
-          "Show each Claude and Codex account's remaining 5-hour and weekly limits in the model sheet, with a countdown to each reset.",
-        )}
+        label={gt`Usage in the model sheet`}
+        subtitle={gt`Show each Claude and Codex account's remaining 5-hour and weekly limits in the model sheet, with a countdown to each reset.`}
         value={enabled}
         onValueChange={(value) => {
           void savePreferences({ modelPickerUsageEnabled: value });
