@@ -15925,6 +15925,14 @@
     "to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
+  "03db54f982db7616": "Central skills",
+  "6db073430392014e": "Skill library",
+  "b698696d5ac64bed": "Enabled skills reach every provider account on this machine: Claude loads them directly, Codex homes get a managed copy. Your own skills with the same name win.",
+  "e745feec9f197282": ["Folder: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Folder, git URL, or SKILL.md URL",
+  "315aee46c0290fe2": "Skill source",
+  "a960dc9fc2e166f1": "Could not install skill",
+  "64d08d761d093356": ["From ", ["source"]],
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
   "b0f535667fb1e651": "Reconnect ChatGPT",
   "0060cf3253f851c6": "On OpenAI, sign in with the account you choose here.",
@@ -19970,6 +19978,17 @@
   "6cd8b646b9e46f4f": "Off · ",
   "9f06f839d33cb550": ["More actions for ", ["name"]],
   "1d487dc5b3bc2704": ["Enable ", ["name"]],
+  "d84be2bcb5ed7cda": "Could not update skill",
+  "3b5d1b149d3437c8": "Could not remove skill",
+  "b848773fd942cc02": "Install",
+  "5aaa96bb6cb2df53": [
+    "Could not load skills: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "93776d65eeabf676": "No central skills yet.",
   "0faf99576edf98ea": "Add a text generator",
   "cb48e98d00817f82": "Writes thread titles, commit messages, and other short text without starting a coding agent. Your API key is stored on this environment.",
   "cb36fd455e309749": "Service",

@@ -16119,6 +16119,14 @@
     "um die Tasten freizugeben."
   ],
   "4bf700ad94c0c486": "Ich habe das Tastenkürzel hinzugefügt",
+  "03db54f982db7616": "Zentrale Skills",
+  "6db073430392014e": "Skill-Bibliothek",
+  "b698696d5ac64bed": "Aktivierte Skills stehen jedem Anbieterkonto auf diesem Rechner zur Verfügung: Claude lädt sie direkt, Codex-Homes erhalten eine verwaltete Kopie. Eigene Skills mit demselben Namen haben Vorrang.",
+  "e745feec9f197282": ["Ordner: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Ordner, Git-URL oder SKILL.md-URL",
+  "315aee46c0290fe2": "Skill-Quelle",
+  "a960dc9fc2e166f1": "Skill konnte nicht installiert werden",
+  "64d08d761d093356": ["Aus ", ["source"]],
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
   "b0f535667fb1e651": "ChatGPT neu verbinden",
   "0060cf3253f851c6": "Melde dich bei OpenAI mit dem Konto an, das du hier wählst.",
@@ -20198,6 +20206,8 @@
   "6cd8b646b9e46f4f": "Aus · ",
   "9f06f839d33cb550": ["Weitere Aktionen für ", ["name"]],
   "1d487dc5b3bc2704": [["name"], " aktivieren"],
+  "d84be2bcb5ed7cda": "Skill konnte nicht aktualisiert werden",
+  "3b5d1b149d3437c8": "Skill konnte nicht entfernt werden",
   "0faf99576edf98ea": "Textgenerator hinzufügen",
   "cb48e98d00817f82": "Schreibt Thread-Titel, Commit-Nachrichten und andere kurze Texte, ohne einen Coding-Agenten zu starten. Dein API-Schlüssel wird in dieser Umgebung gespeichert.",
   "cb36fd455e309749": "Dienst",
@@ -22822,6 +22832,15 @@
     }
   ],
   "b30e4bab74bac872": "Diese Änderung hat keine Dateien für eine Tour.",
+  "b848773fd942cc02": "Installieren",
+  "5aaa96bb6cb2df53": [
+    "Skills konnten nicht geladen werden: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "93776d65eeabf676": "Noch keine zentralen Skills.",
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",

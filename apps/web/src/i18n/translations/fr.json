@@ -16134,6 +16134,14 @@
     "pour libérer les touches."
   ],
   "4bf700ad94c0c486": "J’ai ajouté le raccourci",
+  "03db54f982db7616": "Skills centraux",
+  "6db073430392014e": "Bibliothèque de skills",
+  "b698696d5ac64bed": "Les skills activés sont disponibles pour chaque compte fournisseur de cette machine : Claude les charge directement, les dossiers Codex en reçoivent une copie gérée. Vos propres skills portant le même nom sont prioritaires.",
+  "e745feec9f197282": ["Dossier : ", ["directory"]],
+  "dc94a5edefdeb0d0": "Dossier, URL git ou URL de SKILL.md",
+  "315aee46c0290fe2": "Source du skill",
+  "a960dc9fc2e166f1": "Impossible d’installer le skill",
+  "64d08d761d093356": ["Depuis ", ["source"]],
   "cfbbe439fd61d6dd": "Compte ChatGPT à connecter",
   "b0f535667fb1e651": "Reconnecter ChatGPT",
   "0060cf3253f851c6": "Sur OpenAI, connectez-vous avec le compte choisi ici.",
@@ -20235,6 +20243,8 @@
   "6cd8b646b9e46f4f": "Désactivé · ",
   "9f06f839d33cb550": ["Plus d’actions pour ", ["name"]],
   "1d487dc5b3bc2704": ["Activer ", ["name"]],
+  "d84be2bcb5ed7cda": "Impossible de mettre à jour le skill",
+  "3b5d1b149d3437c8": "Impossible de supprimer le skill",
   "0faf99576edf98ea": "Ajouter un générateur de texte",
   "cb48e98d00817f82": "Rédige les titres des fils, les messages de commit et d’autres textes courts sans démarrer d’agent de code. Votre clé d’API est stockée dans cet environnement.",
   "cb36fd455e309749": "Service",
@@ -22865,6 +22875,15 @@
     }
   ],
   "b30e4bab74bac872": "Cette modification n’a aucun fichier à parcourir.",
+  "b848773fd942cc02": "Installer",
+  "5aaa96bb6cb2df53": [
+    "Impossible de charger les skills : ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "93776d65eeabf676": "Aucun skill central pour l’instant.",
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",

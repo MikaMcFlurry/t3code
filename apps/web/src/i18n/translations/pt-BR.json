@@ -16089,6 +16089,14 @@
     "para liberar as teclas."
   ],
   "4bf700ad94c0c486": "Já adicionei o atalho",
+  "03db54f982db7616": "Skills centrais",
+  "6db073430392014e": "Biblioteca de skills",
+  "b698696d5ac64bed": "Skills ativadas chegam a todas as contas de provedor nesta máquina: o Claude as carrega diretamente, e as pastas do Codex recebem uma cópia gerenciada. Suas próprias skills com o mesmo nome têm prioridade.",
+  "e745feec9f197282": ["Pasta: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Pasta, URL do git ou URL de SKILL.md",
+  "315aee46c0290fe2": "Origem da skill",
+  "a960dc9fc2e166f1": "Não foi possível instalar a skill",
+  "64d08d761d093356": ["De ", ["source"]],
   "cfbbe439fd61d6dd": "Conta do ChatGPT a conectar",
   "b0f535667fb1e651": "Reconectar o ChatGPT",
   "0060cf3253f851c6": "Na OpenAI, entre com a conta que você escolher aqui.",
@@ -20165,6 +20173,8 @@
   "6cd8b646b9e46f4f": "Desativado · ",
   "9f06f839d33cb550": ["Mais ações para ", ["name"]],
   "1d487dc5b3bc2704": ["Ativar ", ["name"]],
+  "d84be2bcb5ed7cda": "Não foi possível atualizar a skill",
+  "3b5d1b149d3437c8": "Não foi possível remover a skill",
   "0faf99576edf98ea": "Adicionar um gerador de texto",
   "cb48e98d00817f82": "Escreve títulos de threads, mensagens de commit e outros textos curtos sem iniciar um agente de código. Sua chave de API é armazenada neste ambiente.",
   "cb36fd455e309749": "Serviço",
@@ -22770,6 +22780,15 @@
     }
   ],
   "b30e4bab74bac872": "Esta alteração não tem arquivos para o tour.",
+  "b848773fd942cc02": "Instalar",
+  "5aaa96bb6cb2df53": [
+    "Não foi possível carregar as skills: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "93776d65eeabf676": "Ainda não há skills centrais.",
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
