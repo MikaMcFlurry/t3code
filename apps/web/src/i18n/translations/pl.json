@@ -21985,7 +21985,6 @@
   ],
   "2835d616ab00b6b4": "Usuń odłożony prompt",
   "ce0cbeabf2f6e711": "Nic jeszcze nie odłożono.",
-  "ee6e4c4557dd5dcc": "Używasz {model} u {provider}",
   "5a5592b3c14b2ce4": [
     "Naciśnij ",
     {
@@ -22028,10 +22027,14 @@
   ],
   "053874d81eaeaa89": "Limity użycia",
   "3cf5edff32d8b019": "Zamknij limity użycia",
-  "08f979c38ed4282d": [
-    "Użycie ",
+  "cf3de2fac97e66b9": [
+    "Używasz ",
     [
       "model"
+    ],
+    " u ",
+    [
+      "provider"
     ]
   ],
   "895bec2dd692227a": [
@@ -36242,9 +36245,6 @@
   "df4cf566c6d08a4b": "Zaimportuj skrypty",
   "2aaeffe4fe3d29d7": "Zaimportuj z t3.json",
   "84f1752d64c3152e": "Dodaj akcje zadeklarowane przez ten checkout bez ich wcześniejszej edycji.",
-  "65b9b10be54c41fb": "Gdy na koncie skończy się użycie, wątki, które trafią na limit, działają dalej z tym samym modelem na innym koncie tego dostawcy, a potem u innego dostawcy. Nowe wątki najpierw próbują modelu zapasowego.",
-  "ca8fddd33a9c8336": "Przywróć domyślne przełączanie na dostępne konta",
-  "579c4931f3e68d7d": "Przełączaj na konto z pozostałym użyciem",
   "7802c1a28d81ded4": "Ten dostawca nie jest dostępny w tym środowisku.",
   "ac497701853768ee": [
     [
@@ -36278,6 +36278,9 @@
   "c190142bc3ddfe92": "Model zapasowy",
   "367731ba52fe87d8": "Brak",
   "c79388eb51b3174d": "Nie zapisano modelu zapasowego",
+  "155cf6e947cad7b6": "Gdy na koncie skończy się użycie, wątki, które trafią na limit, działają dalej z tym samym modelem na innym koncie tego dostawcy, a potem u innego dostawcy. Nowe wątki najpierw próbują modelu zapasowego.",
+  "8bbaf8cae77f3cb0": "Przywróć domyślne przełączanie na dostępne konta",
+  "d92184121a0077d9": "Przełączaj na konto z pozostałym użyciem",
   "bd96d1be6b0a3e4e": "Nowe wątki",
   "557c56510769a334": "Uprawnienia nowych wątków w tym projekcie.",
   "68ed8b9e3bc92b69": "Domyślne uprawnienia nowych wątków. Projekty mogą je nadpisać.",
@@ -41335,7 +41338,6 @@
   ],
   "625f25278bc683ba": "Wybrane środowisko (niedostępne)",
   "e69e34d4f44d4136": "Wbudowane",
-  "f1c790c336d8fa09": "automatyczne konto dostawca brak użycia limit nowe wątki",
   "cddc988a3dec56bf": "Używa najnowszego commita gałęzi zdalnej śledzonej przez gałąź bazową, nawet gdy jej nazwa się różni. W przeciwnym razie używa gałęzi o tej samej nazwie na origin. Jeśli takiej gałęzi zdalnej nie ma, używa Twojej gałęzi lokalnej.",
   "16c4d5f3c37666d0": "Zresetuj początek nowych worktree od zdalnego repo do domyślnego",
   "d013fecdabd3c75f": "Domyślnie zaczynaj nowe worktree od zdalnego repo",
@@ -41732,6 +41734,7 @@
   "6a8eb002d70c2a5f": "Domyślny model",
   "467875da50db85b7": "nowy wątek projekt dostawca wnioskowanie wysiłek",
   "7faaa0f1c83fec5b": "zapasowy agent dostawca wyczerpany limit użycia nowe wątki",
+  "46986d51bed82042": "automatyczne konto dostawca brak użycia limit nowe wątki",
   "6d8e3d01a4c7a48f": "nowy wątek domyślny tryb Nadzorowany Automatyczne akceptowanie zmian Auto Pełny dostęp",
   "07b88f0e514ec75b": "Schemat kolorów",
   "814fc53dfb629524": "wygląd jasny ciemny systemowy tryb",

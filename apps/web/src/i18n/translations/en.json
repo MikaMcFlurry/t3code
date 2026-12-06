@@ -17270,7 +17270,6 @@
   ],
   "2835d616ab00b6b4": "Delete stashed prompt",
   "ce0cbeabf2f6e711": "Nothing stashed yet.",
-  "ee6e4c4557dd5dcc": "Using {model} on {provider}",
   "5a5592b3c14b2ce4": [
     "Press ",
     {
@@ -17301,10 +17300,14 @@
   ],
   "053874d81eaeaa89": "Usage limits",
   "3cf5edff32d8b019": "Dismiss usage limits",
-  "08f979c38ed4282d": [
+  "cf3de2fac97e66b9": [
     "Using ",
     [
       "model"
+    ],
+    " on ",
+    [
+      "provider"
     ]
   ],
   "895bec2dd692227a": [
@@ -29991,9 +29994,6 @@
   "df4cf566c6d08a4b": "Import scripts",
   "2aaeffe4fe3d29d7": "Import from t3.json",
   "84f1752d64c3152e": "Add actions declared by this checkout without editing them first.",
-  "65b9b10be54c41fb": "When an account runs out of usage, threads that hit a limit continue with the same model on another account of that provider, then on another provider. New threads try the fallback model first.",
-  "ca8fddd33a9c8336": "Reset switching to available accounts to default",
-  "579c4931f3e68d7d": "Switch to an account with usage left",
   "7802c1a28d81ded4": "This provider is not available on this environment.",
   "ac497701853768ee": [
     [
@@ -30027,6 +30027,9 @@
   "c190142bc3ddfe92": "Fallback model",
   "367731ba52fe87d8": "None",
   "c79388eb51b3174d": "Fallback model not saved",
+  "155cf6e947cad7b6": "When an account runs out of usage, threads that hit a limit continue with the same model on another account of that provider, then on another provider. New threads try the fallback model first.",
+  "8bbaf8cae77f3cb0": "Reset switching to available accounts to default",
+  "d92184121a0077d9": "Switch to an account with usage left",
   "bd96d1be6b0a3e4e": "New threads",
   "557c56510769a334": "Permissions for new threads in this project.",
   "68ed8b9e3bc92b69": "Default permissions for new threads. Projects can override them.",
@@ -34765,7 +34768,6 @@
   ],
   "625f25278bc683ba": "Chosen environment (unavailable)",
   "e69e34d4f44d4136": "Built-in",
-  "f1c790c336d8fa09": "automatic account provider out of usage limit new threads",
   "cddc988a3dec56bf": "Uses the latest commit of the base branch’s tracked remote branch, even if its name differs. Otherwise uses the same-named branch on origin. Uses your local branch if that remote branch is missing.",
   "16c4d5f3c37666d0": "Reset new worktrees start from remote to default",
   "d013fecdabd3c75f": "Start new worktrees from remote by default",
@@ -35134,6 +35136,7 @@
   "6a8eb002d70c2a5f": "Default model",
   "467875da50db85b7": "new thread project provider reasoning effort",
   "7faaa0f1c83fec5b": "fallback agent provider out of usage new threads",
+  "46986d51bed82042": "automatic account provider out of usage limit new threads",
   "6d8e3d01a4c7a48f": "new thread default runtime mode supervised approvals auto accept edits full access",
   "07b88f0e514ec75b": "Color scheme",
   "814fc53dfb629524": "appearance light dark system mode",
