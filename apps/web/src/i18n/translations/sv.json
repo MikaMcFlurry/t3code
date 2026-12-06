@@ -15979,6 +15979,14 @@
     "för att frigöra tangenterna."
   ],
   "4bf700ad94c0c486": "Jag har lagt till kortkommandot",
+  "03db54f982db7616": "Centrala färdigheter",
+  "6db073430392014e": "Färdighetsbibliotek",
+  "b698696d5ac64bed": "Aktiverade färdigheter når varje leverantörskonto på den här datorn: Claude läser in dem direkt och Codex-hemkataloger får en hanterad kopia. Dina egna färdigheter med samma namn har företräde.",
+  "e745feec9f197282": ["Mapp: ", ["directory"]],
+  "dc94a5edefdeb0d0": "Mapp, git-URL eller SKILL.md-URL",
+  "315aee46c0290fe2": "Färdighetens källa",
+  "a960dc9fc2e166f1": "Det gick inte att installera färdigheten",
+  "64d08d761d093356": ["Från ", ["source"]],
   "cfbbe439fd61d6dd": "ChatGPT-konto att ansluta",
   "b0f535667fb1e651": "Återanslut ChatGPT",
   "0060cf3253f851c6": "Logga in hos OpenAI med kontot du väljer här.",
@@ -20032,6 +20040,8 @@
   "6cd8b646b9e46f4f": "Av · ",
   "9f06f839d33cb550": ["Fler åtgärder för ", ["name"]],
   "1d487dc5b3bc2704": ["Aktivera ", ["name"]],
+  "d84be2bcb5ed7cda": "Det gick inte att uppdatera färdigheten",
+  "3b5d1b149d3437c8": "Det gick inte att ta bort färdigheten",
   "0faf99576edf98ea": "Lägg till en textgenerator",
   "cb48e98d00817f82": "Skriver trådtitlar, commit-meddelanden och annan kort text utan att starta en kodagent. Din API-nyckel lagras i den här miljön.",
   "cb36fd455e309749": "Tjänst",
@@ -22599,22 +22609,11 @@
     }
   ],
   "b30e4bab74bac872": "Ändringen har inga filer att visa.",
-  "f3eeebac9160c736": "Centrala färdigheter",
-  "41df551174846725": "Färdighetsbibliotek",
-  "16f3efa6174af615": "Aktiverade färdigheter når varje leverantörskonto på den här datorn: Claude läser in dem direkt och Codex-hemkataloger får en hanterad kopia. Dina egna färdigheter med samma namn har företräde.",
-  "6248d665f995d8d1": "Mapp: {directory}",
-  "786d17c346c53e64": "Mapp, git-URL eller SKILL.md-URL",
-  "95b612e63247ef9b": "Färdighetens källa",
-  "1bc402d7ddebc6c9": "Det gick inte att installera färdigheten",
-  "c62a0c9e2a477626": "Från {source}",
-  "05a06bc27d4f461e": "Det gick inte att uppdatera färdigheten",
-  "9f750ea9758231e9": "Det gick inte att ta bort färdigheten",
   "b848773fd942cc02": "Installera",
-  "bcd81f6bc8be0377": [
+  "5aaa96bb6cb2df53": [
     "Det gick inte att läsa in färdigheter: ",
     {
       "i": 1,
-      "k": "_gt_value_1",
       "v": "v"
     }
   ],
