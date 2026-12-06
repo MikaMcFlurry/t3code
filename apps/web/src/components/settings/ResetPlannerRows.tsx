@@ -51,22 +51,20 @@ export function ResetPlannerRows(props: { readonly providers: ReadonlyArray<Serv
         settingKeys={["usageResetStaggering"]}
         mixed={mixed}
         id="usage-reset-staggering"
-        title={gt("Spread weekly resets")}
-        description={gt(
-          "Start each account's weekly window on a different day, so accounts of one provider don't all run out and reset together. Auto account selection holds an unstarted account until its planned start.",
-        )}
+        title={gt`Spread weekly resets`}
+        description={gt`Start each account's weekly window on a different day, so accounts of one provider don't all run out and reset together. Auto account selection holds an unstarted account until its planned start.`}
         resetAction={
           settings.usageResetStaggering !== DEFAULT_SERVER_SETTINGS.usageResetStaggering ? (
             <SettingResetButton
-              ariaLabel={gt("Reset weekly reset spreading to default")}
-              tooltip={gt("Turn weekly reset spreading off")}
+              ariaLabel={gt`Reset weekly reset spreading to default`}
+              tooltip={gt`Turn weekly reset spreading off`}
               onClick={() => updateSettings({ usageResetStaggering: false })}
             />
           ) : null
         }
         control={
           <Switch
-            aria-label={gt("Spread weekly resets")}
+            aria-label={gt`Spread weekly resets`}
             mixed={mixed}
             checked={mixed ? false : settings.usageResetStaggering}
             onCheckedChange={(enabled) => updateSettings({ usageResetStaggering: enabled })}
@@ -76,10 +74,8 @@ export function ResetPlannerRows(props: { readonly providers: ReadonlyArray<Serv
       {groups.length > 0 || plan.forecast.length > 0 ? (
         <SettingsRow
           id="usage-reset-plan"
-          title={gt("Reset plan")}
-          description={gt(
-            "Session and weekly resets per account, banked resets with their expiry, and resets expected from research (agents record them with t3_usage_forecast_add).",
-          )}
+          title={gt`Reset plan`}
+          description={gt`Session and weekly resets per account, banked resets with their expiry, and resets expected from research (agents record them with t3_usage_forecast_add).`}
         >
           <div className="mt-3 flex flex-col gap-4 text-xs">
             {groups.map((group) => (
@@ -130,7 +126,7 @@ export function ResetPlannerRows(props: { readonly providers: ReadonlyArray<Serv
                       type="button"
                       variant="ghost"
                       size="icon-xs"
-                      aria-label={gt("Remove expected reset")}
+                      aria-label={gt`Remove expected reset`}
                       onClick={() =>
                         updateSettings({
                           usageResetForecast: settings.usageResetForecast.filter(
@@ -166,7 +162,7 @@ function PlanRow(props: {
         {account.name}
         <span className="ms-2 text-muted-foreground">
           {account.plannedStartAt !== null
-            ? gt("starts {time}", { time: when(account.plannedStartAt) })
+            ? gt`starts ${{ time: when(account.plannedStartAt) }}`
             : m(STATE_LABEL[account.state])}
         </span>
       </span>
@@ -178,10 +174,7 @@ function PlanRow(props: {
         {credits
           ? credits.expiresAt === null
             ? String(credits.count)
-            : gt("{count}, expires {time}", {
-                count: credits.count,
-                time: when(credits.expiresAt),
-              })
+            : gt`${{ count: credits.count }}, expires ${{ time: when(credits.expiresAt) }}`
           : "-"}
       </span>
     </>
