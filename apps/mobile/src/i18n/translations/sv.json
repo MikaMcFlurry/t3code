@@ -10253,6 +10253,12 @@
   "83f1507db48c66df": "återställs nu",
   "39adbae8d6cc5a6e": ["om ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "2e9a6585b67178ab": [["label"], ": ", ["remaining"], " % kvar"],
+  "781113a2eb781728": ["veckovis, alla modeller: ", ["remaining"], " % kvar"],
+  "5235ce660e5b3447": ["veckovis, endast ", ["label"], ": ", ["remaining"], " % kvar"],
+  "d0274c81ded262a2": "före takten",
+  "b347fbdddb977c28": "nästan förbrukad",
+  "93f25b721c730def": ["Senast kända användning: ", ["usage"]],
   "816a5b426cba009e": "Arkiv",
   "16da8b4d8924a6a2": "Chatt",
   "e16a5f04ad34bea6": "Redigera schemalagd uppgift",
@@ -12047,6 +12053,9 @@
   "1c86fec6cd534e04": ["Flytta ", ["item"], " senare"],
   "7a9aecbb0df4bf6b": ["Flytta ", ["item"], " till ", ["line"]],
   "2c1b72057929c0eb": ["Ta bort ", ["item"]],
+  "65212fd67a03640f": "Beta: Användning i modellbladet",
+  "9bb018b9bdf4752a": "Användning i modellbladet",
+  "800f1723a2db27c2": "Visar varje Claude- och Codex-kontos återstående 5-timmars- och veckogränser i modellbladet, med en nedräkning till varje återställning.",
   "c8c52fccfab3ed12": "Inaktiva dagar",
   "bd1801b4c1402c9f": "Standardvärdena för automatisk markering som klar skiljer sig åt",
   "a39859173ceced06": "Fäll in arbetande och övervakande trådar i avsnittet Arbetar. De återvänder överst i listan när de behöver dig. När detta är på sorteras aktiva trådar efter tid och kan inte flyttas.",
@@ -12123,6 +12132,8 @@
   "b97458947ebf9019": "klona till värdmappar",
   "a9030c9eba6d00fd": "länka dator",
   "1760c55a7a195c2c": "klonings-cache",
+  "ba174890d4e2404e": "användning i modellbladet",
+  "c7e5a70e81ac6f9b": "5 timmars veckogränser",
   "e35396ecf826c594": "Kunde inte importera delat innehåll",
   "e081de9587c0d7b0": "Det delade innehållet kunde inte sparas.",
   "d7bbfa130e6339e5": "Avbryt importen",
@@ -12673,6 +12684,20 @@
   "b574088365d63a31": ["Dölj modell: ", ["provider"], ", ", ["model"]],
   "228a4d50a9bcd113": ["Ta bort från favoriter: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Lägg till i favoriter: ", ["provider"], ", ", ["model"]],
+  "ad2ec2929e791a7a": [
+    ["provider"],
+    ", ",
+    ["usage"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " modell"],
+        "other": [["count"], " modeller"]
+      }
+    ]
+  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

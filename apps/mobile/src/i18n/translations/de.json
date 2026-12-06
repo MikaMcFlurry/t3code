@@ -10358,6 +10358,12 @@
   "83f1507db48c66df": "wird jetzt zurückgesetzt",
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "2e9a6585b67178ab": [["label"], ": ", ["remaining"], " % übrig"],
+  "781113a2eb781728": ["wöchentlich, alle Modelle: ", ["remaining"], " % übrig"],
+  "5235ce660e5b3447": ["wöchentlich, nur ", ["label"], ": ", ["remaining"], " % übrig"],
+  "d0274c81ded262a2": "schneller als vorgesehen",
+  "b347fbdddb977c28": "fast aufgebraucht",
+  "93f25b721c730def": ["Zuletzt bekannte Nutzung: ", ["usage"]],
   "816a5b426cba009e": "Archiv",
   "16da8b4d8924a6a2": "Chat",
   "e16a5f04ad34bea6": "Geplante Aufgabe bearbeiten",
@@ -12168,6 +12174,9 @@
   "1c86fec6cd534e04": [["item"], " nach hinten verschieben"],
   "7a9aecbb0df4bf6b": [["item"], " nach ", ["line"], " verschieben"],
   "2c1b72057929c0eb": [["item"], " entfernen"],
+  "65212fd67a03640f": "Beta: Nutzung im Modellblatt",
+  "9bb018b9bdf4752a": "Nutzung im Modellblatt",
+  "800f1723a2db27c2": "Zeigt für jedes Claude- und Codex-Konto die verbleibenden 5-Stunden- und Wochenlimits im Modellblatt, mit einem Countdown bis zum jeweiligen Zurücksetzen.",
   "c8c52fccfab3ed12": "Inaktive Tage",
   "bd1801b4c1402c9f": "Standards für automatisches Erledigen unterscheiden sich",
   "a39859173ceced06": "Laufende und überwachende Threads im Bereich „In Arbeit“ bündeln. Sie rücken in der Liste wieder nach oben, sobald sie dich brauchen. Solange das aktiv ist, werden aktive Threads nach Zeit sortiert und können nicht verschoben werden.",
@@ -12248,6 +12257,8 @@
   "b97458947ebf9019": "in host-ordner klonen",
   "a9030c9eba6d00fd": "rechner verknüpfen",
   "1760c55a7a195c2c": "klon-cache",
+  "ba174890d4e2404e": "nutzung im modellblatt",
+  "c7e5a70e81ac6f9b": "5 stunden wöchentliche limits",
   "e35396ecf826c594": "Geteilte Inhalte konnten nicht importiert werden",
   "e081de9587c0d7b0": "Die geteilten Inhalte konnten nicht gespeichert werden.",
   "d7bbfa130e6339e5": "Import abbrechen",
@@ -12817,6 +12828,20 @@
   "b574088365d63a31": ["Modell ausblenden: ", ["provider"], ", ", ["model"]],
   "228a4d50a9bcd113": ["Aus Favoriten entfernen: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Zu Favoriten hinzufügen: ", ["provider"], ", ", ["model"]],
+  "ad2ec2929e791a7a": [
+    ["provider"],
+    ", ",
+    ["usage"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Modell"],
+        "other": [["count"], " Modelle"]
+      }
+    ]
+  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

@@ -11096,6 +11096,12 @@
   "83f1507db48c66df": "resetuje się teraz",
   "39adbae8d6cc5a6e": ["za ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "2e9a6585b67178ab": [["label"], ": pozostało ", ["remaining"], "%"],
+  "781113a2eb781728": ["tygodniowo, wszystkie modele: pozostało ", ["remaining"], "%"],
+  "5235ce660e5b3447": ["tygodniowo, tylko ", ["label"], ": pozostało ", ["remaining"], "%"],
+  "d0274c81ded262a2": "szybciej niż tempo",
+  "b347fbdddb977c28": "prawie wyczerpane",
+  "93f25b721c730def": ["Ostatnie znane użycie: ", ["usage"]],
   "816a5b426cba009e": "Archiwum",
   "16da8b4d8924a6a2": "Czat",
   "e16a5f04ad34bea6": "Edytuj zaplanowane zadanie",
@@ -13149,6 +13155,9 @@
   "1c86fec6cd534e04": ["Przesuń ", ["item"], " dalej"],
   "7a9aecbb0df4bf6b": ["Przenieś ", ["item"], " do: ", ["line"]],
   "2c1b72057929c0eb": ["Usuń: ", ["item"]],
+  "65212fd67a03640f": "Beta: Użycie w arkuszu modeli",
+  "9bb018b9bdf4752a": "Użycie w arkuszu modeli",
+  "800f1723a2db27c2": "Pokazuj w arkuszu modeli pozostałe limity 5-godzinne i tygodniowe każdego konta Claude i Codex wraz z odliczaniem do każdego resetu.",
   "c8c52fccfab3ed12": "Dni bezczynności",
   "bd1801b4c1402c9f": "Domyślne automatyczne dokańczanie różni się",
   "a39859173ceced06": "Składaj wątki robocze i monitorujące do Sekcji roboczej. Wracają na górę listy, gdy Cię potrzebują. Gdy to jest włączone, aktywne wątki są uporządkowane według czasu i nie można ich przenosić.",
@@ -13225,6 +13234,8 @@
   "b97458947ebf9019": "klonuj do folderów hosta",
   "a9030c9eba6d00fd": "połącz maszynę",
   "1760c55a7a195c2c": "pamięć podręczna klonów",
+  "ba174890d4e2404e": "użycie w arkuszu modeli",
+  "c7e5a70e81ac6f9b": "limity 5 godzin tygodniowe",
   "e35396ecf826c594": "Nie udało się zaimportować udostępnionej treści",
   "e081de9587c0d7b0": "Nie udało się zapisać udostępnionej treści.",
   "d7bbfa130e6339e5": "Anuluj import",
@@ -13799,6 +13810,22 @@
   "b574088365d63a31": ["Ukryj model: ", ["provider"], ", ", ["model"]],
   "228a4d50a9bcd113": ["Usuń z ulubionych: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Dodaj do ulubionych: ", ["provider"], ", ", ["model"]],
+  "ad2ec2929e791a7a": [
+    ["provider"],
+    ", ",
+    ["usage"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " modele"],
+        "many": [["count"], " modeli"],
+        "one": [["count"], " model"],
+        "other": [["count"], " modelu"]
+      }
+    ]
+  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

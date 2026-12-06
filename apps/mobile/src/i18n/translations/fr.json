@@ -10373,6 +10373,12 @@
   "83f1507db48c66df": "réinitialisation maintenant",
   "39adbae8d6cc5a6e": ["dans ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "2e9a6585b67178ab": [["label"], " : ", ["remaining"], " % restant"],
+  "781113a2eb781728": ["hebdomadaire, tous les modèles : ", ["remaining"], " % restant"],
+  "5235ce660e5b3447": ["hebdomadaire, ", ["label"], " uniquement : ", ["remaining"], " % restant"],
+  "d0274c81ded262a2": "plus rapide que prévu",
+  "b347fbdddb977c28": "presque épuisé",
+  "93f25b721c730def": ["Dernière utilisation connue : ", ["usage"]],
   "816a5b426cba009e": "Archives",
   "16da8b4d8924a6a2": "Discussion",
   "e16a5f04ad34bea6": "Modifier la tâche planifiée",
@@ -12197,6 +12203,9 @@
   "1c86fec6cd534e04": ["Déplacer ", ["item"], " plus tard"],
   "7a9aecbb0df4bf6b": ["Déplacer ", ["item"], " vers ", ["line"]],
   "2c1b72057929c0eb": ["Retirer ", ["item"]],
+  "65212fd67a03640f": "Bêta : utilisation dans la feuille de modèle",
+  "9bb018b9bdf4752a": "Utilisation dans la feuille de modèle",
+  "800f1723a2db27c2": "Affiche les limites restantes sur 5 heures et hebdomadaires de chaque compte Claude et Codex dans la feuille de modèle, avec un compte à rebours jusqu’à chaque réinitialisation.",
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "a39859173ceced06": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la liste quand ils ont besoin de vous. Tant que l’option est activée, les fils actifs sont triés par date et ne peuvent pas être déplacés.",
@@ -12273,6 +12282,8 @@
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
   "a9030c9eba6d00fd": "associer une machine",
   "1760c55a7a195c2c": "cache de clonage",
+  "ba174890d4e2404e": "utilisation dans la feuille de modèle",
+  "c7e5a70e81ac6f9b": "limites 5 heures hebdomadaires",
   "e35396ecf826c594": "Impossible d’importer le contenu partagé",
   "e081de9587c0d7b0": "Le contenu partagé n’a pas pu être enregistré.",
   "d7bbfa130e6339e5": "Annuler l’import",
@@ -12823,6 +12834,20 @@
   "b574088365d63a31": ["Masquer le modèle : ", ["provider"], ", ", ["model"]],
   "228a4d50a9bcd113": ["Retirer des favoris : ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Ajouter aux favoris : ", ["provider"], ", ", ["model"]],
+  "ad2ec2929e791a7a": [
+    ["provider"],
+    ", ",
+    ["usage"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " modèle"],
+        "other": [["count"], " modèles"]
+      }
+    ]
+  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

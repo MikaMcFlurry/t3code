@@ -10318,6 +10318,12 @@
   "83f1507db48c66df": "renova agora",
   "39adbae8d6cc5a6e": ["em ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "2e9a6585b67178ab": [["label"], ": ", ["remaining"], "% restante"],
+  "781113a2eb781728": ["semanal, todos os modelos: ", ["remaining"], "% restante"],
+  "5235ce660e5b3447": ["semanal, apenas ", ["label"], ": ", ["remaining"], "% restante"],
+  "d0274c81ded262a2": "acima do ritmo",
+  "b347fbdddb977c28": "quase esgotado",
+  "93f25b721c730def": ["Último uso conhecido: ", ["usage"]],
   "816a5b426cba009e": "Arquivados",
   "16da8b4d8924a6a2": "Chat",
   "e16a5f04ad34bea6": "Editar tarefa agendada",
@@ -12126,6 +12132,9 @@
   "1c86fec6cd534e04": ["Mover ", ["item"], " para depois"],
   "7a9aecbb0df4bf6b": ["Mover ", ["item"], " para ", ["line"]],
   "2c1b72057929c0eb": ["Remover ", ["item"]],
+  "65212fd67a03640f": "Beta: uso na folha de modelos",
+  "9bb018b9bdf4752a": "Uso na folha de modelos",
+  "800f1723a2db27c2": "Mostra os limites restantes de 5 horas e semanais de cada conta Claude e Codex na folha de modelos, com uma contagem regressiva até cada renovação.",
   "c8c52fccfab3ed12": "Dias inativos",
   "bd1801b4c1402c9f": "Os padrões de conclusão automática diferem",
   "a39859173ceced06": "Agrupa as threads em andamento e em monitoramento em uma seção Trabalhando. Elas voltam ao topo da lista quando precisam de você. Enquanto isso estiver ativado, as threads ativas são ordenadas por tempo e não podem ser movidas.",
@@ -12206,6 +12215,8 @@
   "b97458947ebf9019": "clonar em pastas por host",
   "a9030c9eba6d00fd": "vincular máquina",
   "1760c55a7a195c2c": "cache de clones",
+  "ba174890d4e2404e": "uso na folha de modelos",
+  "c7e5a70e81ac6f9b": "limites de 5 horas semanais",
   "e35396ecf826c594": "Não foi possível importar o conteúdo compartilhado",
   "e081de9587c0d7b0": "Não foi possível salvar o conteúdo compartilhado.",
   "d7bbfa130e6339e5": "Cancelar importação",
@@ -12767,6 +12778,20 @@
   "b574088365d63a31": ["Ocultar modelo: ", ["provider"], ", ", ["model"]],
   "228a4d50a9bcd113": ["Remover dos favoritos: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Adicionar aos favoritos: ", ["provider"], ", ", ["model"]],
+  "ad2ec2929e791a7a": [
+    ["provider"],
+    ", ",
+    ["usage"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " modelo"],
+        "other": [["count"], " modelos"]
+      }
+    ]
+  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

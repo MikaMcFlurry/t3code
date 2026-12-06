@@ -12,10 +12,12 @@ import {
   cursorUsageWindowDetails as cursorUsageWindowDetailsBase,
   type LimitPool,
   type LimitPresentations,
+  type ProviderUsageHeadroom,
   providersWithLimits,
   type ResetCreditChoice,
   resetCountdown,
   unshownFailedHubAccounts,
+  type UsageHeadroomWindow,
 } from "./usageLimits.ts";
 
 const MINUTE = 60_000;
@@ -235,4 +237,39 @@ export function formatResetsIn(
   }
   if (style === "refill") return resolve(msg`↻ ${{ duration }}`);
   return resolve(msg`resets in ${{ duration }}`);
+}
+
+/** Screen-reader text, e.g. "5h: 72% left, resets in 2h 10m; weekly, all models: 41% left …". */
+export function describeUsageHeadroom(
+  headroom: ProviderUsageHeadroom,
+  now: number,
+  resolve: M = mFallback,
+): string {
+  const describe = (window: UsageHeadroomWindow) => {
+    const { label, remaining: left } = window;
+    const remaining =
+      window.kind === "session"
+        ? resolve(msg`${{ label }}: ${{ remaining: left }}% left`)
+        : window.kind === "weekly" && window.label === "all"
+          ? resolve(msg`weekly, all models: ${{ remaining: left }}% left`)
+          : window.kind === "weekly"
+            ? resolve(msg`${{ label }}: ${{ remaining: left }}% left`)
+            : resolve(msg`weekly, ${{ label }} only: ${{ remaining: left }}% left`);
+    const tone =
+      window.tone === "warning"
+        ? resolve(msg({ context: "usage limit spent faster than time passes" })`ahead of pace`)
+        : window.tone === "critical"
+          ? resolve(msg({ context: "usage limit" })`nearly used up`)
+          : null;
+    const reset =
+      window.resetsAt === null
+        ? null
+        : resolve(msg`resets in ${{ duration: formatDuration(window.resetsAt - now, resolve) }}`);
+    return [remaining, tone, reset].filter(Boolean).join(", ");
+  };
+  const text = [headroom.session, headroom.weekly, ...headroom.scoped]
+    .filter((window): window is UsageHeadroomWindow => window !== null)
+    .map(describe)
+    .join("; ");
+  return headroom.stale ? resolve(msg`Last known usage: ${{ usage: text }}`) : text;
 }
