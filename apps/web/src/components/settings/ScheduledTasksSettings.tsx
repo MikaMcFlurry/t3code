@@ -1689,10 +1689,10 @@ function ScheduledTaskEditorForm({
     const routing = offersModelRouting ? modelRoutingFromDraft(draft) : { modelRouting: undefined };
     if ("error" in routing) {
       reportFailure(
-        gt("Invalid model priority"),
+        gt`Invalid model priority`,
         routing.error === "too-many"
-          ? gt("List at most 16 models.")
-          : gt("Enter a whole number from 0 to 100 for the minimum usage left."),
+          ? gt`List at most 16 models.`
+          : gt`Enter a whole number from 0 to 100 for the minimum usage left.`,
       );
       return;
     }
@@ -2022,8 +2022,8 @@ function ScheduledTaskEditorForm({
 
           {offersModelRouting && draft.threadId === "" && draft.threadMode === "new_thread" ? (
             <Field
-              label={gt("Model priority")}
-              hint={gt("Optional")}
+              label={gt`Model priority`}
+              hint={gt`Optional`}
               htmlFor="scheduled-task-model-priority"
             >
               <div className="flex flex-wrap items-center gap-1.5">
@@ -2043,8 +2043,8 @@ function ScheduledTaskEditorForm({
                   max={100}
                   step={1}
                   className="w-28"
-                  aria-label={gt("Minimum usage left in percent")}
-                  placeholder={gt("Min. % left")}
+                  aria-label={gt`Minimum usage left in percent`}
+                  placeholder={gt`Min. % left`}
                   value={draft.routingMinUsageLeft}
                   onChange={(event) =>
                     setDraft((current) => ({

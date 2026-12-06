@@ -53,7 +53,7 @@ function isWorktreeSubmodules(value: string | null): value is WorktreeSubmodules
 
 const AUTO_MODEL_SELECTION_MODES = ["off", "balance-accounts", "any-provider"] as const;
 const AUTO_MODEL_SELECTION_LABELS = {
-  off: msg("Off", { $context: "automatic account mode" }),
+  off: msg({ context: "automatic account mode" })`Off`,
   "balance-accounts": msg("Same provider"),
   "any-provider": msg("Any provider"),
 } satisfies Record<AutoModelSelectionMode, unknown>;
@@ -367,15 +367,13 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
       settingKeys={["autoModelSelection"]}
       mixed={mixedAutoModel}
       id="auto-model-selection"
-      title={gt("Automatic account")}
-      description={gt(
-        "Starts new threads on the account with the most usage left. Same provider keeps the default model; Any provider may switch providers when every account is low.",
-      )}
+      title={gt`Automatic account`}
+      description={gt`Starts new threads on the account with the most usage left. Same provider keeps the default model; Any provider may switch providers when every account is low.`}
       resetAction={
         settings.autoModelSelection !== DEFAULT_SERVER_SETTINGS.autoModelSelection ? (
           <SettingResetButton
-            ariaLabel={gt("Reset automatic account to default")}
-            tooltip={gt("Turn automatic account off")}
+            ariaLabel={gt`Reset automatic account to default`}
+            tooltip={gt`Turn automatic account off`}
             onClick={() => updateSettings({ autoModelSelection: "off" })}
           />
         ) : null
@@ -387,12 +385,12 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
             if (isAutoModelSelectionMode(value)) updateSettings({ autoModelSelection: value });
           }}
         >
-          <SelectTrigger size="sm" aria-label={gt("Automatic account")}>
+          <SelectTrigger size="sm" aria-label={gt`Automatic account`}>
             <SelectValue>
               {(value: string | null) =>
                 isAutoModelSelectionMode(value)
                   ? m(AUTO_MODEL_SELECTION_LABELS[value])
-                  : gt("Mixed", { $context: "values differ across targets" })
+                  : gt({ context: "values differ across targets" })`Mixed`
               }
             </SelectValue>
           </SelectTrigger>
