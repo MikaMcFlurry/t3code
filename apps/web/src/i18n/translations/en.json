@@ -2941,6 +2941,11 @@
   ],
   "0711643f9d3fb731": "Relay rejected an expired agent activity publish proof.",
   "57a2b2f0a8bbe64e": ["Relay rejected the agent activity publish proof (", ["reason"], ")."],
+  "60b223a4ed49fb07": "This machine's key changed. Refresh and compare the code again.",
+  "93cd1976850fed52": ["Relay rejected the machine request (", ["reason"], ")."],
+  "2bd26446508bc312": "This machine request no longer exists.",
+  "c68e969fff89a16e": "This machine request was already handled.",
+  "6fc38d4f0413a5d5": "Too many machines are waiting for this address.",
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
@@ -2961,6 +2966,9 @@
   "aac81e62cf8cd19b": "Relay T3 Chat link lookup timed out.",
   "fd16edb8e14be650": "Relay T3 Chat link request timed out.",
   "3757a7e7e6614061": "Relay T3 Chat unlinking timed out.",
+  "ee5ae0984a30bebf": "Loading machine requests timed out.",
+  "d9496b9763a7f3b3": "Adding the machine timed out.",
+  "54466884913fc9fd": "Rejecting the machine timed out.",
   "3972e190f347696f": "Relay URL must be a secure absolute HTTPS origin.",
   "ea5ada135b0ccf17": "Could not exchange relay DPoP access token.",
   "737d3906ffff5cc6": "Could not exchange relay DPoP access token:",
@@ -2992,6 +3000,12 @@
   "2a84feba2a5a0f50": "Could not start T3 Chat linking:",
   "2574c185a04794cc": "Could not unlink T3 Chat account.",
   "9aede2e3f482a399": "Could not unlink T3 Chat account:",
+  "3fee85a44fb6e14e": "Could not load machine requests.",
+  "56aab9a5adf8bd92": "Could not load machine requests:",
+  "64d07c90396d11ae": "Could not add the machine.",
+  "d94081fe7365f85b": "Could not add the machine:",
+  "a91876ba6f77c9da": "Could not reject the machine.",
+  "9d4f6d521e23b390": "Could not reject the machine:",
   "732a89aba392f0e2": "Relay granted unexpected DPoP access token scopes.",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5ccb5d6ac62fb4c4": "Could not create relay request DPoP proof.",
@@ -3001,6 +3015,7 @@
   "5dcd1920bf4390e5": "Sign in to T3 Connect before deregistering an environment.",
   "90eecee7de5a621f": "Sign in to T3 Connect before linking T3 Chat.",
   "165d0f587b040a74": "Sign in to T3 Connect before unlinking T3 Chat.",
+  "92ec6fee3f2afee1": "Sign in to T3 Connect before adding or rejecting a machine.",
   "4ab74e5b04bcbbdb": "Sign in to T3 Connect before loading relay data.",
   "f50c2c167df8c59e": "Could not load T3 Connect data.",
   "3d04fa76db44a4c8": ["This connection requires ", ["scope"], "."],
@@ -11180,16 +11195,16 @@
   "d20f79d41609a48e": "Chat code block",
   "31b60d3150b19482": "This question cannot accept attachments.",
   "ae7c801438d57a3c": ["'", ["name"], "' could not be read as an image."],
-  "422734bb99eac85f": ["You can attach up to ", ["max"], " files per message."],
   "e6fe89c225496515": [
     "'",
     ["name"],
     "' is not a supported image type. Attach GIF, HEIC, HEIF, JPEG, PNG, or WebP images."
   ],
+  "019717b4c58809c6": ["'", ["name"], "' is too large to attach, even after compression."],
+  "422734bb99eac85f": ["You can attach up to ", ["max"], " files per message."],
   "d4e09351930b6f94": ["'", ["name"], "' is empty or could not be read."],
   "c6ccb0295c76cfbb": ["Large paste attached as ", ["name"]],
   "e21de5544877528d": [["size"], " · Use ", ["shortcut"], " to keep a large paste inline."],
-  "019717b4c58809c6": ["'", ["name"], "' is too large to attach, even after compression."],
   "0fcedfe017ea763a": [
     ["names"],
     " could not be restored: the composer is at its ",
@@ -11626,6 +11641,47 @@
   "caaf2ca5395728f5": "Don't show this again",
   "fb4516dffeebe159": "Done",
   "a4461ecfdea68985": "No other environments are published to your account yet. Publish one from another device and it will show up here.",
+  "f86e7e678621647e": "Could not add machine",
+  "8b883c038d6b98a6": "Could not reject machine",
+  "d87189f4efe88d9a": "Try again in a moment.",
+  "cd54512f1e4f9f95": "Machines waiting to join",
+  "d0f0ffdbc8828415": [
+    "Reported: ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ", T3 Code",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "e68641b96cc3941d": [
+    "Seen from ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8993e80e33c44b6": [
+    "Requested ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b8cdfff5c128f754": "Reject",
+  "826346d0d6895dd7": "Add machine",
+  "60886391b6fa0380": "This request's key does not match. Reject it.",
+  "53d86c6c1d6bd54c": "Add it only if the machine shows this code.",
+  "ed5a32eddd489a9d": "Waiting for the machine to connect",
   "1a8f76b3aee18b3c": "Checking current installation",
   "eff1b91c43c2b398": "Waiting for installer",
   "5e9af86ca862bfd6": "Downloading relay client",
@@ -11980,6 +12036,7 @@
   "5795a0816a769bb2": "Show HTML source",
   "e72b61666a3eb635": "Show rendered page",
   "66251caf5c62b282": "Could not load this file.",
+  "13d102953829974d": "Could not copy file",
   "17152036324b3d69": "The file could not be loaded. Try again.",
   "844e7289a3f27db4": "Could not save file",
   "6c987c36a20ce867": "Please try again.",
@@ -11990,7 +12047,6 @@
   "cd5b9b44450869c0": "Enable word wrap",
   "ee361b7450085f83": "Copy preview",
   "537ec701af9e7cd6": "Copy contents",
-  "13d102953829974d": "Could not copy file",
   "54367c72c33f08aa": "Wait for the file to finish loading before copying.",
   "194297f5a3784c22": "Preparing file…",
   "875b2caa1031dd9a": "Save file",
@@ -15863,18 +15919,35 @@
     "to free up the keys."
   ],
   "4bf700ad94c0c486": "I've added the shortcut",
-  "cd8b2ce90e80cde0": "Use letters, digits, '-' or '_' for the name (not {reserved}).",
-  "8ebf3adb0f891620": "Enter a command or an http(s) URL.",
-  "f0627d5688813066": "Use letters, digits and '_' for the variable name, not starting with a digit.",
-  "cfda3d436e4cc36b": "Enter a valid header name, such as {example}.",
-  "579f1b2443c89764": "A central MCP server named {name} already exists.",
-  "eee915b379b9f69c": "Central MCP servers",
-  "4c8673b974aff74c": "Add MCP server",
-  "97510438f04dfe7b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
-  "cf7afbf31b268493": "name",
-  "66c75b8da6b4f481": "MCP server name",
-  "4326673a7ebc8a63": "Command ({example} …) or {scheme} URL",
-  "1ad96dd87d239d14": "MCP server command or URL",
+  "b64541051a2195ed": ["Use letters, digits, '-' or '_' for the name (not ", ["reserved"], ")."],
+  "8d3b37c51909853b": "Enter a command or an http(s) URL.",
+  "138de33d0ee7de07": "Use letters, digits and '_' for the variable name, not starting with a digit.",
+  "064a66daa79287a6": ["Enter a valid header name, such as ", ["example"], "."],
+  "5ac28f81ade6661a": ["A central MCP server named ", ["name"], " already exists."],
+  "8d22726589670ed4": "Central MCP servers",
+  "6b5aadecca829d02": "Add MCP server",
+  "f9bc0720daed844b": "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
+  "b51986c0ae3b1d76": "name",
+  "4d8ec16bc8f34c10": "MCP server name",
+  "e5479a3613e9663d": ["Command (", ["example"], " …) or ", ["scheme"], " URL"],
+  "1e3e4af9355e743d": "MCP server command or URL",
+  "1d487dc5b3bc2704": ["Enable ", ["name"]],
+  "1e0f0d9e656c3bd1": [["key"], " is already set; type a new value in its row to replace it."],
+  "e90a538c9d3133c3": "Saved; type to replace",
+  "414e3f6e0e5b0df9": "Empty",
+  "c2d98169d742890a": ["New value for environment variable ", ["key"]],
+  "d9ddc7c134fd806e": ["New value for header ", ["key"]],
+  "da37218e8ae28c48": ["Remove environment variable ", ["key"]],
+  "7c57a1acef0d7fb6": ["Remove header ", ["key"]],
+  "377c89c741482f33": ["New environment variable name for ", ["name"]],
+  "c522a5e05050909d": ["New header name for ", ["name"]],
+  "3bcdb4aa83c99ebf": "Value",
+  "442ce6f7b2f4e3df": ["New environment variable value for ", ["name"]],
+  "6e87eff90abbd608": ["New header value for ", ["name"]],
+  "4f98a58a8f112e36": "Add variable",
+  "4b105c80b77f55a1": "Add header",
+  "2c5c798252f91fdc": "Add",
+  "b7088cd1c566d9c9": "Replace",
   "cfbbe439fd61d6dd": "ChatGPT account to connect",
   "b0f535667fb1e651": "Reconnect ChatGPT",
   "0060cf3253f851c6": "On OpenAI, sign in with the account you choose here.",
@@ -17388,7 +17461,6 @@
   "a09e9567c6f08d66": ["T3 Code doesn't keep these settings: ", ["settings"], "."],
   "be21b2f58d2e4c60": "Header name",
   "1894118c5ac15892": "Variable name",
-  "3bcdb4aa83c99ebf": "Value",
   "427ae6ae4b00ea39": ["Value of header ", ["name"]],
   "9d81377ebcc1ad8c": ["Value of ", ["name"]],
   "305dbd9eab931373": "Remove header",
@@ -17608,8 +17680,6 @@
   "b7820a37d8ff1918": "Repositories inside this folder are part of the project as soon as they are there. Add a folder to bring in one from somewhere else.",
   "111a44209dc6e701": "Remove",
   "daafb41c2b3c066f": "In workspace file",
-  "2c5c798252f91fdc": "Add",
-  "b7088cd1c566d9c9": "Replace",
   "7e4d1ce9725c2327": "Track a repository or folder anywhere on this project's machine.",
   "477d4252dc7c3df4": "Folder path",
   "d00aa47a947923ee": "Loading folders…",
@@ -18585,17 +18655,6 @@
   "a7074e485249126d": "Not granted",
   "32659cddbd37d220": "These permissions apply to your active route. Other routes may have different permissions.",
   "26fa470bd81ee396": "These permissions apply to this client’s current connection.",
-  "cfb73ebda2de1d8a": "New value for environment variable {key}",
-  "94fe9d83e662b195": "New value for header {key}",
-  "f6b97822695f5292": "Remove environment variable {key}",
-  "12ef2c045f999d80": "Remove header {key}",
-  "a930747996f6c32c": "New environment variable name for {name}",
-  "fad6bccc299c65a1": "New header name for {name}",
-  "f045efc0656c1a9f": "Value",
-  "0affc8f64b4f4345": "New environment variable value for {name}",
-  "39085e9a2d8d8531": "New header value for {name}",
-  "7bad08db36f4ddc0": "Add variable",
-  "30470edfa7b01663": "Add header",
   "1782dacf498be3dc": "Repository conventions",
   "06365705636b0fb8": "Conventional Commits",
   "f9f3f5a213e56730": "Never",
@@ -18614,7 +18673,6 @@
       }
     ]
   ],
-  "414e3f6e0e5b0df9": "Empty",
   "de3f2fa2c1500ee8": [
     [
       "count",
@@ -19920,8 +19978,6 @@
     }
   ],
   "97585565390197f6": "Discard",
-  "00eb29a4e0136973": "{key} is already set; type a new value in its row to replace it.",
-  "ed9d6a125a8ba5f9": "Saved; type to replace",
   "9d751177d2dfe094": "Connect",
   "1be0173cb31a7f78": "Use it",
   "55691ca2a2110600": "Thread titles and other generated text",
@@ -19931,7 +19987,6 @@
   "797a847b60405422": "Add a model API to write thread titles, commit messages, and other short text without starting a coding agent.",
   "6cd8b646b9e46f4f": "Off · ",
   "9f06f839d33cb550": ["More actions for ", ["name"]],
-  "1d487dc5b3bc2704": ["Enable ", ["name"]],
   "0faf99576edf98ea": "Add a text generator",
   "cb48e98d00817f82": "Writes thread titles, commit messages, and other short text without starting a coding agent. Your API key is stored on this environment.",
   "cb36fd455e309749": "Service",
@@ -22483,61 +22538,5 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide",
-  "60b223a4ed49fb07": "This machine's key changed. Refresh and compare the code again.",
-  "93cd1976850fed52": ["Relay rejected the machine request (", ["reason"], ")."],
-  "2bd26446508bc312": "This machine request no longer exists.",
-  "c68e969fff89a16e": "This machine request was already handled.",
-  "6fc38d4f0413a5d5": "Too many machines are waiting for this address.",
-  "ee5ae0984a30bebf": "Loading machine requests timed out.",
-  "d9496b9763a7f3b3": "Adding the machine timed out.",
-  "54466884913fc9fd": "Rejecting the machine timed out.",
-  "3fee85a44fb6e14e": "Could not load machine requests.",
-  "56aab9a5adf8bd92": "Could not load machine requests:",
-  "64d07c90396d11ae": "Could not add the machine.",
-  "d94081fe7365f85b": "Could not add the machine:",
-  "a91876ba6f77c9da": "Could not reject the machine.",
-  "9d4f6d521e23b390": "Could not reject the machine:",
-  "92ec6fee3f2afee1": "Sign in to T3 Connect before adding or rejecting a machine.",
-  "f86e7e678621647e": "Could not add machine",
-  "8b883c038d6b98a6": "Could not reject machine",
-  "d87189f4efe88d9a": "Try again in a moment.",
-  "cd54512f1e4f9f95": "Machines waiting to join",
-  "d0f0ffdbc8828415": [
-    "Reported: ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    ", T3 Code",
-    " ",
-    {
-      "i": 3,
-      "v": "v"
-    }
-  ],
-  "e68641b96cc3941d": [
-    "Seen from ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "b8993e80e33c44b6": [
-    "Requested ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
-  "b8cdfff5c128f754": "Reject",
-  "826346d0d6895dd7": "Add machine",
-  "60886391b6fa0380": "This request's key does not match. Reject it.",
-  "53d86c6c1d6bd54c": "Add it only if the machine shows this code.",
-  "ed5a32eddd489a9d": "Waiting for the machine to connect"
+  "f105ebba00bd4f07": "Could not start a review guide"
 }

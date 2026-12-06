@@ -21,9 +21,7 @@ export function centralMcpServerFromInput(
   const trimmedName = name.trim();
   if (!SERVER_NAME.test(trimmedName)) {
     return resolve(
-      msg("Use letters, digits, '-' or '_' for the name (not {reserved}).", {
-        reserved: "t3-code",
-      }),
+      msg`Use letters, digits, '-' or '_' for the name (not ${{ reserved: "t3-code" }}).`,
     );
   }
   const trimmedTarget = target.trim();
@@ -96,7 +94,7 @@ export function centralMcpServerSecretKeyProblem(
       ? resolve(
           msg("Use letters, digits and '_' for the variable name, not starting with a digit."),
         )
-      : resolve(msg("Enter a valid header name, such as {example}.", { example: "Authorization" }));
+      : resolve(msg`Enter a valid header name, such as ${{ example: "Authorization" }}.`);
   }
   return null;
 }

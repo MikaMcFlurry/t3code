@@ -37,7 +37,7 @@ export function CentralMcpServersSection({
       return;
     }
     if (servers.some((existing) => existing.name === server.name)) {
-      setProblem(gt("A central MCP server named {name} already exists.", { name: server.name }));
+      setProblem(gt`A central MCP server named ${{ name: server.name }} already exists.`);
       return;
     }
     onChange([...servers, server]);
@@ -47,12 +47,10 @@ export function CentralMcpServersSection({
   };
 
   return (
-    <SettingsSection title={gt("Central MCP servers")}>
+    <SettingsSection title={gt`Central MCP servers`}>
       <SettingsRow
-        title={gt("Add MCP server")}
-        description={gt(
-          "Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.",
-        )}
+        title={gt`Add MCP server`}
+        description={gt`Added to every Claude and Codex session on this machine, whichever account runs it. Environment variables and headers are kept in the secret store.`}
         control={
           <div className="flex w-full max-w-lg items-center gap-2">
             <Input
@@ -60,19 +58,16 @@ export function CentralMcpServersSection({
               className="w-32"
               value={name}
               disabled={readOnly}
-              placeholder={gt("name", { $context: "MCP server name placeholder" })}
-              aria-label={gt("MCP server name")}
+              placeholder={gt({ context: "MCP server name placeholder" })`name`}
+              aria-label={gt`MCP server name`}
               onChange={(event) => setName(event.target.value)}
             />
             <Input
               size="sm"
               value={target}
               disabled={readOnly}
-              placeholder={gt("Command ({example} …) or {scheme} URL", {
-                example: "npx -y",
-                scheme: "https://",
-              })}
-              aria-label={gt("MCP server command or URL")}
+              placeholder={gt`Command (${{ example: "npx -y" }} …) or ${{ scheme: "https://" }} URL`}
+              aria-label={gt`MCP server command or URL`}
               onChange={(event) => setTarget(event.target.value)}
             />
             <Button size="sm" disabled={readOnly || !name.trim() || !target.trim()} onClick={add}>
@@ -92,7 +87,7 @@ export function CentralMcpServersSection({
               <Switch
                 checked={server.enabled}
                 disabled={readOnly}
-                aria-label={gt("Enable {name}", { name: server.name })}
+                aria-label={gt`Enable ${{ name: server.name }}`}
                 onCheckedChange={(enabled) =>
                   onChange(
                     servers.map((entry) =>
@@ -105,7 +100,7 @@ export function CentralMcpServersSection({
                 size="icon-sm"
                 variant="ghost"
                 disabled={readOnly}
-                aria-label={gt("Remove {name}", { name: server.name })}
+                aria-label={gt`Remove ${{ name: server.name }}`}
                 onClick={() => onChange(servers.filter((entry) => entry.name !== server.name))}
               >
                 <Trash2Icon />
@@ -164,7 +159,7 @@ function CentralMcpServerSecrets({
     }
     if (centralMcpServerSecretEntries(server).some((entry) => entry.key === trimmed)) {
       setProblem(
-        gt("{key} is already set; type a new value in its row to replace it.", { key: trimmed }),
+        gt`${{ key: trimmed }} is already set; type a new value in its row to replace it.`,
       );
       return;
     }
@@ -185,11 +180,11 @@ function CentralMcpServerSecrets({
             autoComplete="off"
             value={replacements[entry.key] ?? ""}
             disabled={readOnly}
-            placeholder={entry.saved ? gt("Saved; type to replace") : gt("Empty")}
+            placeholder={entry.saved ? gt`Saved; type to replace` : gt`Empty`}
             aria-label={
               kind === "env"
-                ? gt("New value for environment variable {key}", { key: entry.key })
-                : gt("New value for header {key}", { key: entry.key })
+                ? gt`New value for environment variable ${{ key: entry.key }}`
+                : gt`New value for header ${{ key: entry.key }}`
             }
             onChange={(event) => {
               const next = event.target.value;
@@ -213,8 +208,8 @@ function CentralMcpServerSecrets({
             disabled={readOnly}
             aria-label={
               kind === "env"
-                ? gt("Remove environment variable {key}", { key: entry.key })
-                : gt("Remove header {key}", { key: entry.key })
+                ? gt`Remove environment variable ${{ key: entry.key }}`
+                : gt`Remove header ${{ key: entry.key }}`
             }
             onClick={() => onChange(withCentralMcpServerSecret(server, entry.key, null))}
           >
@@ -232,8 +227,8 @@ function CentralMcpServerSecrets({
           placeholder={kind === "env" ? "VARIABLE_NAME" : "Header-Name"}
           aria-label={
             kind === "env"
-              ? gt("New environment variable name for {name}", { name: server.name })
-              : gt("New header name for {name}", { name: server.name })
+              ? gt`New environment variable name for ${{ name: server.name }}`
+              : gt`New header name for ${{ name: server.name }}`
           }
           onChange={(event) => setKey(event.target.value)}
         />
@@ -243,16 +238,16 @@ function CentralMcpServerSecrets({
           autoComplete="off"
           value={value}
           disabled={readOnly}
-          placeholder={gt("Value")}
+          placeholder={gt`Value`}
           aria-label={
             kind === "env"
-              ? gt("New environment variable value for {name}", { name: server.name })
-              : gt("New header value for {name}", { name: server.name })
+              ? gt`New environment variable value for ${{ name: server.name }}`
+              : gt`New header value for ${{ name: server.name }}`
           }
           onChange={(event) => setValue(event.target.value)}
         />
         <Button size="sm" variant="outline" disabled={readOnly || !key.trim()} onClick={add}>
-          {kind === "env" ? gt("Add variable") : gt("Add header")}
+          {kind === "env" ? gt`Add variable` : gt`Add header`}
         </Button>
       </div>
       {problem ? <p className="text-xs text-destructive">{problem}</p> : null}
