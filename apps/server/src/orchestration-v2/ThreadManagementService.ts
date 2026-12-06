@@ -1922,7 +1922,7 @@ const make = Effect.gen(function* () {
         // One with its result keeps it, but its thread there may run follow-up work.
         if (task.remoteChild === undefined) continue;
         const commandId = CommandId.make(`${input.commandId}:stop:${task.id}`);
-        yield* (input.remoteDispatch ?? dispatch)(
+        const stopCommand: Parameters<typeof dispatch>[0] =
           task.result === null
             ? {
                 type: "delegated_task.remote.complete",
@@ -1940,7 +1940,12 @@ const make = Effect.gen(function* () {
                 commandId,
                 parentThreadId: input.threadId,
                 taskId: task.id,
-              },
+              };
+        // Two generic dispatch signatures: call one, not their union.
+        yield* (
+          input.remoteDispatch === undefined
+            ? dispatch(stopCommand)
+            : input.remoteDispatch(stopCommand)
         ).pipe(
           Effect.catch((error) =>
             Effect.logWarning("Unable to stop a delegated task", {
