@@ -61,7 +61,7 @@ export function DesktopApprovalCoordinator() {
           {request === null
             ? ""
             : request.arguments === undefined
-              ? gt("(no arguments)")
+              ? gt`(no arguments)`
               : JSON.stringify(request.arguments, null, 2)}
         </pre>
         <AlertDialogFooter>
