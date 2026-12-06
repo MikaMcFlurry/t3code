@@ -2276,8 +2276,8 @@ export default function ChatView(props: ChatViewProps) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: gt("Could not stop background work"),
-        description: thrownErrorMessage(error, m) ?? gt("Failed to stop the thread."),
+        title: gt`Could not stop background work`,
+        description: thrownErrorMessage(error, m) ?? gt`Failed to stop the thread.`,
         data: { threadRef },
       });
     }
