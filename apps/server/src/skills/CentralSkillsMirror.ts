@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- the revision hash is fed entry by entry; Effect's digest takes one buffer.
 import * as NodeCrypto from "node:crypto";
 
 import * as Effect from "effect/Effect";
