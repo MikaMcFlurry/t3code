@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- bridge integration tests use an isolated real filesystem lease.
+// oxlint-disable effecttsgo/node-builtin-import -- bridge integration tests use an isolated real filesystem lease.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
