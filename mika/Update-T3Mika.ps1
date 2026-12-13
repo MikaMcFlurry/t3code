@@ -89,7 +89,11 @@ foreach ($branch in $branches) {
   }
 }
 if (-not $NoPush) {
-  $all = git for-each-ref --format='%(refname:short)' refs/heads/mika/ | Where-Object { $_ -ne 'mika/main' }
+  # Branches that are also the head of an open upstream PR are rebased here for mika/main but never
+  # pushed: every run rebases them onto a newer upstream, so a push would rewrite the PR each night.
+  $prHeads = @('mika/stale-handoff-footer')
+  $all = git for-each-ref --format='%(refname:short)' refs/heads/mika/ |
+    Where-Object { $_ -ne 'mika/main' -and $prHeads -notcontains $_ }
   git push -q --force-with-lease origin @all
 }
 if ($failed.Count -gt 0) {
