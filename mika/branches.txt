@@ -18,9 +18,9 @@ mika/linux-computer-use
 #   Settings -> Voice); not merged.
 mika/reset-planner
 mika/environment-load
-# Take a photo from the attachment menu, from upstream PR #28390 (BluePhi09). The PR was closed
-#   without a merge; kept as a fork feature.
-mika/mobile-camera
+# mika/mobile-camera (take a photo from the attachment menu, from upstream PR #28390): replaced by
+#   upstream #50467 (take a photo from the attachment menu) and #53997 (attachment photos inside the
+#   composer); not merged.
 # Upstream PR #28595 (account switch at the usage limit) plus our follow-ups: going back to the
 # original account, a clearer switch notice. #28595 was closed on 2026-12-01 for inactivity, not
 # merged; kept as a fork feature until upstream has an account switch at the limit.
