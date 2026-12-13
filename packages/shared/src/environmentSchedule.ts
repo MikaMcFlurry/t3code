@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Offline windows are wall-clock times in an IANA zone; Intl resolves them.
+// oxlint-disable effecttsgo/global-date -- Offline windows are wall-clock times in an IANA zone; Intl resolves them.
 import type { EnvironmentSchedule } from "@t3tools/contracts";
 
 const MINUTE = 60_000;
