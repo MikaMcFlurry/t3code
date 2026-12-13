@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- standalone native Linux process/MCP harness.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone native Linux process/MCP harness.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

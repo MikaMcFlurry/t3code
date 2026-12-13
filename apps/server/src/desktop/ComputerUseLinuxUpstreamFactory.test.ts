@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- process-level MCP integration fixture.
+// oxlint-disable effecttsgo/node-builtin-import -- process-level MCP integration fixture.
 import { assert, describe, expect, it } from "@effect/vitest";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import * as NodeFSP from "node:fs/promises";

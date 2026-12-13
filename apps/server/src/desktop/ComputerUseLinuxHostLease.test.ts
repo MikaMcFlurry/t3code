@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- platform-gated integration test exercises the real Linux abstract socket lease.
+// oxlint-disable effecttsgo/node-builtin-import -- platform-gated integration test exercises the real Linux abstract socket lease.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";

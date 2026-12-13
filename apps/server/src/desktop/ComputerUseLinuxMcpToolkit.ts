@@ -116,7 +116,7 @@ class ComputerUseLinuxCallError extends Schema.TaggedError<ComputerUseLinuxCallE
 function scheduleIdleClose(key: string, entry: KeptSession): void {
   cancelIdleClose(entry);
   if (keptSessions.get(key) !== entry || entry.active > 0) return;
-  // @effect-diagnostics-next-line globalTimers:off -- a plain unref'd idle timer outside any fiber.
+  // oxlint-disable-next-line effecttsgo/global-timers -- a plain unref'd idle timer outside any fiber.
   entry.idle = setTimeout(() => void closeKeptSession(key, entry), KEPT_SESSION_IDLE_MS);
   entry.idle.unref?.();
 }

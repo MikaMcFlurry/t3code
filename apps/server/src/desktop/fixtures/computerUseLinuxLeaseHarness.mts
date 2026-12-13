@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- standalone native Linux lease harness.
+// oxlint-disable effecttsgo/node-builtin-import -- standalone native Linux lease harness.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeReadline from "node:readline";
 
