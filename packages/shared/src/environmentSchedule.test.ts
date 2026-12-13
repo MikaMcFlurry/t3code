@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- Local wall-clock instants keep the schedule assertions zone-independent.
+// oxlint-disable effecttsgo/global-date -- Local wall-clock instants keep the schedule assertions zone-independent.
 import { describe, expect, it } from "vite-plus/test";
 
 import { environmentAvailability } from "./environmentSchedule.ts";
