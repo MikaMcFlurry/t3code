@@ -181,7 +181,7 @@ const makeLayer = (
     Layer.provide(
       Layer.mergeAll(
         layerAdapters,
-        Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
+        ProviderRegistry.layerEmpty,
         Layer.mock(ProjectService.ProjectService)({}),
         Layer.mock(SecretRequests.SecretRequests)({}),
         Layer.mock(RemoteDelegation.RemoteDelegation)({}),
