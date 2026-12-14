@@ -7050,7 +7050,6 @@
   "d4c37d2d4ca7393d": "Indisponível",
   "228a4d50a9bcd113": ["Remover dos favoritos: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Adicionar aos favoritos: ", ["provider"], ", ", ["model"]],
-  "ad2ec2929e791a7a": [["provider"], ", ", ["usage"], ", ", ["count", "plural", { "one": [["count"], " modelo"], "other": [["count"], " modelos"] }]],
   "fefa1d0b02f85541": [["provider"], ", ", ["count", "plural", { "one": [["count"], " modelo"], "other": [["count"], " modelos"] }]],
   "de533f3b7a625f7b": "Modelo indisponível",
   "a7a253c5faa4cd0d": "Configure este provedor pela web ou pelo desktop, ou selecione outro modelo.",
