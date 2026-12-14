@@ -1230,7 +1230,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         found.push({ kind: "background_task", label: null });
       }
       for (const call of state.calls.values()) {
-        if (call.background) found.push({ kind: "subagent", label: call.title });
+        // A busy child is counted by its own session, even if several calls joined it.
+        if (call.background && !(call.child?.subagent && busy.has(call.child.sessionId))) {
+          found.push({ kind: "subagent", label: call.title });
+        }
       }
       if (state.subagent !== undefined && busy.has(state.sessionId)) {
         found.push({ kind: "subagent", label: state.subagent.call.title });

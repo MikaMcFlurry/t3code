@@ -1589,6 +1589,7 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       );
       const turn = yield* thread.startTurn("hi");
       yield* harness.awaitEventOf("subagent.updated", (e) => e.subagent.status === "running");
+      yield* Effect.promise(() => gate.waitForReached("finish"));
       const pt = thread.currentProviderThread();
       assert.isTrue(yield* session.hasPendingBackgroundWork!);
       assert.isTrue(yield* session.hasPendingBackgroundWorkForThread!(pt));
