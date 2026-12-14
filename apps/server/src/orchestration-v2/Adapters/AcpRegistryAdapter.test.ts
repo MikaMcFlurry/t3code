@@ -2111,7 +2111,12 @@ describe("AcpRegistryAdapter", () => {
       assert.equal((yield* reg.thread.turn("test prompt")).terminal.status, "completed");
       const session = reg.harness.session;
       assert.isFalse(yield* session.hasPendingBackgroundWork!);
-      yield* emit(reg.controller(), u.state("running"), u.user("wake-user", "Background task finished."), u.chunk("The tests passed.", "wake-reply"));
+      yield* emit(
+        reg.controller(),
+        u.state("running"),
+        u.user("wake-user", "Background task finished."),
+        u.chunk("The tests passed.", "wake-reply"),
+      );
       yield* reg.awaitMarker("wake running");
       yield* Queue.take(reg.offered);
       assert.isTrue(yield* session.hasPendingBackgroundWork!);

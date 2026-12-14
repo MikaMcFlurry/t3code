@@ -1589,11 +1589,16 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       yield* Deferred.await(offered);
       const pt = thread.currentProviderThread();
       assert.isTrue(yield* session.hasPendingBackgroundWorkForThread!(pt));
-      assert.deepEqual((yield* session.describePendingBackgroundWork!).map((w) => w.kind), ["wake_turn"]);
+      assert.deepEqual(
+        (yield* session.describePendingBackgroundWork!).map((w) => w.kind),
+        ["wake_turn"],
+      );
       gate.release("fail");
-      yield* harness.awaitEventOf("provider_thread.updated", (e) =>
-        e.providerThread.nativeThreadRef?.nativeId === CHILD &&
-        e.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value === "none"
+      yield* harness.awaitEventOf(
+        "provider_thread.updated",
+        (e) =>
+          e.providerThread.nativeThreadRef?.nativeId === CHILD &&
+          e.providerThread.nativeMetadata?.modelSelection?.options?.[0]?.value === "none",
       );
       assert.isFalse(yield* session.hasPendingBackgroundWorkForThread!(pt));
       assert.isFalse(yield* session.hasPendingBackgroundWork!);
