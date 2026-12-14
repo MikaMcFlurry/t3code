@@ -244,7 +244,6 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "id"
   | "providerInstanceId"
   | "projectId"
-  | "createdBy"
   | "modelSelection"
   | "status"
   | "lastErrorClass"
@@ -6898,7 +6897,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             id: thread.id,
             providerInstanceId: thread.providerInstanceId,
             projectId: thread.projectId,
-            createdBy: thread.createdBy,
             modelSelection: thread.modelSelection,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
