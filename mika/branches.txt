@@ -46,3 +46,6 @@ mika/pr-24347
 # Upstream PR #44962: the "Context handoff pending" footer compares with the thread's latest run by
 # ordinal, not the last one in the client's array; keep until merged upstream.
 mika/stale-handoff-footer
+# Usage-limit auto-resume and limit snoozes react when the blocking window resets early (reset credit,
+# provider refresh), upstream issue #22307. Upstream PR candidate; competing upstream PR #47007.
+mika/limit-resume-early-reset
