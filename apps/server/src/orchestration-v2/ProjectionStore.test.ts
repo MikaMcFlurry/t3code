@@ -9334,6 +9334,7 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
             providerInstanceId: sqlShell.providerInstanceId,
             projectId: sqlShell.projectId,
             modelSelection: sqlShell.modelSelection,
+            latestRunProviderInstanceId: original.providerInstanceId,
             status: sqlShell.status,
             lastErrorClass: sqlShell.lastErrorClass,
             usageLimitResetAt: sqlShell.usageLimitResetAt,
@@ -9553,6 +9554,26 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         SET payload_json = ${originalRow!.payload_json} WHERE thread_id = ${threadId}`;
       yield* applyRun("failed");
 
+      // A picker change must not hide a recent failure or move it to the new account.
+      const picked = ProviderInstanceId.make("picked-after-failure");
+      yield* sql`UPDATE orchestration_v2_projection_threads
+        SET provider_instance_id = ${picked}, payload_json = json_set(payload_json,
+          '$.providerInstanceId', ${picked}, '$.modelSelection.instanceId', ${picked})
+        WHERE thread_id = ${threadId}`;
+      const moved = (yield* store.getLimitRecoveryCandidates({
+        ...recoveryOptions,
+        switchAccountsSince: DateTime.subtract(now, { minutes: 1 }),
+      })).find((row) => row.id === threadId);
+      assert.equal(moved?.latestRunProviderInstanceId, original.providerInstanceId);
+      assert.equal(moved?.modelSelection.instanceId, picked);
+      assert.isUndefined(
+        (yield* store.getLimitRecoveryCandidates({ ...recoveryOptions, autoResume: true })).find(
+          (row) => row.id === threadId,
+        ),
+      );
+      yield* sql`UPDATE orchestration_v2_projection_threads
+        SET provider_instance_id = ${limitThread.providerInstanceId}, payload_json = ${originalRow!.payload_json}
+        WHERE thread_id = ${threadId}`;
       // A spent workspace names no reset: another account may take over, nothing resumes here.
       yield* sql`UPDATE orchestration_v2_projection_turn_items
         SET payload_json = json_remove(payload_json, '$.failure.resetAt')

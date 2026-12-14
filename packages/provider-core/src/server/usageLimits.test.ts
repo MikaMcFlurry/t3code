@@ -21,6 +21,26 @@ const weekly = {
 const published = { checkedAt, windows: [session, weekly] };
 
 describe("applyUsageLimitsUpdate", () => {
+  it("timestamps credit-only changes and preserves the other snapshot fields", () => {
+    const previous = { ...published, credentialFingerprint: "account" };
+    const depleted = applyUsageLimitsUpdate({
+      previous,
+      checkedAt: "2026-09-03T12:00:02.000Z",
+      update: { windows: [], workspaceCreditsDepleted: true },
+    });
+    expect(depleted).toStrictEqual({
+      ...previous,
+      checkedAt: "2026-09-03T12:00:02.000Z",
+      workspaceCreditsDepleted: true,
+    });
+    const cleared = applyUsageLimitsUpdate({
+      previous: depleted,
+      checkedAt: "2026-09-03T12:00:04.000Z",
+      update: { windows: [session], workspaceCreditsDepleted: false },
+    });
+    expect(cleared).toStrictEqual({ ...previous, checkedAt: "2026-09-03T12:00:04.000Z" });
+  });
+
   it("returns the published object itself when no window moved", () => {
     const next = applyUsageLimitsUpdate({
       previous: published,
@@ -75,6 +95,30 @@ describe("applyUsageLimitsUpdate", () => {
 });
 
 describe("resolveUsageLimitsAfterProbe", () => {
+  it.each([true, false])(
+    "keeps a later credit-only update (%s) over an older probe",
+    (depleted) => {
+      const previous = { ...published, ...(!depleted ? { workspaceCreditsDepleted: true } : {}) };
+      const live = applyUsageLimitsUpdate({
+        previous,
+        checkedAt: "2026-09-03T12:00:02.000Z",
+        update: { windows: [], workspaceCreditsDepleted: depleted },
+      });
+      const probed = { ...previous, checkedAt: "2026-09-03T12:00:01.000Z" };
+      expect(resolveUsageLimitsAfterProbe({ published: live, probed })).toStrictEqual({
+        ...published,
+        checkedAt: "2026-09-03T12:00:02.000Z",
+        ...(depleted ? { workspaceCreditsDepleted: true } : {}),
+      });
+      expect(
+        resolveUsageLimitsAfterProbe({
+          published: live,
+          probed: { ...probed, checkedAt: "2026-09-03T12:00:03.000Z" },
+        }),
+      ).toStrictEqual({ ...probed, checkedAt: "2026-09-03T12:00:03.000Z" });
+    },
+  );
+
   it("uses read order for windows while taking metadata from the successful probe", () => {
     const live = {
       checkedAt: "2026-09-03T12:00:05.000Z",

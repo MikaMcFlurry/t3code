@@ -282,6 +282,7 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
     /** Set when the latest run is a continuation the provider refused with no later reset. */
     readonly refusedContinuationOfRunId?: RunId;
+    readonly latestRunProviderInstanceId: ProviderInstanceId;
   };
 
 type LimitRecoveryRow = ProjectionLimitRecoveryCandidate & { readonly latestRunModel: string };
@@ -7612,7 +7613,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ${refusedSourceOf("c3", "c2")}
           WHERE t.deleted_at IS NULL
             AND ${options.threadId === undefined ? sql`1` : sql`t.thread_id = ${options.threadId}`}
-            AND t.provider_instance_id = r.provider_instance_id
+            AND (t.provider_instance_id = r.provider_instance_id OR ${recentSwitch})
             -- The sweep runs every scheduler tick. Without this list the latest-run
             -- lookup above sorts every run of every thread, tens of milliseconds
             -- for one long thread; only threads with a usage-limit failure qualify.
@@ -7708,7 +7709,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           candidates.push({
             projectId: thread.projectId,
             createdBy: thread.createdBy,
-            modelSelection: failedRun.modelSelection,
+            latestRunProviderInstanceId: failedRun.providerInstanceId,
+            modelSelection:
+              thread.modelSelection.instanceId === failedRun.providerInstanceId &&
+              thread.modelSelection.model === failedRun.modelSelection.model
+                ? failedRun.modelSelection
+                : thread.modelSelection,
             id: thread.id,
             providerInstanceId: thread.providerInstanceId,
             status: "failed",
