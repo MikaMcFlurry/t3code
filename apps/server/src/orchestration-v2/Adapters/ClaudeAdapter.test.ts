@@ -10972,86 +10972,53 @@ describe("ClaudeAdapter subagents, workflows & native goals", () => {
   );
 
   it.effect("settles background subagents after a later parent turn hits a usage limit", () =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const harness = yield* makeWakeHarness;
-        const now = yield* DateTime.now;
-        const startTurn = (ordinal: number) =>
-          harness.runtime.startTurn(
-            makeClaudeTestTurnInput({
-              threadId: harness.threadId,
-              providerThread: harness.providerThread,
-              now,
-              attemptId: RunAttemptId.make(`attempt-background-parent-failure-${ordinal}`),
-              providerTurnOrdinal: ordinal,
-              text: "Continue the background work.",
-              attachments: [],
-            }),
-          );
-        yield* startTurn(1);
-        for (const taskId of ["agent-a", "agent-b"]) {
-          yield* harness.offerAndWait(
-            makeSubagentTaskStartedFrame({
-              taskId,
-              toolUseId: `toolu-${taskId}`,
-              uuid: `started-${taskId}`,
-            }),
-          );
-        }
-        yield* Queue.take(harness.subagentReceipts);
-        yield* Queue.take(harness.subagentReceipts);
-        yield* harness.offerAndWait(
-          makeResultFrame({ uuid: "background-launched", result: "Both agents are working." }),
+    Effect.gen(function* () {
+      const h = yield* makeClaudeHarness();
+      const taskIds = ["agent-a", "agent-b"];
+      yield* h.startTurn("Continue the background work.");
+      for (const taskId of taskIds) {
+        yield* h.claude.emitAndWait(subagentStarted({ taskId, toolUseId: `toolu-${taskId}` }));
+        yield* h.harness.awaitEventOf(
+          "subagent.updated",
+          (e) => e.subagent.nativeTaskRef?.nativeId === taskId && e.subagent.status === "running",
         );
-        yield* Queue.take(harness.terminalReceipts);
-        assert.isTrue(yield* harness.hasPendingBackgroundWork);
+      }
+      yield* h.claude.emit(F.result({ result: "Both agents are working." }));
+      yield* h.awaitTerminal(1);
+      assert.isTrue(yield* h.hasPendingBackgroundWork);
 
-        yield* startTurn(2);
-        yield* harness.offerAndWait(
-          makeAssistantErrorFrame({ uuid: "parent-limit", error: "rate_limit" }),
-        );
-        yield* harness.offerAndWait(
-          makeResultFrame({
-            uuid: "parent-failed",
-            result: "Session limit reached.",
-            isError: true,
-            terminalReason: "api_error",
+      yield* h.startTurn("Continue the background work.", { providerTurnOrdinal: 2 });
+      yield* h.claude.emitAll([
+        F.assistantError("rate_limit"),
+        F.result({ result: "Session limit reached.", isError: true, terminalReason: "api_error" }),
+      ]);
+      const terminal = yield* h.awaitTerminal(2);
+      assert.equal(terminal.status, "failed");
+      assert.isTrue(yield* h.hasPendingBackgroundWork);
+
+      for (const taskId of taskIds) {
+        yield* h.claude.emitAndWait(
+          F.taskNotification({
+            taskId,
+            toolUseId: `toolu-${taskId}`,
+            status: "failed",
+            summary: "Agent stopped after reaching the session limit.",
           }),
         );
-        const terminal = yield* Queue.take(harness.terminalReceipts);
-        assert.equal(terminal.status, "failed");
-        assert.isTrue(yield* harness.hasPendingBackgroundWork);
-
-        for (const taskId of ["agent-a", "agent-b"]) {
-          yield* harness.offerAndWait(
-            claudeSdkFrame({
-              type: "system",
-              subtype: "task_notification",
-              task_id: taskId,
-              tool_use_id: `toolu-${taskId}`,
-              status: "failed",
-              summary: "Agent stopped after reaching the session limit.",
-              output_file: `/tmp/${taskId}.output`,
-              uuid: `failed-${taskId}`,
-              session_id: WAKE_NATIVE_SESSION,
-            }),
-          );
-          assert.equal(yield* harness.hasPendingBackgroundWork, taskId === "agent-a");
-        }
-        assert.isFalse(yield* harness.hasPendingBackgroundWork);
-        for (const taskId of ["agent-a", "agent-b"]) {
-          const ended = yield* Queue.take(harness.subagentReceipts);
-          assert.equal(ended.subagent.nativeTaskRef?.nativeId, taskId);
-          assert.equal(ended.subagent.status, "failed");
-          assert.isNotNull(ended.subagent.completedAt);
-          assert.equal(ended.subagent.result, "Agent stopped after reaching the session limit.");
-        }
-        assert.deepEqual(
-          harness.terminalEvents().map((event) => event.status),
-          ["completed", "failed"],
+        const ended = yield* h.harness.awaitEventOf(
+          "subagent.updated",
+          (e) => e.subagent.nativeTaskRef?.nativeId === taskId && e.subagent.status !== "running",
         );
-      }).pipe(Effect.provide(layerAdapterTest)),
-    ),
+        assert.equal(ended.subagent.status, "failed");
+        assert.isNotNull(ended.subagent.completedAt);
+        assert.equal(ended.subagent.result, "Agent stopped after reaching the session limit.");
+        assert.equal(yield* h.hasPendingBackgroundWork, taskId === "agent-a");
+      }
+      assert.deepEqual(
+        h.harness.terminals().map((event) => event.status),
+        ["completed", "failed"],
+      );
+    }).pipe(Effect.provide(layerAdapterTest)),
   );
 
   it.effect.each(["exit", "Stop"] as const)(
