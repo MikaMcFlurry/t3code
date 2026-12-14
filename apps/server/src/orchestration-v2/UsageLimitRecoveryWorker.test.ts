@@ -22,7 +22,6 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
-import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
@@ -483,35 +482,21 @@ const withSweeps = (
       },
     };
     let queries = 0;
-    const layer = UsageLimitRecoveryWorker.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          Scheduler.layer,
-          Layer.mock(ProjectionStore.ProjectionStoreV2)({
-            getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
-              Effect.sync(() => {
-                queries++;
-                return switchAccountsSince ? [candidate] : [];
-              }),
-            getLimitRecoveryWakeAt: () => Effect.succeed(null),
-          }),
-          Layer.mock(ThreadManagement.ThreadManagementService)({}),
-          Layer.mock(ProviderRegistry.ProviderRegistry)({
-            getProviders: Effect.succeed([account]),
-            streamChanges: Stream.fromQueue(readings),
-          }),
-          Layer.mock(Orchestrator.OrchestratorV2)({ streamDomainEvents: Stream.fromQueue(events) }),
-          Layer.mock(ServerSettings.ServerSettingsService)({
-            getSettings: Effect.succeed({
-              ...DEFAULT_SERVER_SETTINGS,
-              fallbackToAvailableAccounts: false,
-              autoResumeLimitedThreads: false,
-              snoozeLimitedThreads: false,
-            }),
-            streamChanges: Stream.never,
-          }),
-        ),
-      ),
+    const settings = {
+      fallbackToAvailableAccounts: false,
+      autoResumeLimitedThreads: false,
+      snoozeLimitedThreads: false,
+    };
+    const runtime = ProviderReplayHarness.layerWithRegistry(
+      { name: "limit-ledger-recovery" },
+      ProviderAdapterRegistry.layerFromAdapters([]),
+      { runEffectWorker: false, settings },
+    );
+    const layer = Layer.mergeAll(
+      runtime,
+      Scheduler.layer,
+      ProviderRegistry.layerEmpty,
+      ServerSettings.layerTest(settings),
     );
     const sweep = () =>
       Effect.gen(function* () {
@@ -547,6 +532,26 @@ const withSweeps = (
         yield* TestClock.adjust("5 seconds");
       });
     yield* Effect.gen(function* () {
+      yield* Layer.build(UsageLimitRecoveryWorker.layer).pipe(
+        Effect.updateService(ProjectionStore.ProjectionStoreV2, (store) => ({
+          ...store,
+          getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
+            Effect.sync(() => {
+              queries++;
+              return switchAccountsSince ? [candidate] : [];
+            }),
+          getLimitRecoveryWakeAt: () => Effect.succeed(null),
+        })),
+        Effect.updateService(ProviderRegistry.ProviderRegistry, (registry) => ({
+          ...registry,
+          getProviders: Effect.succeed([account]),
+          streamChanges: Stream.fromQueue(readings),
+        })),
+        Effect.updateService(Orchestrator.OrchestratorV2, (orchestrator) => ({
+          ...orchestrator,
+          streamDomainEvents: Stream.fromQueue(events),
+        })),
+      );
       yield* TestClock.adjust("5 seconds");
       assert.equal(queries, 1);
       yield* test({ account, complete, publish, sweep });
