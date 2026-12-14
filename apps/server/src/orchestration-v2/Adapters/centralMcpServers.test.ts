@@ -93,7 +93,7 @@ describe("central MCP servers", () => {
       const resolved = yield* resolveAcpCentralMcpServers(servers);
       assert.deepStrictEqual(resolved[0], {
         name: "github",
-        command: "C:\Windows\System32\cmd.exe",
+        command: "C:\\Windows\\System32\\cmd.exe",
         args: ["/d", "/c", "npx", "-y", "gh-mcp"],
         env: [],
       });
@@ -101,11 +101,11 @@ describe("central MCP servers", () => {
     }).pipe(
       Effect.provideService(HostProcess.Platform, "win32"),
       Effect.provideService(HostProcess.Environment, {
-        ComSpec: "C:\Windows\System32\cmd.exe",
-        PATH: "C:\nodejs",
+        ComSpec: "C:\\Windows\\System32\\cmd.exe",
+        PATH: "C:\\nodejs",
       }),
       Effect.provideService(SpawnExecutableResolution, (command) =>
-        command === "npx" ? "C:\nodejs\npx.cmd" : undefined,
+        command === "npx" ? "C:\\nodejs\\npx.cmd" : undefined,
       ),
     ),
   );
