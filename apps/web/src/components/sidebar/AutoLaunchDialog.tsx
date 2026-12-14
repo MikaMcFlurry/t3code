@@ -100,7 +100,7 @@ export function AutoLaunchDialog({
         setBusy(false);
         toastManager.add({
           type: "error",
-          title: gt("Could not create the project"),
+          title: gt`Could not create the project`,
           description: String(squashAtomCommandFailure(created)),
         });
         return;
@@ -141,8 +141,8 @@ export function AutoLaunchDialog({
               value={prompt}
               autoFocus
               rows={5}
-              placeholder={gt("What should be done?")}
-              aria-label={gt("Task")}
+              placeholder={gt`What should be done?`}
+              aria-label={gt`Task`}
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void start();
@@ -151,15 +151,12 @@ export function AutoLaunchDialog({
             {plan ? (
               <div className="flex flex-col gap-2 text-sm">
                 <Select value={chosen} onValueChange={(value) => setProjectChoice(value)}>
-                  <SelectTrigger size="sm" aria-label={gt("Project")}>
+                  <SelectTrigger size="sm" aria-label={gt`Project`}>
                     <SelectValue>
                       {(value: string | null) =>
                         value === NEW_PROJECT
-                          ? gt("New project: {path}", {
-                              path: newProjectPath ?? plan.suggestedProjectName,
-                            })
-                          : (projects.find((project) => project.id === value)?.title ??
-                            gt("Project"))
+                          ? gt`New project: ${{ path: newProjectPath ?? plan.suggestedProjectName }}`
+                          : (projects.find((project) => project.id === value)?.title ?? gt`Project`)
                       }
                     </SelectValue>
                   </SelectTrigger>
@@ -181,12 +178,12 @@ export function AutoLaunchDialog({
                 </Select>
                 <p className="text-xs text-muted-foreground">
                   {plan.project
-                    ? gt("Matched on: {terms}.", { terms: plan.project.matched.join(", ") })
-                    : gt("No project matched, so a new one is suggested.")}{" "}
+                    ? gt`Matched on: ${{ terms: plan.project.matched.join(", ") }}.`
+                    : gt`No project matched, so a new one is suggested.`}{" "}
                   {m(PROFILE_LABELS[plan.profile])}.{" "}
                   {plan.route
                     ? `${plan.route.selection.model} · ${plan.route.reason}`
-                    : gt("No account has usage left; the project default is used.")}
+                    : gt`No account has usage left; the project default is used.`}
                 </p>
               </div>
             ) : null}
