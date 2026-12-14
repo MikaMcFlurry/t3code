@@ -24,7 +24,11 @@ mika/environment-load
 # Upstream PR #28595 (account switch at the usage limit) plus our follow-ups: going back to the
 # original account, a clearer switch notice. #28595 was closed on 2026-12-01 for inactivity, not
 # merged; kept as a fork feature until upstream has an account switch at the limit.
-mika/limit-switch-back
+# Stacked: mika/limit-ledger-reset > mika/limit-switch-back. limit-ledger-reset clears an account's
+#   limit hold after an early reset or a redeemed reset credit (only on a successful run started after
+#   the failure, or a newer reading with the blocking window below 100 %); fork-only, since the ledger
+#   belongs to the account switch.
+mika/limit-ledger-reset
 # delegate_task isolation "worktree" for linked environments (upstream discussion #31920).
 mika/remote-delegate-isolation
 # A send that would end a session's background work waits or starts beside it instead of bouncing
