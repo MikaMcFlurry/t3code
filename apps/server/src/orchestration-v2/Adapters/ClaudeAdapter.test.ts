@@ -29,6 +29,7 @@ import {
   EnvironmentId,
   MessageId,
   NodeId,
+  ProjectId,
   ProviderSessionId,
   ProviderTurnId,
   RunAttemptId,
@@ -614,12 +615,13 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
               sharedMemoryRoot: root,
             });
             yield* harness.startTurn("Remember this.", {
+              appThread: { projectId: ProjectId.make("project:shared-memory") },
               runtimePolicy: { cwd: input.cwd ?? CLAUDE_TEST_RUNTIME_POLICY.cwd },
             });
             const settings = harness.claude.latestOptions()?.settings;
             return {
               directory: typeof settings === "object" ? settings.autoMemoryDirectory : undefined,
-              projectFolder: path.join(root, `project-${harness.threadId}`),
+              projectFolder: path.join(root, "project-shared-memory"),
             };
           }),
         );
