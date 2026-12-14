@@ -13553,20 +13553,6 @@
   "d4c37d2d4ca7393d": "Indisponible",
   "228a4d50a9bcd113": ["Retirer des favoris : ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Ajouter aux favoris : ", ["provider"], ", ", ["model"]],
-  "ad2ec2929e791a7a": [
-    ["provider"],
-    ", ",
-    ["usage"],
-    ", ",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " modèle"],
-        "other": [["count"], " modèles"]
-      }
-    ]
-  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",

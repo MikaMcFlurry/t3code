@@ -12384,19 +12384,6 @@
   "d4c37d2d4ca7393d": "不可用",
   "228a4d50a9bcd113": ["从收藏中移除：", ["provider"], "，", ["model"]],
   "aa1e4aeb8bc13a5c": ["添加到收藏：", ["provider"], "，", ["model"]],
-  "ad2ec2929e791a7a": [
-    ["provider"],
-    "，",
-    ["usage"],
-    "，",
-    [
-      "count",
-      "plural",
-      {
-        "other": [["count"], " 个模型"]
-      }
-    ]
-  ],
   "fefa1d0b02f85541": [
     ["provider"],
     "，",

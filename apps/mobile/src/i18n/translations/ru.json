@@ -14320,22 +14320,6 @@
   "d4c37d2d4ca7393d": "Недоступна",
   "228a4d50a9bcd113": ["Удалить из избранного: ", ["provider"], ", ", ["model"]],
   "aa1e4aeb8bc13a5c": ["Добавить в избранное: ", ["provider"], ", ", ["model"]],
-  "ad2ec2929e791a7a": [
-    ["provider"],
-    ", ",
-    ["usage"],
-    ", ",
-    [
-      "count",
-      "plural",
-      {
-        "few": [["count"], " модели"],
-        "many": [["count"], " моделей"],
-        "one": [["count"], " модель"],
-        "other": [["count"], " модели"]
-      }
-    ]
-  ],
   "fefa1d0b02f85541": [
     ["provider"],
     ", ",
