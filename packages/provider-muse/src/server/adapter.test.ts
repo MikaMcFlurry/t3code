@@ -29,6 +29,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Queue from "effect/Queue";
 import * as TestClock from "effect/testing/TestClock";
 
 import { makeMuseAdapter } from "./adapter.ts";
@@ -1032,19 +1033,12 @@ describe("MuseAdapter", () => {
 
   // A held wake's still-running child keeps the host busy, and Stop
   // ends a running held wake or child with a confirmed host close.
-  const makeWakeHarness = Effect.fnUntraced(function* (
-    replacement?: Effect.Success<ReturnType<typeof makeFakeMuse>>,
-  ) {
-    const fake = yield* makeFakeMuse();
+  const makeWakeHarness = Effect.fnUntraced(function* (replacement?: FakeMuse) {
+    const fake = yield* makeMuse();
     const barrier = yield* Queue.unbounded<void>();
-    const harness = yield* makeHarness(
-      fake,
-      INSTANCE_ID,
-      undefined,
-      replacement,
-      undefined,
-      runtimePolicy,
-      {
+    const { harness, thread } = yield* openMuse(fake, {
+      ...(replacement ? { replacement } : {}),
+      adapterOverrides: {
         nativeEventLogger: {
           filePath: "/unused",
           close: () => Effect.void,
@@ -1054,19 +1048,19 @@ describe("MuseAdapter", () => {
               : Effect.void,
         },
       },
-    );
+    });
     // Muse handles notifications in order; the barrier returns once all before it ran.
     const drain = Effect.gen(function* () {
       yield* fake.emit("review/barrier", {});
       yield* Queue.take(barrier);
     });
-    const previous = yield* startConversation(harness, fake);
+    const previous = yield* startTurn(thread, fake);
     yield* fake.emit("turn/completed", { turnId: previous.nativeId, terminal: "completed" });
-    yield* harness.takeEvent("turn.terminal");
+    yield* previous.turn.awaitTerminal();
     yield* fake.emit("turn/started", { turnId: "review-wake" });
     yield* drain;
-    assert.isTrue(yield* harness.runtime.hasPendingBackgroundWork!);
-    return { fake, harness, drain, previous };
+    assert.isTrue(yield* harness.session.hasPendingBackgroundWork!);
+    return { fake, harness, thread, drain, previous };
   });
   const wakeChild = (kind: "subagent" | "workflow", status: string, revision: number) => ({
     turnId: "review-wake",
@@ -1102,13 +1096,13 @@ describe("MuseAdapter", () => {
         yield* fake.emit("turn/completed", { turnId: "review-wake", terminal: "completed" });
         yield* drain;
         assert.isTrue(
-          yield* harness.runtime.hasPendingBackgroundWork!,
+          yield* harness.session.hasPendingBackgroundWork!,
           "completed held wake must keep its still-running native child alive",
         );
         // The child ending after its root releases the session.
         yield* fake.emit("item/completed", wakeChild(kind, "completed", 2));
         yield* drain;
-        assert.isFalse(yield* harness.runtime.hasPendingBackgroundWork!);
+        assert.isFalse(yield* harness.session.hasPendingBackgroundWork!);
       }).pipe(Effect.scoped, Effect.provide(MUSE_TEST_LAYER)),
   );
 
@@ -1116,17 +1110,17 @@ describe("MuseAdapter", () => {
     "Stop ends an idle session's %s with a confirmed host close and relaunches after",
     (scenario) =>
       Effect.gen(function* () {
-        const recovery = yield* makeFakeMuse("replacement");
-        const { fake, harness, drain, previous } = yield* makeWakeHarness(recovery);
+        const recovery = yield* makeMuse("replacement");
+        const { fake, harness, thread, drain, previous } = yield* makeWakeHarness(recovery);
         if (scenario === "child of a completed wake") {
           yield* fake.emit("item/started", wakeChild("subagent", "inProgress", 1));
           yield* fake.emit("turn/completed", { turnId: "review-wake", terminal: "completed" });
           yield* drain;
-          assert.isTrue(yield* harness.runtime.hasPendingBackgroundWork!);
+          assert.isTrue(yield* harness.session.hasPendingBackgroundWork!);
         }
-        const result = yield* harness.runtime
+        const result = yield* harness.session
           .interruptTurn({
-            providerThread: harness.providerThread,
+            providerThread: thread.currentProviderThread(),
             providerTurnId: previous.providerTurn.id,
             requestRuntimeRestart: true,
           })
@@ -1137,46 +1131,27 @@ describe("MuseAdapter", () => {
           "Stop cannot end an idle session's running wake",
         );
         assert.strictEqual(fake.closeCount(), 1, "Stop must close the host that runs the wake");
-        assert.isFalse(yield* harness.runtime.hasPendingBackgroundWork!);
-        const resumed = yield* harness.runtime.resumeThread({
-          providerThread: harness.providerThread,
+        assert.isFalse(yield* harness.session.hasPendingBackgroundWork!);
+        const resumed = yield* harness.ensureThread({
           threadId: THREAD_ID,
-          modelSelection: modelSelection(),
-          runtimePolicy,
+          existingProviderThread: thread.currentProviderThread(),
         });
-        const input = yield* turnInput(resumed);
-        yield* harness.runtime.startTurn(input);
-        assert.isTrue(recovery.calls.some((call) => call.method === "turn/start"));
+        yield* startTurn(resumed, recovery);
       }).pipe(Effect.scoped, Effect.provide(MUSE_TEST_LAYER)),
   );
 
   it.effect("stops counting a held wake as running work once Muse completes it", () =>
     Effect.gen(function* () {
-      const fake = yield* makeFakeMuse();
-      // No continuation route: the wake is held but never offered.
-      const drainNotifications = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow, {
-        discard: true,
-      });
-      const harness = yield* makeHarness(fake);
-      const previous = yield* startConversation(harness, fake);
-      yield* fake.emit("turn/completed", { turnId: previous.nativeId, terminal: "completed" });
-      yield* harness.takeEvent("turn.terminal");
-      assert.isFalse(yield* harness.runtime.hasPendingBackgroundWork!);
-      yield* fake.emit("turn/started", { turnId: "background-wake" });
-      yield* drainNotifications;
-      assert.isTrue(
-        yield* harness.runtime.hasPendingBackgroundWork!,
-        "a wake turn Muse still runs is running work",
-      );
-      yield* fake.emit("turn/completed", { turnId: "background-wake", terminal: "completed" });
-      yield* drainNotifications;
+      const { fake, harness, thread, drain, previous } = yield* makeWakeHarness();
+      yield* fake.emit("turn/completed", { turnId: "review-wake", terminal: "completed" });
+      yield* drain;
       assert.isFalse(
-        yield* harness.runtime.hasPendingBackgroundWork!,
+        yield* harness.session.hasPendingBackgroundWork!,
         "a completed held wake still counts as running work",
       );
       // Releasing the idle session acknowledges, since nothing runs any more.
-      yield* harness.runtime.interruptTurn({
-        providerThread: harness.providerThread,
+      yield* harness.session.interruptTurn({
+        providerThread: thread.currentProviderThread(),
         providerTurnId: previous.providerTurn.id,
         requestRuntimeRestart: true,
       });
