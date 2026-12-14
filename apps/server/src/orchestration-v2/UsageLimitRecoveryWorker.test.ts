@@ -37,6 +37,8 @@ import { ClaudeProviderCapabilities } from "./Adapters/ClaudeAdapter.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import { codexRateLimitsToLimits } from "../provider/codexUsageLimits.ts";
+import * as AccountLimits from "./AccountLimits.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -459,6 +461,83 @@ describe("limitRecoveryCommand arming", () => {
   );
 });
 
+const weeklyReset = Date.parse("2026-12-19T11:58:39Z");
+const businessFailure = {
+  failedAtMs: Date.parse("2026-12-14T06:17:00Z"),
+  resetAtMs: weeklyReset,
+  untilMs: weeklyReset,
+};
+const codexAccount = (
+  id: string,
+  checkedAt: string,
+  usedPercent: number,
+  resetAtMs = weeklyReset,
+  rateLimitReachedType?: string,
+): ServerProvider => ({
+  instanceId: ProviderInstanceId.make(id),
+  driver: ProviderDriverKind.make("codex"),
+  enabled: true,
+  installed: true,
+  version: null,
+  status: "ready",
+  auth: { status: "authenticated" },
+  checkedAt,
+  models: [{ slug: "gpt-6.1-sol", name: "Sol", isCustom: false, capabilities: null }],
+  slashCommands: [],
+  skills: [],
+  usageLimits: codexRateLimitsToLimits({
+    checkedAt,
+    snapshot: {
+      rateLimitReachedType: rateLimitReachedType ?? null,
+      primary: { usedPercent: 0 },
+      secondary: { usedPercent, resetsAt: resetAtMs / 1000 },
+    },
+  }),
+});
+
+describe("AccountLimits", () => {
+  it("extends a hold and only accepts a run completed after the latest failure", () => {
+    const account = codexAccount("limit-run", "2026-12-14T06:00:00Z", 50);
+    const id = account.instanceId;
+    const until = () => AccountLimits.accountLimits([account]).get(id);
+    const earlier = {
+      failedAtMs: businessFailure.failedAtMs - 1000,
+      resetAtMs: null,
+      untilMs: businessFailure.failedAtMs + HOUR_MS,
+    };
+    AccountLimits.recordAccountLimit(id, earlier);
+    assert.equal(until(), earlier.untilMs);
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    AccountLimits.recordAccountLimit(id, earlier);
+    AccountLimits.recordAccountRecovery(id, businessFailure.failedAtMs - 1);
+    assert.equal(until(), weeklyReset);
+    AccountLimits.recordAccountRecovery(id, businessFailure.failedAtMs + 1);
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    assert.isUndefined(until());
+    AccountLimits.recordAccountLimit(id, {
+      ...businessFailure,
+      failedAtMs: businessFailure.failedAtMs + 2,
+    });
+    assert.equal(until(), weeklyReset);
+  });
+
+  it("requires a newer reading of the exhausted window and keeps a depleted workspace blocked", () => {
+    const read = (at: string, used: number, reason?: string) =>
+      codexAccount("limit-credits", at, used, weeklyReset, reason);
+    const id = ProviderInstanceId.make("limit-credits");
+    const until = (account: ServerProvider) => AccountLimits.accountLimits([account]).get(id);
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    assert.equal(until(read("2026-12-14T06:18:00Z", 10)), weeklyReset);
+    assert.equal(until(read("2026-12-14T06:19:00Z", 100)), weeklyReset);
+    assert.equal(until(read("2026-12-14T06:18:00Z", 10)), weeklyReset);
+    assert.equal(
+      until(read("2026-12-14T06:20:00Z", 0, "workspace_member_credits_depleted")),
+      weeklyReset,
+    );
+    assert.isUndefined(until(read("2026-12-14T06:21:00Z", 0)));
+  });
+});
+
 describe("limitSwitchCommand", () => {
   const claude = (id: string, usedPercent: number): ServerProvider => ({
     instanceId: ProviderInstanceId.make(id),
@@ -509,6 +588,51 @@ describe("limitSwitchCommand", () => {
     });
   });
 
+  it("switches an agent to business-3 with the same options after an early weekly reset", () => {
+    const at = "2026-12-14T14:53:00Z";
+    const source = codexAccount("codex-business-2", at, 100);
+    const personal = codexAccount("codex", at, 100, Date.parse("2026-12-14T15:49:00Z"));
+    const blocked = codexAccount("codex-business-3", "2026-12-14T06:17:00Z", 100);
+    const recovered = codexAccount(
+      "codex-business-3",
+      "2026-12-14T06:32:00Z",
+      0,
+      Date.parse("2026-12-21T06:32:00Z"),
+    );
+    const selection = {
+      instanceId: source.instanceId,
+      model: "gpt-6.1-sol",
+      options: [{ id: "reasoningEffort", value: "high" }],
+    };
+    const thread = {
+      ...justLimited,
+      createdBy: "agent" as const,
+      modelSelection: selection,
+      latestRunCompletedAt: DateTime.makeUnsafe(at),
+    };
+    const accounts = [source, personal, recovered];
+    const options = {
+      providers: accounts,
+      nowMs: Date.parse(at),
+      settings: {
+        ...settings,
+        providerInstances: Object.fromEntries(
+          accounts.map(({ instanceId, driver }) => [instanceId, { driver, enabled: true }]),
+        ),
+      },
+    };
+    AccountLimits.recordAccountLimit(blocked.instanceId, businessFailure);
+    const stale = AccountLimits.accountLimits([blocked]);
+    assert.isNull(limitSwitchCommand(thread, { ...options, limitedUntil: stale }));
+    const limitedUntil = AccountLimits.accountLimits(accounts);
+    assert.deepInclude(limitSwitchCommand(thread, { ...options, limitedUntil }), {
+      type: "message.dispatch",
+      modelSelection: { ...selection, instanceId: recovered.instanceId },
+    });
+    AccountLimits.recordAccountLimit(blocked.instanceId, businessFailure);
+    assert.isFalse(AccountLimits.accountLimits([blocked]).has(blocked.instanceId));
+  });
+
   it("continues the same model on another account with usage left", () => {
     assert.deepInclude(limitSwitchCommand(justLimited, input), {
       type: "message.dispatch",
@@ -540,12 +664,7 @@ describe("limitSwitchCommand", () => {
   });
 
   it("keeps an agent's thread on its model rather than another provider's", () => {
-    const codex: ServerProvider = {
-      ...claude("codex", 0),
-      instanceId: ProviderInstanceId.make("codex"),
-      driver: ProviderDriverKind.make("codex"),
-      models: [{ slug: "gpt-6.1-sol", name: "Sol", isCustom: false, capabilities: null }],
-    };
+    const codex = codexAccount("codex", "2026-10-19T11:00:00Z", 0);
     const options = {
       ...input,
       providers: [claude("claude_work", 40), codex],
