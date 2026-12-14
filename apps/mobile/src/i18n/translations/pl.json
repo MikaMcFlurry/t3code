@@ -27216,46 +27216,6 @@
       "model"
     ]
   ],
-  "ad2ec2929e791a7a": [
-    [
-      "provider"
-    ],
-    ", ",
-    [
-      "usage"
-    ],
-    ", ",
-    [
-      "count",
-      "plural",
-      {
-        "few": [
-          [
-            "count"
-          ],
-          " modele"
-        ],
-        "many": [
-          [
-            "count"
-          ],
-          " modeli"
-        ],
-        "one": [
-          [
-            "count"
-          ],
-          " model"
-        ],
-        "other": [
-          [
-            "count"
-          ],
-          " modelu"
-        ]
-      }
-    ]
-  ],
   "fefa1d0b02f85541": [
     [
       "provider"
