@@ -19,7 +19,6 @@ import { ChatAttachmentId } from "@t3tools/contracts/chatAttachment";
 import type {
   OrchestrationV2Command,
   OrchestrationV2ServerCommand,
-  OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -63,9 +62,7 @@ const layerIntakeTest = ServerConfig.layerTest(process.cwd(), {
 }).pipe(
   Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
   Layer.provideMerge(ServerSettings.layerTest()),
-  Layer.provideMerge(
-    Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
-  ),
+  Layer.provideMerge(ProviderRegistry.layerEmpty),
 );
 
 /** Like ThreadManagement.dispatch, applies the account choice before the command is decided. */
@@ -92,12 +89,38 @@ const layerFailingDispatchHandler =
       });
     });
 
-function makeIntakeRuntime(captured: Array<OrchestrationV2ServerCommand>) {
-  const baseRuntime = ProviderReplayHarness.layerWithRegistry(
+const makeIntakeBase = () =>
+  ProviderReplayHarness.layerWithRegistry(
     { name: "thread-message-intake" },
     ProviderAdapterRegistry.layerFromAdapters([]),
     { databaseLayer: SqlitePersistence.layerMemory, runEffectWorker: false },
   );
+const layerAccountThreads = (
+  handlers: Pick<
+    ThreadManagementService.ThreadManagementServiceShape,
+    "dispatch" | "getThreadSnapshotWindow" | "getLatestLimitSwitch"
+  >,
+) =>
+  Layer.effect(
+    ThreadManagementService.ThreadManagementService,
+    Effect.map(ThreadManagementService.ThreadManagementService, (threads) =>
+      ThreadManagementService.ThreadManagementService.of({ ...threads, ...handlers }),
+    ),
+  ).pipe(Layer.provide(makeIntakeBase()));
+
+const layerAccounts = (providers: ReadonlyArray<ServerProvider>) =>
+  Layer.effect(
+    ProviderRegistry.ProviderRegistry,
+    Effect.map(ProviderRegistry.ProviderRegistry, (registry) =>
+      ProviderRegistry.ProviderRegistry.of({
+        ...registry,
+        getProviders: Effect.succeed(providers),
+      }),
+    ),
+  ).pipe(Layer.provide(ProviderRegistry.layerEmpty));
+
+function makeIntakeRuntime(captured: Array<OrchestrationV2ServerCommand>) {
+  const baseRuntime = makeIntakeBase();
   const decoratedThreads = Layer.effect(
     ThreadManagementService.ThreadManagementService,
     Effect.gen(function* () {
@@ -570,7 +593,7 @@ it.effect("sends on another account of the same provider when the chosen one is 
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
-          Layer.mock(ThreadManagementService.ThreadManagementService)({
+          layerAccountThreads({
             dispatch: layerFailingDispatchHandler(captured),
             getThreadSnapshotWindow: () =>
               Effect.succeed({
@@ -583,12 +606,7 @@ it.effect("sends on another account of the same provider when the chosen one is 
               } as never),
             getLatestLimitSwitch: () => Effect.succeed(null),
           }),
-          Layer.mock(ProviderRegistry.ProviderRegistry)({
-            getProviders: Effect.succeed([
-              claude("claude_work", 100),
-              claude("claude_personal", 30),
-            ]),
-          }),
+          layerAccounts([claude("claude_work", 100), claude("claude_personal", 30)]),
           ServerSettings.layerTest({
             fallbackToAvailableAccounts: true,
             providerInstances: Object.fromEntries(
@@ -653,7 +671,7 @@ it.effect("goes back to the account a usage-limit switch left once it has usage 
       } as OrchestrationV2Command).pipe(
         Effect.provide(
           Layer.mergeAll(
-            Layer.mock(ThreadManagementService.ThreadManagementService)({
+            layerAccountThreads({
               dispatch: layerFailingDispatchHandler(captured),
               getThreadSnapshotWindow: () =>
                 Effect.succeed({
@@ -673,13 +691,11 @@ it.effect("goes back to the account a usage-limit switch left once it has usage 
                   busy: input.busy ?? false,
                 }),
             }),
-            Layer.mock(ProviderRegistry.ProviderRegistry)({
-              getProviders: Effect.succeed([
-                claude("claude_web", 100, input.webResetsAt),
-                claude("claude_support", 40, "2099-01-01T00:00:00.000Z"),
-                claude("claude_gmail", 10, "2099-01-01T00:00:00.000Z"),
-              ]),
-            }),
+            layerAccounts([
+              claude("claude_web", 100, input.webResetsAt),
+              claude("claude_support", 40, "2099-01-01T00:00:00.000Z"),
+              claude("claude_gmail", 10, "2099-01-01T00:00:00.000Z"),
+            ]),
             ServerSettings.layerTest({
               fallbackToAvailableAccounts: true,
               providerInstances: Object.fromEntries(
@@ -808,7 +824,7 @@ it.effect(
           creationSource: "web",
         });
       const layer = Layer.mergeAll(
-        Layer.mock(ThreadManagementService.ThreadManagementService)({
+        layerAccountThreads({
           dispatch,
           getThreadSnapshotWindow: () =>
             Effect.sync(
@@ -831,13 +847,11 @@ it.effect(
               busy: state.busy,
             })),
         }),
-        Layer.mock(ProviderRegistry.ProviderRegistry)({
-          getProviders: Effect.succeed([
-            claude("claude_web", 100, "1969-12-31T00:00:00.000Z"),
-            claude("claude_support", 40, "2099-01-01T00:00:00.000Z"),
-            claude("claude_gmail", 10, "2099-01-01T00:00:00.000Z"),
-          ]),
-        }),
+        layerAccounts([
+          claude("claude_web", 100, "1969-12-31T00:00:00.000Z"),
+          claude("claude_support", 40, "2099-01-01T00:00:00.000Z"),
+          claude("claude_gmail", 10, "2099-01-01T00:00:00.000Z"),
+        ]),
         ServerSettings.layerTest({
           fallbackToAvailableAccounts: true,
           providerInstances: Object.fromEntries(
