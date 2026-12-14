@@ -130,7 +130,7 @@ const readAccountChoice = Effect.fn("ThreadMessageIntake.readAccountChoice")(fun
       settings,
       projectId,
       sameModelOnly,
-      limitedUntil: AccountLimits.accountLimits(),
+      limitedUntil: AccountLimits.accountLimits(providers),
     }) ?? selection;
   return Object.assign(choose, { providers, now, settings });
 });

@@ -100,14 +100,23 @@ const makeSweep = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const settings = yield* ServerSettings.ServerSettingsService;
   const registry = yield* ProviderRegistry.ProviderRegistry;
-  const limitedUntil = AccountLimits.accountLimits();
   // A rejected switch is not retried every tick; the thread falls back to waiting for the reset.
   const attemptedSwitches = new Set<string>();
   const due = DueHint.make();
   yield* forkParked(
-    Stream.runForEach(orchestrator.streamReactorEvents("withTurnItems"), (event) =>
-      affectsLimitRecovery(event) ? due.invalidate : Effect.void,
-    ),
+    Stream.runForEach(orchestrator.streamReactorEvents("withTurnItems"), (event) => {
+      if (
+        event.type === "run.updated" &&
+        event.payload.status === "completed" &&
+        event.payload.completedAt
+      ) {
+        AccountLimits.recordAccountRecovery(
+          event.payload.providerInstanceId,
+          DateTime.toEpochMillis(event.payload.completedAt),
+        );
+      }
+      return affectsLimitRecovery(event) ? due.invalidate : Effect.void;
+    }),
   );
   yield* forkParked(Stream.runForEach(settings.streamChanges, () => due.invalidate));
   return Effect.fn("UsageLimitRecoveryWorker.sweep", { attributes: routineSpan })(function* () {
@@ -130,13 +139,19 @@ const makeSweep = Effect.gen(function* () {
       // Every recent limit marks its account, so sends and launches stop picking it at once.
       if (thread.lastErrorClass === "usage_limit") {
         const resetMs = Date.parse(thread.usageLimitResetAt ?? "");
-        AccountLimits.recordAccountLimit(
-          thread.modelSelection.instanceId,
-          Number.isFinite(resetMs) ? resetMs : nowMs + UNKNOWN_RESET_HOLD_MS,
-        );
+        AccountLimits.recordAccountLimit(thread.modelSelection.instanceId, {
+          failedAtMs: DateTime.toEpochMillis(thread.latestRunCompletedAt ?? thread.updatedAt),
+          resetAtMs: Number.isFinite(resetMs) ? resetMs : null,
+          untilMs: Number.isFinite(resetMs) ? resetMs : nowMs + UNKNOWN_RESET_HOLD_MS,
+        });
       }
       const switchCommand = preferences.fallbackToAvailableAccounts
-        ? limitSwitchCommand(thread, { providers, settings: preferences, nowMs, limitedUntil })
+        ? limitSwitchCommand(thread, {
+            providers,
+            settings: preferences,
+            nowMs,
+            limitedUntil: AccountLimits.accountLimits(providers),
+          })
         : null;
       if (switchCommand !== null && !attemptedSwitches.has(switchCommand.commandId)) {
         attemptedSwitches.add(switchCommand.commandId);
