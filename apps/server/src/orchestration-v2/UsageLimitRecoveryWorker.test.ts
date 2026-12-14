@@ -480,7 +480,7 @@ describe("early usage-limit recovery", () => {
     assert.equal(match(-60_000)?.id, weekly.id);
     assert.equal(match(500)?.id, weekly.id);
     assert.equal(match(-91_000)?.id, session.id);
-    assert.isUndefined(match(-89_000));
+    assert.isDefined(match(-89_000));
     assert.isUndefined(blockingUsageWindow(thread, target + 91_000, nowMs, [provider]));
   });
 
@@ -688,6 +688,26 @@ describe("early usage-limit recovery", () => {
       check({ ...provider, usageLimits: { ...free, windows: [{ ...session, usedPercent: 0 }] } }),
     );
     assert.isNull(check({ ...refreshed, instanceId: ProviderInstanceId.make("other") }));
+  });
+
+  it("captures one of two full windows sharing a reset and resumes only once both refill", () => {
+    const model = { ...weekly, id: "weekly_pool", label: "Weekly pool" };
+    const shared = {
+      ...provider,
+      usageLimits: { ...provider.usageLimits!, windows: [weekly, model] },
+    };
+    const blockingWindow = blockingUsageWindow(thread, Date.parse(resetAt), nowMs, [shared]);
+    assert.isDefined(blockingWindow);
+    const candidate = { ...armed, limitRecovery: { ...recovery, blockingWindow } };
+    const reading = (modelPercent: number) => ({
+      ...provider,
+      usageLimits: {
+        ...free,
+        windows: [reset, { ...model, ...reset, id: model.id, usedPercent: modelPercent }],
+      },
+    });
+    assert.isNull(check(reading(100), candidate));
+    assert.equal(check(reading(0), candidate)?.type, "message.dispatch");
   });
 
   it("allows a refilled Claude plan even when the extra usage budget is spent", () => {
