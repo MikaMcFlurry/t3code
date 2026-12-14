@@ -4,6 +4,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
+  type ServerProviderUsageWindow,
   UsageLimitSourceId,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
@@ -106,6 +107,30 @@ describe("new thread model fallback", () => {
       }).selection,
     ).toEqual(selection);
   });
+  it("uses Opus on the same Claude account when Fable and extra spend are exhausted", () => {
+    const opus = { ...fallback, model: "claude-opus-5-5" };
+    const plan = { ...window, id: "seven_day" };
+    const fable = { ...window, id: "seven_day_fable", usedPercent: 100 };
+    const spend = { ...window, id: "monthly_spend", usedPercent: 100 };
+    const claude = (windows: ReadonlyArray<ServerProviderUsageWindow>) =>
+      provider({ ...available, usageLimits: { checkedAt: available.checkedAt, windows } });
+    const account = claude([plan, fable, spend]);
+    expect(
+      resolveNewThreadModelSelection({
+        defaultSelection: fallback,
+        fallbackSelection: opus,
+        providers: [account],
+        now,
+      }).selection,
+    ).toEqual(opus);
+    expect(exhaustedUsageWindow(account, now, opus.model)).toBeUndefined();
+    expect(exhaustedUsageWindow(account, now, fallback.model)).toEqual(fable);
+    expect(exhaustedUsageWindow(claude([spend]), now, opus.model)).toEqual(spend);
+    expect(exhaustedUsageWindow(claude([{ ...plan, usedPercent: 100 }]), now, opus.model)?.id).toBe(
+      "seven_day",
+    );
+  });
+
   it.each([undefined])("treats an unknown reset as exhausted: %s", (resetsAt) => {
     expect(
       exhaustedUsageWindow(

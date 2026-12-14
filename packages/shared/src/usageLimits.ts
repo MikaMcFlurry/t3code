@@ -24,6 +24,27 @@ import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
 
 const MINUTE = 60_000;
 
+const SCOPED_WINDOW_PREFIX = "seven_day_";
+const scopeToken = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+
+export function claudeScopedWindowId(displayName: string): string {
+  return `${SCOPED_WINDOW_PREFIX}${scopeToken(displayName)}`;
+}
+
+/** A model-scoped weekly allowance blocks only its own model; an unknown model is not blocked. */
+export function claudeWindowLimitsModel(
+  window: Pick<ServerProviderUsageWindow, "id">,
+  model: string | null,
+  windows: ReadonlyArray<ServerProviderUsageWindow>,
+): boolean {
+  // Extra spend is a separate budget, used only after the plan runs out.
+  if (window.id === "monthly_spend") {
+    return !windows.some((entry) => entry.id === "five_hour" || entry.id === "seven_day");
+  }
+  if (!window.id.startsWith(SCOPED_WINDOW_PREFIX)) return true;
+  return model !== null && scopeToken(model).includes(window.id.slice(SCOPED_WINDOW_PREFIX.length));
+}
+
 export function exhaustedUsageWindow(
   provider: ServerProvider | undefined,
   now: number,
@@ -62,6 +83,8 @@ export function exhaustedUsageWindow(
         );
       });
     }
+    case "claudeAgent":
+      return exhausted.find((window) => claudeWindowLimitsModel(window, model, windows));
     case "codex": {
       // Seat-based plans spend credits only past their plan windows, so the credit cap blocks only plans without them.
       const hasPlanWindows = windows.some(

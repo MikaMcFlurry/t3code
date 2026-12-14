@@ -465,6 +465,14 @@ it.each([
     expected: null,
   },
   {
+    name: "a full extra-spend budget leaves plan usage available",
+    accounts: [
+      { windows: [{ ...spent("five_hour", 1), usedPercent: 20 }, spent("monthly_spend", 5)] },
+    ],
+    model: "claude-opus-5-5",
+    expected: null,
+  },
+  {
     name: "a model-scoped weekly window blocks only its own model",
     accounts: [{ windows: [spent("seven_day_fable", 5)] }],
     model: "claude-haiku-5-5",
