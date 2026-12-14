@@ -60,7 +60,11 @@ export function blockingUsageWindow(
 }
 
 export function limitRecoveryDue(
-  thread: ProjectionStore.ProjectionLimitRecoveryCandidate,
+  thread: RecoveryThread &
+    Pick<
+      ProjectionStore.ProjectionLimitRecoveryCandidate,
+      "limitRecovery" | "snoozedUntil" | "latestRunCompletedAt"
+    >,
   nowMs: number,
   providers: readonly ServerProvider[],
 ) {
