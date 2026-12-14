@@ -110,6 +110,18 @@ describe("codexRateLimitsToLimits", () => {
 });
 
 describe("codexRateLimitsToUpdate", () => {
+  it.each(["workspace_owner_usage_limit_reached", "workspace_member_usage_limit_reached"])(
+    "keeps %s blocking even when the plan window has room",
+    (rateLimitReachedType) => {
+      const snapshot = { primary: { usedPercent: 10 }, rateLimitReachedType };
+      expect(codexRateLimitsToLimits({ checkedAt, snapshot }).workspaceCreditsDepleted).toBe(true);
+      expect(codexRateLimitsToUpdate(snapshot, { primary: snapshot.primary })).toEqual({
+        windows: [],
+        workspaceCreditsDepleted: true,
+      });
+    },
+  );
+
   it("keeps workspace credit depletion across sparse window updates until Codex clears it", () => {
     const snapshot = {
       primary: { usedPercent: 10 },
@@ -125,9 +137,8 @@ describe("codexRateLimitsToUpdate", () => {
     expect(updated?.workspaceCreditsDepleted).toBe(true);
     const cleared = codexRateLimitsToUpdate({ rateLimitReachedType: null }, snapshot);
     expect(
-      applyUsageLimitsUpdate({ previous: updated, checkedAt, update: cleared! })
-        ?.workspaceCreditsDepleted,
-    ).toBe(false);
+      applyUsageLimitsUpdate({ previous: updated, checkedAt, update: cleared! }),
+    ).not.toHaveProperty("workspaceCreditsDepleted");
   });
 
   it("carries only the windows the notification names", () => {
