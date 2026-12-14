@@ -5,7 +5,7 @@ import type * as ProjectionStore from "./ProjectionStore.ts";
 export const MAX_OVERDUE_ARM_MS = 24 * 60 * 60 * 1000;
 
 export function limitRecoveryCommand(
-  thread: ProjectionStore.ProjectionLimitRecoveryCandidate,
+  thread: Omit<ProjectionStore.ProjectionLimitRecoveryCandidate, "latestRunProviderInstanceId">,
   autoResume: boolean,
   nowMs: number,
   snooze = false,
