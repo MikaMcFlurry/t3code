@@ -1,6 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import {
+  ChatAttachmentId,
+  type ChatAttachment,
+  type ServerProvider,
   CommandId,
   MessageId,
   ProjectId,
@@ -20,6 +23,10 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 
+import { createPendingAttachmentId, resolveAttachmentPath } from "../attachmentStore.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ThreadMessageIntake from "./ThreadMessageIntake.ts";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -58,6 +65,7 @@ const codexAdapter: ProviderAdapter.ProviderAdapter["Service"] = {
 };
 
 interface LaunchFixtureOptions {
+  readonly providers?: readonly ServerProvider[];
   readonly workspaceRoot: string;
   readonly runSetup?: ProjectSetupScriptRunner.ProjectSetupScriptRunner["Service"]["runForThread"];
   readonly taskFolders?: Layer.Layer<TaskFolders.TaskFolders>;
@@ -88,7 +96,18 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     prefix: "t3-launch-test-",
     name: "thread-launch",
     baseDir: options.workspaceRoot,
-    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
+    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters(
+      options.providers?.map(({ instanceId }) => ({ ...codexAdapter, instanceId })) ?? [
+        codexAdapter,
+      ],
+    ),
+    providerRegistry: Layer.effect(
+      ProviderRegistry.ProviderRegistry,
+      Effect.map(ProviderRegistry.ProviderRegistry, (registry) => ({
+        ...registry,
+        getProviders: Effect.succeed(options.providers ?? []),
+      })),
+    ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
     ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
   });
   const overrides = Layer.mergeAll(
@@ -900,8 +919,8 @@ it.effect("an MCP attachment send moves off an account that is out of usage", ()
       ],
     },
   });
-  const harness = makeHarness({
-    adapters: [adapter, { ...adapter, instanceId: personal.instanceId }],
+  const harness = makeLaunchFixture({
+    workspaceRoot: process.cwd(),
     providers: [codex(modelSelection.instanceId, 100), codex(personal.instanceId, 20)],
     serverSettings: {
       fallbackToAvailableAccounts: true,
