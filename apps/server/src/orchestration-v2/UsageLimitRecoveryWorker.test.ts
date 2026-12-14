@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, beforeEach, describe, it } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
@@ -22,6 +22,7 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
+import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
@@ -51,6 +52,8 @@ import {
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 import { LIMIT_SWITCH_PROMPT, limitSwitchCommand } from "./UsageLimitRecoveryWorker.ts";
+
+beforeEach(AccountLimits.resetForTests);
 
 it.effect("idle sweeps skip SQL until the next wake time or a relevant event", () =>
   Effect.gen(function* () {
@@ -193,6 +196,7 @@ const failedThread = (failedAgoMs: number, resetAgoMs: number) => {
     lastErrorClass: "usage_limit",
     usageLimitResetAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs - resetAgoMs)),
     latestRunId: RunId.make("run:limited"),
+    latestRunProviderInstanceId: ProviderInstanceId.make("claude_work"),
     latestRunCompletedAt: failedAt,
     updatedAt: failedAt,
     archivedAt: null,
@@ -453,8 +457,205 @@ const codexAccount = (
   }),
 });
 
+const withSweeps = (
+  initialUsage: number,
+  test: (input: {
+    readonly account: ServerProvider;
+    readonly complete: (startedAtMs: number, provider: boolean) => Effect.Effect<void>;
+    readonly publish: (usedPercent: number) => Effect.Effect<void>;
+    readonly sweep: () => Effect.Effect<void>;
+  }) => Effect.Effect<void>,
+  pickerChanged = false,
+) =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(nowMs);
+    const events = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
+    const readings = yield* Queue.unbounded<readonly ServerProvider[]>();
+    const read = (used: number, ms: number) =>
+      codexAccount("codex", DateTime.formatIso(DateTime.makeUnsafe(ms)), used, nowMs + HOUR_MS);
+    const account = read(initialUsage, nowMs);
+    const candidate = {
+      ...failedThread(1000, -HOUR_MS),
+      latestRunProviderInstanceId: account.instanceId,
+      modelSelection: {
+        instanceId: pickerChanged ? ProviderInstanceId.make("another") : account.instanceId,
+        model: "gpt-6.1-sol",
+      },
+    };
+    let queries = 0;
+    const layer = UsageLimitRecoveryWorker.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          Scheduler.layer,
+          Layer.mock(ProjectionStore.ProjectionStoreV2)({
+            getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
+              Effect.sync(() => {
+                queries++;
+                return switchAccountsSince ? [candidate] : [];
+              }),
+            getLimitRecoveryWakeAt: () => Effect.succeed(null),
+          }),
+          Layer.mock(ThreadManagement.ThreadManagementService)({}),
+          Layer.mock(ProviderRegistry.ProviderRegistry)({
+            getProviders: Effect.succeed([account]),
+            streamChanges: Stream.fromQueue(readings),
+          }),
+          Layer.mock(Orchestrator.OrchestratorV2)({ streamDomainEvents: Stream.fromQueue(events) }),
+          Layer.mock(ServerSettings.ServerSettingsService)({
+            getSettings: Effect.succeed({
+              ...DEFAULT_SERVER_SETTINGS,
+              fallbackToAvailableAccounts: false,
+              autoResumeLimitedThreads: false,
+              snoozeLimitedThreads: false,
+            }),
+            streamChanges: Stream.never,
+          }),
+        ),
+      ),
+    );
+    const sweep = () =>
+      Effect.gen(function* () {
+        const before = queries;
+        yield* Queue.offer(events, { type: "run.updated", payload: { status: "failed" } } as never);
+        yield* TestClock.adjust("5 seconds");
+        assert.equal(queries, before + 1);
+      });
+    const complete = (startedAtMs: number, provider: boolean) =>
+      Effect.gen(function* () {
+        const payload = {
+          status: "completed",
+          providerInstanceId: account.instanceId,
+          startedAt: DateTime.makeUnsafe(startedAtMs),
+          completedAt: yield* DateTime.now,
+        };
+        yield* Queue.offer(events, {
+          type: "run-attempt.updated",
+          payload: {
+            ...payload,
+            providerTurnId: null,
+            ...(provider
+              ? { startedModes: { runtimeMode: "full-access", interactionMode: "default" } }
+              : {}),
+          },
+        } as never);
+        yield* Queue.offer(events, { type: "run.updated", payload } as never);
+        yield* TestClock.adjust("5 seconds");
+      });
+    const publish = (usedPercent: number) =>
+      Effect.gen(function* () {
+        yield* Queue.offer(readings, [read(usedPercent, yield* Clock.currentTimeMillis)]);
+        yield* TestClock.adjust("5 seconds");
+      });
+    yield* Effect.gen(function* () {
+      yield* TestClock.adjust("5 seconds");
+      assert.equal(queries, 1);
+      yield* test({ account, complete, publish, sweep });
+    }).pipe(Effect.provide(layer));
+  });
+
+describe("limit recovery sweeps", () => {
+  it.effect("records the failed run's provider even when the picker changed", () =>
+    withSweeps(
+      0,
+      ({ account }) =>
+        Effect.sync(() => {
+          const picker = { ...account, instanceId: ProviderInstanceId.make("another") };
+          const limits = AccountLimits.accountLimits([account, picker]);
+          assert.equal(limits.get(account.instanceId), nowMs + HOUR_MS);
+          assert.isFalse(limits.has(picker.instanceId));
+        }),
+      true,
+    ),
+  );
+
+  it.effect("ignores an overlapping run and does not resurrect a limit after a later success", () =>
+    withSweeps(0, ({ account, complete, sweep }) =>
+      Effect.gen(function* () {
+        const limited = () => AccountLimits.accountLimits([account]).has(account.instanceId);
+        assert.isTrue(limited());
+        yield* complete(nowMs - 2000, true);
+        assert.isTrue(limited());
+        yield* complete(nowMs - 1000, true);
+        assert.isTrue(limited());
+        yield* complete(nowMs, true);
+        assert.isFalse(limited());
+        yield* sweep();
+        assert.isFalse(limited());
+      }),
+    ),
+  );
+
+  it.effect("ignores a local command that completed without reaching the provider", () =>
+    withSweeps(0, ({ account, complete }) =>
+      Effect.gen(function* () {
+        yield* complete(nowMs, false);
+        assert.isTrue(AccountLimits.accountLimits([account]).has(account.instanceId));
+      }),
+    ),
+  );
+
+  it.effect.each([0, 100])(
+    "observes the blocking window without sends (initial usage %i%%) and remembers the reset",
+    (initial) =>
+      withSweeps(initial, ({ account, publish, sweep }) =>
+        Effect.gen(function* () {
+          if (initial === 0) yield* publish(100);
+          yield* publish(0);
+          yield* sweep();
+          assert.isFalse(AccountLimits.accountLimits([account]).has(account.instanceId));
+        }),
+      ),
+  );
+});
+
 describe("AccountLimits", () => {
-  it("extends a hold and only accepts a run completed after the latest failure", () => {
+  it("does not recover while the same window is still full with a different reset", () => {
+    const account = codexAccount("full", "2026-12-14T06:17:00Z", 100);
+    AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+    AccountLimits.accountLimits([account]);
+    const moved = codexAccount("full", "2026-12-14T06:20:00Z", 100, weeklyReset + HOUR_MS);
+    assert.equal(AccountLimits.accountLimits([moved]).get(account.instanceId), weeklyReset);
+    const stale = codexAccount("full", "2026-12-14T06:19:00Z", 0);
+    assert.equal(AccountLimits.accountLimits([stale]).get(account.instanceId), weeklyReset);
+  });
+
+  it.each([
+    [-60_000, false],
+    [120_000, false],
+    [180_001, true],
+  ] as const)(
+    "matches exhausted windows with a reset offset of %i ms only within tolerance",
+    (offset, stillLimited) => {
+      const id = "codex";
+      const account = codexAccount(id, "2026-12-14T06:17:00Z", 100, weeklyReset + offset);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      AccountLimits.accountLimits([account]);
+      const reset = codexAccount(id, "2026-12-14T06:18:00Z", 0);
+      assert.equal(AccountLimits.accountLimits([reset]).has(account.instanceId), stillLimited);
+    },
+  );
+
+  it.each([null, businessFailure.failedAtMs + HOUR_MS])(
+    "keeps a newer failure with reset %s when an older window recovers",
+    (resetAtMs) => {
+      const id = "codex";
+      const account = codexAccount(id, "2026-12-14T06:17:00Z", 100);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      AccountLimits.accountLimits([account]);
+      const newer = {
+        failedAtMs: businessFailure.failedAtMs + 1000,
+        resetAtMs,
+        untilMs: businessFailure.failedAtMs + HOUR_MS,
+      };
+      AccountLimits.recordAccountLimit(account.instanceId, newer);
+      const reset = codexAccount(id, "2026-12-14T06:18:00Z", 0);
+      assert.equal(AccountLimits.accountLimits([reset]).get(account.instanceId), newer.untilMs);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      assert.equal(AccountLimits.accountLimits([account]).get(account.instanceId), newer.untilMs);
+    },
+  );
+
+  it("uses the provider start for failures recorded before and after a completion", () => {
     const account = codexAccount("limit-run", "2026-12-14T06:00:00Z", 50);
     const id = account.instanceId;
     const until = () => AccountLimits.accountLimits([account]).get(id);
@@ -467,9 +668,15 @@ describe("AccountLimits", () => {
     assert.equal(until(), earlier.untilMs);
     AccountLimits.recordAccountLimit(id, businessFailure);
     AccountLimits.recordAccountLimit(id, earlier);
-    AccountLimits.recordAccountRecovery(id, businessFailure.failedAtMs - 1);
+    AccountLimits.recordAccountRecovery(id, {
+      startedAtMs: businessFailure.failedAtMs - 1,
+      completedAtMs: businessFailure.failedAtMs + 10,
+    });
     assert.equal(until(), weeklyReset);
-    AccountLimits.recordAccountRecovery(id, businessFailure.failedAtMs + 1);
+    AccountLimits.recordAccountRecovery(id, {
+      startedAtMs: businessFailure.failedAtMs + 1,
+      completedAtMs: businessFailure.failedAtMs + 5,
+    });
     AccountLimits.recordAccountLimit(id, businessFailure);
     assert.isUndefined(until());
     AccountLimits.recordAccountLimit(id, {

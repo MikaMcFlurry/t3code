@@ -115,7 +115,10 @@ function codexResetCreditsToContract(
 
 function workspaceCreditsDepleted(reason: string | null | undefined) {
   return (
-    reason === "workspace_owner_credits_depleted" || reason === "workspace_member_credits_depleted"
+    reason === "workspace_owner_credits_depleted" ||
+    reason === "workspace_member_credits_depleted" ||
+    reason === "workspace_owner_usage_limit_reached" ||
+    reason === "workspace_member_usage_limit_reached"
   );
 }
 

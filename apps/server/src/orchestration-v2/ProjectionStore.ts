@@ -258,7 +258,9 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "limitRecovery"
   | "snoozedUntil"
 > &
-  Partial<Pick<OrchestrationV2ThreadShell, "createdBy">>;
+  Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
+    readonly latestRunProviderInstanceId: ProviderInstanceId;
+  };
 
 export type ProjectionThreadPullRequests = Pick<
   OrchestrationV2AppThread,
@@ -6534,12 +6536,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         const rows = yield* sql<{
           readonly payload_json: string;
           readonly run_id: string;
+          readonly provider_instance_id: string;
           readonly completed_at: string | null;
           readonly run_payload_json: string;
           readonly failure_payload_json: string;
           readonly last_error: string | null;
         }>`
-          SELECT t.payload_json, r.run_id, r.completed_at,
+          SELECT t.payload_json, r.run_id, r.provider_instance_id, r.completed_at,
             r.payload_json AS run_payload_json, item.payload_json AS failure_payload_json,
             (
               SELECT json_extract(session.payload_json, '$.lastError')
@@ -6548,7 +6551,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               CROSS JOIN orchestration_v2_projection_provider_sessions session
                 ON session.provider_session_id = binding.provider_session_id
               WHERE binding.thread_id = t.thread_id
-                AND session.provider_instance_id = t.provider_instance_id
+                AND session.provider_instance_id = r.provider_instance_id
               ORDER BY session.updated_at DESC, session.provider_session_id DESC
               LIMIT 1
             ) AS last_error
@@ -6576,7 +6579,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           )
           WHERE t.deleted_at IS NULL
             AND ${options.threadId === undefined ? sql`1` : sql`t.thread_id = ${options.threadId}`}
-            AND t.provider_instance_id = r.provider_instance_id
             -- The sweep runs every scheduler tick. Without this list the latest-run
             -- lookup above sorts every run of every thread, tens of milliseconds
             -- for one long thread; only threads with a usage-limit failure qualify.
@@ -6605,7 +6607,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 )
               )
               OR (
-              json_extract(item.payload_json, '$.failure.resetAt') IS NOT NULL
+              t.provider_instance_id = r.provider_instance_id
+              AND json_extract(item.payload_json, '$.failure.resetAt') IS NOT NULL
               AND julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt')))
               AND ((
                 json_extract(t.payload_json, '$.limitRecovery.runId') IS r.run_id
@@ -6665,11 +6668,15 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           candidates.push({
             id: thread.id,
             projectId: thread.projectId,
-            modelSelection: failedRun.modelSelection,
+            modelSelection:
+              thread.modelSelection.instanceId === failedRun.providerInstanceId
+                ? failedRun.modelSelection
+                : thread.modelSelection,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
             usageLimitResetAt: summary.usageLimitResetAt,
             latestRunId: RunId.make(row.run_id),
+            latestRunProviderInstanceId: ProviderInstanceId.make(row.provider_instance_id),
             latestRunCompletedAt:
               row.completed_at === null ? null : DateTime.makeUnsafe(row.completed_at),
             updatedAt: thread.updatedAt,

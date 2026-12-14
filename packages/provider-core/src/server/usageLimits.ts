@@ -88,9 +88,13 @@ export function applyUsageLimitsUpdate(input: {
     }
   }
   if (!changed && previous !== undefined) {
-    return Boolean(depleted) === Boolean(previous.workspaceCreditsDepleted)
-      ? previous
-      : { ...previous, workspaceCreditsDepleted: depleted };
+    if (Boolean(depleted) === Boolean(previous.workspaceCreditsDepleted)) return previous;
+    const { workspaceCreditsDepleted: _, ...snapshot } = previous;
+    return {
+      ...snapshot,
+      checkedAt: input.checkedAt,
+      ...(depleted ? { workspaceCreditsDepleted: true } : {}),
+    };
   }
   const unavailable =
     previous === undefined ? { reason: "probeFailed" as const } : previous.unavailable;
@@ -143,11 +147,12 @@ export function resolveUsageLimitsAfterProbe(input: {
     !probed.needsUsageAccess &&
     Date.parse(published.checkedAt) > Date.parse(probed.checkedAt)
   ) {
+    const { workspaceCreditsDepleted: _, ...snapshot } = probed;
     return {
-      ...probed,
+      ...snapshot,
       checkedAt: published.checkedAt,
       windows: published.windows,
-      workspaceCreditsDepleted: published.workspaceCreditsDepleted,
+      ...(published.workspaceCreditsDepleted ? { workspaceCreditsDepleted: true } : {}),
     };
   }
   return probed;

@@ -107,19 +107,29 @@ const makeSweep = Effect.gen(function* () {
   yield* forkParked(
     Stream.runForEach(orchestrator.streamDomainEvents, (event) => {
       if (
-        event.type === "run.updated" &&
+        event.type === "run-attempt.updated" &&
         event.payload.status === "completed" &&
+        // Local commands also complete with timestamps. Only a provider start sets startedModes.
+        event.payload.startedModes &&
+        event.payload.startedAt &&
         event.payload.completedAt
       ) {
-        AccountLimits.recordAccountRecovery(
-          event.payload.providerInstanceId,
-          DateTime.toEpochMillis(event.payload.completedAt),
-        );
+        AccountLimits.recordAccountRecovery(event.payload.providerInstanceId, {
+          startedAtMs: DateTime.toEpochMillis(event.payload.startedAt),
+          completedAtMs: DateTime.toEpochMillis(event.payload.completedAt),
+        });
       }
       return affectsLimitRecovery(event) ? due.invalidate : Effect.void;
     }),
   );
   yield* forkParked(Stream.runForEach(settings.streamChanges, () => due.invalidate));
+  yield* forkParked(
+    Stream.runForEach(registry.streamChanges, (providers) =>
+      Effect.sync(() => {
+        AccountLimits.accountLimits(providers);
+      }),
+    ),
+  );
   return Effect.fn("UsageLimitRecoveryWorker.sweep", { attributes: routineSpan })(function* () {
     const now = yield* DateTime.now;
     const nowMs = DateTime.toEpochMillis(now);
@@ -130,22 +140,28 @@ const makeSweep = Effect.gen(function* () {
       now,
       autoResume: preferences.autoResumeLimitedThreads,
       snooze: preferences.snoozeLimitedThreads,
-      ...(preferences.fallbackToAvailableAccounts
-        ? { switchAccountsSince: DateTime.makeUnsafe(nowMs - ACCOUNT_SWITCH_WINDOW_MS) }
-        : {}),
+      switchAccountsSince: DateTime.makeUnsafe(nowMs - ACCOUNT_SWITCH_WINDOW_MS),
     });
-    const providers = preferences.fallbackToAvailableAccounts ? yield* registry.getProviders : [];
+    AccountLimits.expireAccountLimits(nowMs);
+    const providers = candidates.length > 0 ? yield* registry.getProviders : [];
+    for (const thread of candidates) {
+      if (thread.lastErrorClass !== "usage_limit") continue;
+      const instanceId = thread.latestRunProviderInstanceId;
+      const failedAtMs = DateTime.toEpochMillis(thread.latestRunCompletedAt ?? thread.updatedAt);
+      const resetMs = Date.parse(thread.usageLimitResetAt ?? "");
+      const resetAtMs = Number.isFinite(resetMs) ? resetMs : null;
+      const untilMs = resetAtMs ?? failedAtMs + UNKNOWN_RESET_HOLD_MS;
+      if (untilMs <= nowMs) continue;
+      AccountLimits.recordAccountLimit(
+        instanceId,
+        { failedAtMs, resetAtMs, untilMs },
+        providers.find((provider) => provider.instanceId === instanceId)?.usageLimits,
+      );
+    }
     let acted = false;
     for (const thread of candidates) {
-      // Every recent limit marks its account, so sends and launches stop picking it at once.
-      if (thread.lastErrorClass === "usage_limit") {
-        const resetMs = Date.parse(thread.usageLimitResetAt ?? "");
-        AccountLimits.recordAccountLimit(thread.modelSelection.instanceId, {
-          failedAtMs: DateTime.toEpochMillis(thread.latestRunCompletedAt ?? thread.updatedAt),
-          resetAtMs: Number.isFinite(resetMs) ? resetMs : null,
-          untilMs: Number.isFinite(resetMs) ? resetMs : nowMs + UNKNOWN_RESET_HOLD_MS,
-        });
-      }
+      // The failure still counts against its account after a picker change, but leave the new choice alone.
+      if (thread.latestRunProviderInstanceId !== thread.modelSelection.instanceId) continue;
       const switchCommand = preferences.fallbackToAvailableAccounts
         ? limitSwitchCommand(thread, {
             providers,
