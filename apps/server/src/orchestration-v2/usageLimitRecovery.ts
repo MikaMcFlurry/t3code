@@ -16,12 +16,19 @@ type RecoveryThread = Pick<
   "providerInstanceId" | "modelSelection"
 >;
 
-function recoveryProvider(thread: RecoveryThread, providers: readonly ServerProvider[]) {
+function recoveryProvider(
+  thread: RecoveryThread,
+  providers: readonly ServerProvider[],
+  phase: "capture" | "refill",
+) {
   const provider = providers.find((entry) => entry.instanceId === thread.providerInstanceId);
   const limits = provider?.usageLimits;
   if (!provider || !limits || limits.unavailable || limits.needsUsageAccess) return undefined;
-  const windows = limits.windows.filter((window) =>
-    windowLimitsModel(window, thread.modelSelection.model),
+  const windows = limits.windows.filter(
+    (window) =>
+      windowLimitsModel(window, thread.modelSelection.model) &&
+      // Claude spends extra usage only after exhausting the included plan.
+      !(phase === "refill" && provider.driver === "claudeAgent" && window.id === "monthly_spend"),
   );
   return { ...provider, usageLimits: { ...limits, windows } };
 }
@@ -32,15 +39,31 @@ export function blockingUsageWindow(
   nowMs: number,
   providers: readonly ServerProvider[],
 ) {
-  const provider = recoveryProvider(thread, providers);
+  const provider = recoveryProvider(thread, providers, "capture");
   if (!provider) return undefined;
   const limits = provider.usageLimits;
-  // Several windows may be full. Prefer the one that supplied the failure's reset.
-  const matches = (window: (typeof limits.windows)[number]) =>
-    Date.parse(window.resetsAt ?? "") === resetMs;
-  limits.windows.sort((a, b) => Number(matches(b)) - Number(matches(a)));
-  const window = exhaustedUsageWindow(provider, nowMs, thread.modelSelection.model);
-  return window && matches(window) ? { id: window.id, checkedAt: limits.checkedAt } : undefined;
+  // Codex text rounds up to the next minute. Allow another 30s for relative
+  // reset delays and clock skew (Claude also rounds to whole seconds).
+  const distance = (window: (typeof limits.windows)[number]) => {
+    const reset = Date.parse(window.resetsAt ?? "");
+    return Number.isFinite(reset) ? Math.abs(reset - resetMs) : Infinity;
+  };
+  const windows = limits.windows.toSorted((a, b) => distance(a) - distance(b));
+  const window = exhaustedUsageWindow(
+    { ...provider, usageLimits: { ...limits, windows } },
+    nowMs,
+    thread.modelSelection.model,
+  );
+  if (!window || distance(window) > 90_000) return undefined;
+  // Don't guess between equally plausible session and weekly limits.
+  if (
+    windows.some(
+      (other) =>
+        other.id !== window.id && other.usedPercent >= 100 && distance(other) === distance(window),
+    )
+  )
+    return undefined;
+  return { id: window.id, checkedAt: limits.checkedAt };
 }
 
 export function limitRecoveryDue(
@@ -49,16 +72,17 @@ export function limitRecoveryDue(
   providers: readonly ServerProvider[],
 ) {
   const recovery = thread.limitRecovery;
-  if (!recovery?.autoResume) return false;
+  if (!recovery) return false;
   const resetMs = Date.parse(recovery.resetAt);
   const snoozeMs = thread.snoozedUntil == null ? 0 : DateTime.toEpochMillis(thread.snoozedUntil);
-  if (snoozeMs > nowMs && !(recovery.snooze && snoozeMs === resetMs)) return false;
-  if (resetMs <= nowMs) return true;
+  const limitSnooze = recovery.snooze && snoozeMs === resetMs;
+  if (!limitSnooze && (!recovery.autoResume || snoozeMs > nowMs)) return false;
+  if (resetMs <= nowMs) return recovery.autoResume;
 
   // Free windows alone say nothing about a depleted workspace or extra-usage balance.
   const blocked = recovery.blockingWindow;
   if (!blocked || !thread.latestRunCompletedAt) return false;
-  const provider = recoveryProvider(thread, providers);
+  const provider = recoveryProvider(thread, providers, "refill");
   if (!provider) return false;
   const limits = provider.usageLimits;
   return (
@@ -113,8 +137,39 @@ export function limitRecoveryCommand(
       },
     };
   }
-  if (!limitRecoveryDue(thread, nowMs, providers)) return null;
   const deliveryIdentity = `${identity}:${recovery.requestId ?? "legacy"}`;
+  if (
+    !recovery.blockingWindow &&
+    resetMs > nowMs &&
+    thread.latestRunCompletedAt &&
+    (recovery.autoResume || recovery.snooze)
+  ) {
+    const blocked = blockingUsageWindow(thread, resetMs, nowMs, providers);
+    if (
+      blocked &&
+      Date.parse(blocked.checkedAt) > DateTime.toEpochMillis(thread.latestRunCompletedAt)
+    ) {
+      return {
+        type: "thread.metadata.update",
+        commandId: CommandId.make(`limit-capture:${deliveryIdentity}`),
+        threadId: thread.id,
+        limitRecovery: {
+          runId: recovery.runId,
+          resetAt: recovery.resetAt,
+          autoResume: recovery.autoResume,
+        },
+      };
+    }
+  }
+  if (!limitRecoveryDue(thread, nowMs, providers)) return null;
+  if (!recovery.autoResume) {
+    return {
+      type: "thread.metadata.update",
+      commandId: CommandId.make(`limit-wake:${deliveryIdentity}`),
+      threadId: thread.id,
+      limitRecovery: { runId: recovery.runId, resetAt: recovery.resetAt, snooze: false },
+    };
+  }
   return {
     type: "message.dispatch",
     commandId: CommandId.make(`limit-resume:${deliveryIdentity}`),
