@@ -8385,7 +8385,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ) {
         command = {
           ...command,
-          modelSelection: automaticFallback.requestedSelection ?? projection.thread.modelSelection,
+          modelSelection: automaticFallback.requestedSelection,
         };
       }
     }

@@ -243,7 +243,6 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "id"
   | "providerInstanceId"
   | "projectId"
-  | "createdBy"
   | "modelSelection"
   | "status"
   | "lastErrorClass"
@@ -6732,8 +6731,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 ? sql`(julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)})
                   OR (json_extract(item.payload_json, '$.failure.resetAt') IS NULL
                       AND julianday(r.completed_at) > julianday(${DateTime.formatIso(options.now)}, '-7 days')))`
-                : sql`julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt')))
-            AND t.archived_at IS NULL
+                : sql`t.archived_at IS NULL
             AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled'
             AND (
               (
@@ -6814,7 +6812,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             id: thread.id,
             providerInstanceId: thread.providerInstanceId,
             projectId: thread.projectId,
-            createdBy: thread.createdBy,
             modelSelection: thread.modelSelection,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
