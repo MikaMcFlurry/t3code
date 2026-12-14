@@ -1,19 +1,23 @@
 import { assert, describe, it } from "@effect/vitest";
 import {
   MessageId,
+  ProviderInstanceId,
   RunId,
   ThreadId,
   TurnItemId,
   type OrchestrationV2DomainEvent,
+  type ServerProvider,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as EventSink from "./EventSink.ts";
@@ -23,12 +27,15 @@ import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
 import {
   makeRun,
   makeThread,
+  TEST_MODEL_SELECTION,
+  TEST_PROVIDER_DRIVER,
+  TEST_PROVIDER_INSTANCE_ID,
   runEvent,
   threadCreatedEvent,
   turnItemUpdatedEvent,
 } from "../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
-import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import { blockingUsageWindow, limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
 it.effect("idle sweeps skip SQL until the next wake time or a relevant event", () =>
   Effect.gen(function* () {
@@ -36,6 +43,7 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
     yield* TestClock.setTime(startMs);
     const startAt = DateTime.makeUnsafe(startMs);
     const queries = yield* Queue.unbounded<number>();
+    const changes = yield* Queue.unbounded<readonly ServerProvider[]>();
     const settings = {
       autoResumeLimitedThreads: true,
       snoozeLimitedThreads: false,
@@ -67,6 +75,7 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
       observedProjectionStore,
       Scheduler.layer,
       ServerSettings.layerTest(settings),
+      ProviderRegistry.layerEmpty,
     );
 
     const threadId = ThreadId.make("thread:limit-recovery-idle-sweep");
@@ -98,7 +107,12 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
         ],
       });
 
-      yield* Layer.build(UsageLimitRecoveryWorker.layer);
+      yield* Layer.build(UsageLimitRecoveryWorker.layer).pipe(
+        Effect.updateService(ProviderRegistry.ProviderRegistry, (registry) => ({
+          ...registry,
+          streamChanges: Stream.fromQueue(changes),
+        })),
+      );
 
       assert.equal(yield* Queue.take(queries), 0);
       // Eleven idle ticks before the recorded wake time, then the wake tick itself.
@@ -150,6 +164,9 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
       yield* TestClock.adjust("5 seconds");
       // A streaming item does not wake the worker; the failed run does on the 95s tick.
       assert.equal(yield* Queue.take(queries), 95_000);
+      yield* Queue.offer(changes, []);
+      yield* TestClock.adjust("5 seconds");
+      assert.equal(yield* Queue.take(queries), 100_000);
     }).pipe(Effect.provide(workerDeps));
   }),
 );
@@ -161,6 +178,8 @@ const failedThread = (failedAgoMs: number, resetAgoMs: number) => {
   const failedAt = DateTime.makeUnsafe(nowMs - failedAgoMs);
   const candidate: ProjectionStore.ProjectionLimitRecoveryCandidate = {
     id: ThreadId.make("thread:limited"),
+    providerInstanceId: TEST_PROVIDER_INSTANCE_ID,
+    modelSelection: TEST_MODEL_SELECTION,
     status: "failed",
     lastErrorClass: "usage_limit",
     usageLimitResetAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs - resetAgoMs)),
@@ -187,5 +206,90 @@ describe("limitRecoveryCommand arming", () => {
     const thread = failedThread(6 * HOUR_MS, HOUR_MS);
     const arm = limitRecoveryCommand(thread, true, nowMs);
     assert.equal(arm?.type, "thread.metadata.update");
+  });
+});
+
+describe("early usage-limit recovery", () => {
+  const thread = failedThread(HOUR_MS, -5 * 24 * HOUR_MS);
+  const resetAt = thread.usageLimitResetAt!;
+  const failedAt = DateTime.formatIso(thread.latestRunCompletedAt!);
+  const iso = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
+  const weekly = {
+    id: "secondary",
+    label: "Weekly",
+    kind: "weekly",
+    usedPercent: 100,
+    resetsAt: resetAt,
+  } as const;
+  const session = {
+    id: "primary",
+    label: "Session",
+    kind: "session",
+    usedPercent: 100,
+    resetsAt: iso(nowMs + HOUR_MS),
+  } as const;
+  const provider: ServerProvider = {
+    instanceId: TEST_PROVIDER_INSTANCE_ID,
+    driver: TEST_PROVIDER_DRIVER,
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: failedAt,
+    models: [],
+    slashCommands: [],
+    skills: [],
+    usageLimits: { checkedAt: failedAt, windows: [session, weekly] },
+  };
+  const recovery = {
+    runId: thread.latestRunId!,
+    resetAt,
+    autoResume: true,
+    snooze: true,
+    blockingWindow: blockingUsageWindow(thread, Date.parse(resetAt), nowMs, [provider]),
+  };
+  const armed = { ...thread, limitRecovery: recovery, snoozedUntil: DateTime.makeUnsafe(resetAt) };
+  const reset = { ...weekly, usedPercent: 0, resetsAt: iso(nowMs + 7 * 24 * HOUR_MS) };
+  const free = { checkedAt: iso(nowMs), windows: [{ ...session, usedPercent: 20 }, reset] };
+  const refreshed = { ...provider, usageLimits: free };
+  const check = (
+    reading: ServerProvider,
+    candidate: ProjectionStore.ProjectionLimitRecoveryCandidate = armed,
+    at = nowMs,
+  ) => limitRecoveryCommand(candidate, true, at, true, [reading]);
+
+  it("resumes through its own snooze once and cannot reuse the reset after another failure", () => {
+    const resume = check(refreshed);
+    assert.equal(resume?.type, "message.dispatch");
+    const later = { ...provider, usageLimits: { ...free, checkedAt: iso(nowMs + 1) } };
+    assert.equal(check(later, armed, nowMs + 1)?.commandId, resume?.commandId);
+    const retry = { ...failedThread(0, -5 * 24 * HOUR_MS), latestRunId: RunId.make("run:retry") };
+    const next = {
+      ...retry,
+      limitRecovery: {
+        ...recovery,
+        runId: retry.latestRunId,
+        blockingWindow: blockingUsageWindow(retry, Date.parse(resetAt), nowMs, [refreshed]),
+      },
+    };
+    assert.isNull(check(later, next, nowMs + 1));
+  });
+
+  it("does not mistake free windows for a credit refill or a different window for the blocker", () => {
+    const creditFailure = { ...armed, limitRecovery: { ...recovery, blockingWindow: undefined } };
+    assert.isNull(check(refreshed, creditFailure));
+    assert.isNull(check({ ...provider, usageLimits: { ...free, windows: [session, reset] } }));
+    assert.isNull(
+      check({ ...provider, usageLimits: { ...free, windows: [{ ...session, usedPercent: 0 }] } }),
+    );
+    assert.isNull(check({ ...refreshed, instanceId: ProviderInstanceId.make("other") }));
+  });
+
+  it("rejects stale readings and respects a later manual snooze even at the same time", () => {
+    const stale = { ...free, checkedAt: iso(nowMs - 2 * HOUR_MS) };
+    assert.isNull(check({ ...provider, usageLimits: stale }));
+    const manual = { ...armed, limitRecovery: { ...recovery, snooze: false } };
+    assert.isNull(check(refreshed, manual));
   });
 });
