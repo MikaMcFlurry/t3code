@@ -3039,7 +3039,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
       const accepted = yield* Ref.make(false);
       const resolutions = yield* Ref.make<ReadonlyArray<unknown>>([]);
       const heads = ["a".repeat(40), "b".repeat(40)];
-      const task = {
+      const task = makeSubagent({
         id: taskId,
         threadId: parentThreadId,
         runId: parentRunId,
@@ -3058,11 +3058,10 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         result: null,
         startedAt: null,
         completedAt: null,
-      };
-      const layerDependencies = Layer.mergeAll(
-        NodeServices.layer,
-        NodeCrypto.layer,
-        Layer.mock(ThreadManagementService.ThreadManagementService)({
+      });
+      const layerService = layerOrchestratorMcp({
+        wrapThreads: (real) => ({
+          ...real,
           getThreadRecords: (threadId) =>
             Ref.get(accepted).pipe(
               Effect.map((isAccepted) =>
@@ -3092,32 +3091,23 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               } as never),
             ),
         }),
-        providerRegistryLayer([
+        providers: [
           providerSnapshot({
             instanceId: codexInstanceId,
             driver: ProviderDriverKind.make("codex"),
             model: "gpt-5.4",
           }),
-        ]),
-        adapterRegistryLayer([codexInstanceId]),
-        Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
-        Layer.mock(SecretRequests.SecretRequests)({}),
-        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
-        ServerSettings.layerTest(),
-      );
-      // The project's HEAD moves between the first call and the retry.
-      const layerService = OrchestratorMcpService.layer.pipe(
-        Layer.provide(
-          Layer.mock(ThreadLaunchService.ThreadLaunchService)({
-            resolveWorktreeBase: (input) =>
-              Ref.modify(resolutions, (seen) => [seen.length, [...seen, input]]).pipe(
-                Effect.map((index) => ({ ...input.workspaceStrategy, baseCommit: heads[index]! })),
-              ),
-          }),
-        ),
-        Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
-      );
+        ],
+        adapterInstanceIds: [codexInstanceId],
+        wrapProjects: (real) => ({ ...real, getById: () => Effect.succeedNone }),
+        wrapThreadLaunch: (real) => ({
+          ...real,
+          resolveWorktreeBase: (input) =>
+            Ref.modify(resolutions, (seen) => [seen.length, [...seen, input]]).pipe(
+              Effect.map((index) => ({ ...input.workspaceStrategy, baseCommit: heads[index]! })),
+            ),
+        }),
+      });
 
       yield* Effect.gen(function* () {
         const service = yield* OrchestratorMcpService.OrchestratorMcpService;
@@ -3146,7 +3136,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         });
         // The retry replays the accepted command, whose receipt keeps the first base.
         assert.equal(commands[1]!.workspaceStrategy, undefined);
-      }).pipe(Effect.provide(layerService.pipe(Layer.provide(layerDependencies))));
+      }).pipe(Effect.provide(layerService));
     }),
   );
 
@@ -3162,10 +3152,9 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
   ] as const)("a worktree task refuses $name without creating anything", ({ input, ...rest }) =>
     Effect.gen(function* () {
       const dispatched = yield* Ref.make(0);
-      const layerDependencies = Layer.mergeAll(
-        NodeServices.layer,
-        NodeCrypto.layer,
-        Layer.mock(ThreadManagementService.ThreadManagementService)({
+      const layerService = layerOrchestratorMcp({
+        wrapThreads: (real) => ({
+          ...real,
           getThreadRecords: (threadId) =>
             Effect.succeed(threadId === parentThreadId ? parentProjection([]) : childProjection),
           hasReceipt: () => Effect.succeed(false),
@@ -3173,34 +3162,26 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           assertProviderInstanceEnabled: () => Effect.void,
           dispatch: () => Ref.update(dispatched, (count) => count + 1).pipe(Effect.as({} as never)),
         }),
-        providerRegistryLayer([
+        providers: [
           providerSnapshot({
             instanceId: codexInstanceId,
             driver: ProviderDriverKind.make("codex"),
             model: "gpt-5.4",
           }),
-        ]),
-        adapterRegistryLayer([codexInstanceId]),
-        Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
-        Layer.mock(SecretRequests.SecretRequests)({}),
-        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
-        ServerSettings.layerTest(),
-      );
-      const layerService = OrchestratorMcpService.layer.pipe(
-        Layer.provide(
-          Layer.mock(ThreadLaunchService.ThreadLaunchService)({
-            resolveWorktreeBase: (request) =>
-              Effect.fail(
-                new ThreadLaunchService.ThreadLaunchBaseUnavailableError({
-                  projectId,
-                  baseRef: request.workspaceStrategy.baseRef,
-                }),
-              ),
-          }),
-        ),
-        Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
-      );
+        ],
+        adapterInstanceIds: [codexInstanceId],
+        wrapProjects: (real) => ({ ...real, getById: () => Effect.succeedNone }),
+        wrapThreadLaunch: (real) => ({
+          ...real,
+          resolveWorktreeBase: (request) =>
+            Effect.fail(
+              new ThreadLaunchService.ThreadLaunchBaseUnavailableError({
+                projectId,
+                baseRef: request.workspaceStrategy.baseRef,
+              }),
+            ),
+        }),
+      });
       yield* Effect.gen(function* () {
         const service = yield* OrchestratorMcpService.OrchestratorMcpService;
         const refused = yield* service
@@ -3208,7 +3189,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           .pipe(Effect.flip);
         assert.equal(refused.code, "code" in rest ? rest.code : "invalid_request");
         assert.equal(yield* Ref.get(dispatched), 0);
-      }).pipe(Effect.provide(layerService.pipe(Layer.provide(layerDependencies))));
+      }).pipe(Effect.provide(layerService));
     }),
   );
 

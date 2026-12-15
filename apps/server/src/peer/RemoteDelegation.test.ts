@@ -983,34 +983,37 @@ const makeLaptop = (
         ),
       ),
       Layer.provide(
-        Layer.effect(GitVcsDriver.GitVcsDriver, Effect.map(GitVcsDriver.GitVcsDriver, (real) => ({
-          ...real,
-          resolveCommit: () => Effect.succeed({ commitSha: checkout.commit }),
-          // The upstream remote is "origin" here; the box may call it otherwise.
-          resolveWorktreeBaseRemote: () =>
-            Effect.succeed(
-              checkout.pushedBranch === undefined
-                ? null
-                : { remoteName: "origin", branchName: checkout.pushedBranch },
-            ),
-          remoteRepositoryKey: ({ remoteName }) =>
-            Effect.succeed(remoteName === "origin" ? "github.com/acme/app" : null),
-          statusDetailsLocal: () =>
-            Effect.succeed({
-              isRepo: true,
-              hasOriginRemote: true,
-              isDefaultBranch: false,
-              branch: "feature",
-              upstreamRef:
-                checkout.pushedBranch === undefined ? null : `origin/${checkout.pushedBranch}`,
-              hasWorkingTreeChanges: false,
-              workingTree: { files: [], insertions: 0, deletions: 0 },
-              hasUpstream: checkout.pushedBranch !== undefined,
-              aheadCount: 0,
-              behindCount: 0,
-              aheadOfDefaultCount: 1,
-            } as GitVcsDriver.GitStatusDetails),
-        }))),
+        Layer.effect(
+          GitVcsDriver.GitVcsDriver,
+          Effect.map(GitVcsDriver.GitVcsDriver, (real) => ({
+            ...real,
+            resolveCommit: () => Effect.succeed({ commitSha: checkout.commit }),
+            // The upstream remote is "origin" here; the box may call it otherwise.
+            resolveWorktreeBaseRemote: () =>
+              Effect.succeed(
+                checkout.pushedBranch === undefined
+                  ? null
+                  : { remoteName: "origin", branchName: checkout.pushedBranch },
+              ),
+            remoteRepositoryKey: ({ remoteName }) =>
+              Effect.succeed(remoteName === "origin" ? "github.com/acme/app" : null),
+            statusDetailsLocal: () =>
+              Effect.succeed({
+                isRepo: true,
+                hasOriginRemote: true,
+                isDefaultBranch: false,
+                branch: "feature",
+                upstreamRef:
+                  checkout.pushedBranch === undefined ? null : `origin/${checkout.pushedBranch}`,
+                hasWorkingTreeChanges: false,
+                workingTree: { files: [], insertions: 0, deletions: 0 },
+                hasUpstream: checkout.pushedBranch !== undefined,
+                aheadCount: 0,
+                behindCount: 0,
+                aheadOfDefaultCount: 1,
+              } as GitVcsDriver.GitStatusDetails),
+          })),
+        ),
       ),
       Layer.provide(McpToolkitSupport.layerMcpToolkitSupport),
       Layer.provide(FetchHttpClient.layer),
