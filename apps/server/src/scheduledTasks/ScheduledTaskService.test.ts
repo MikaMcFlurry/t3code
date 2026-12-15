@@ -45,17 +45,9 @@ import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import * as ServerSettings from "../serverSettings.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
-
-import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
-import * as Scheduler from "../scheduling/Scheduler.ts";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as SecretRequests from "../secrets/SecretRequests.ts";
-import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 
 const isScheduledTaskError = Schema.is(ScheduledTaskError);
 const decodeStoredModelSelection = Schema.decodeUnknownEffect(
@@ -1729,30 +1721,22 @@ it.effect("a run whose stored model is outside the allowed list fails instead of
       skills: [],
     });
     const run = (autoRoutingAllowed: ReadonlyArray<string>) => {
-      const layer = ScheduledTaskService.layer.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            ManagedPolicy.layerTest(),
-            Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+      const layer = Layer.unwrap(
+        Effect.map(SqlClient.SqlClient, (sql) =>
+          makeScheduledTaskServiceLayer({
+            sql,
+            decorateLaunch: (real) => ({
+              ...real,
               launch: () =>
                 Ref.update(launches, (n) => n + 1).pipe(
                   Effect.as({ threadId: ThreadId.make("thread:routed"), resumed: false } as never),
                 ),
             }),
-            Layer.mock(ThreadManagementService.ThreadManagementService)({}),
-            Layer.mock(SecretRequests.SecretRequests)({}),
-            Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
-              namedProjectsRoot: "/projects",
-              isScratchProject: () => Effect.succeed(false),
-            }),
-            // The stored account is ready; the only allowed one is down.
-            Layer.mock(ProviderRegistry.ProviderRegistry)({
-              getProviders: Effect.succeed([codex("codex", "ready"), codex("codex_team", "error")]),
-            }),
-            ServerSettings.layerTest({ autoRoutingAllowed: [...autoRoutingAllowed] }),
-            NodeCrypto.layer,
-            Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
-          ),
+
+            getProviders: Effect.succeed([codex("codex", "ready"), codex("codex_team", "error")]),
+            settings: { autoRoutingAllowed: [...autoRoutingAllowed] },
+            scheduler: { register: () => Effect.void },
+          }),
         ),
       );
       return Effect.gen(function* () {
@@ -1838,34 +1822,32 @@ describe("per-task model routing", () => {
     /** Runs inside a worktree save, between its read and its write. */
     duringSave: Effect.Effect<void> = Effect.void,
   ) =>
-    ScheduledTaskService.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          ManagedPolicy.layerTest(),
-          Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+    Layer.unwrap(
+      Effect.map(SqlClient.SqlClient, (sql) =>
+        makeScheduledTaskServiceLayer({
+          sql,
+          decorateLaunch: (real) => ({
+            ...real,
             launch: (input) =>
               Ref.update(launched, (all) => [...all, input]).pipe(
                 Effect.as({ threadId: ThreadId.make("thread:routed"), resumed: false } as never),
               ),
           }),
-          Layer.mock(ThreadManagementService.ThreadManagementService)({}),
-          Layer.mock(SecretRequests.SecretRequests)({}),
-          Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
-            namedProjectsRoot: "/projects",
+          decorateManagedFolders: (real) => ({
+            ...real,
             isScratchProject: () => duringSave.pipe(Effect.as(true)),
           }),
-          Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Ref.get(providers) }),
-          ServerSettings.layerTest({
+          getProviders: Ref.get(providers),
+          settings: {
             autoRoutingAllowed: [...autoRoutingAllowed],
             // Named instances run only when configured, as on a real server.
             providerInstances: {
               claude_a: { driver: "claudeAgent", enabled: true, config: {} },
               claude_b: { driver: "claudeAgent", enabled: true, config: {} },
             },
-          } as never),
-          NodeCrypto.layer,
-          Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
-        ),
+          } as never,
+          scheduler: { register: () => Effect.void },
+        }),
       ),
     );
   const taskInput = (patch: Partial<ScheduledTaskUpsertInput> = {}): ScheduledTaskUpsertInput => ({
