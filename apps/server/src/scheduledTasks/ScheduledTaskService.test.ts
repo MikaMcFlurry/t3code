@@ -44,17 +44,9 @@ import {
 import * as EffectWorker from "../orchestration-v2/EffectWorker.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
-import * as ThreadLaunchService from "../orchestration-v2/ThreadLaunchService.ts";
-import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
-import * as ServerSettings from "../serverSettings.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
-import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
-import * as Scheduler from "../scheduling/Scheduler.ts";
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import * as SecretRequests from "../secrets/SecretRequests.ts";
-import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 
 const isScheduledTaskError = Schema.is(ScheduledTaskError);
 
@@ -1692,18 +1684,21 @@ it.effect.each([true, false] as const)(
       const boundThread = ThreadId.make("thread:bound-limited");
       const launched = yield* Ref.make<Array<ModelSelection>>([]);
       const sent = yield* Ref.make<Array<ModelSelection | undefined>>([]);
-      const layer = ScheduledTaskService.layer.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            ManagedPolicy.layerTest(),
-            Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+      const layer = Layer.unwrap(
+        Effect.map(SqlClient.SqlClient, (sql) =>
+          makeScheduledTaskServiceLayer({
+            sql,
+            decorateLaunch: (real) => ({
+              ...real,
               launch: (input) =>
                 Ref.update(launched, (all) => [...all, input.modelSelection]).pipe(
                   Effect.as({ threadId: ThreadId.make("thread:new"), resumed: false } as never),
                 ),
             }),
-            Layer.mock(ThreadManagementService.ThreadManagementService)({
-              getThreadShell: () => Effect.succeed({ projectId, archivedAt: null, deletedAt: null } as never),
+            decorateThreadManagement: (real) => ({
+              ...real,
+              getThreadShell: () =>
+                Effect.succeed({ projectId, archivedAt: null, deletedAt: null } as never),
               getThreadSnapshotWindow: () =>
                 Effect.succeed({
                   projection: {
@@ -1732,13 +1727,11 @@ it.effect.each([true, false] as const)(
                   Effect.as({} as never),
                 ),
             }),
-            Layer.mock(ProviderRegistry.ProviderRegistry)({
-              getProviders: Effect.succeed([
-                claude("claude_work", 100),
-                claude("claude_personal", 30),
-              ]),
-            }),
-            ServerSettings.layerTest({
+            getProviders: Effect.succeed([
+              claude("claude_work", 100),
+              claude("claude_personal", 30),
+            ]),
+            settings: {
               fallbackToAvailableAccounts,
               providerInstances: Object.fromEntries(
                 ["claude_work", "claude_personal"].map((id) => [
@@ -1746,15 +1739,9 @@ it.effect.each([true, false] as const)(
                   { driver: ProviderDriverKind.make("claudeAgent"), enabled: true },
                 ]),
               ),
-            }),
-            Layer.mock(SecretRequests.SecretRequests)({}),
-            Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
-              namedProjectsRoot: "/projects",
-              isScratchProject: () => Effect.succeed(false),
-            }),
-            NodeCrypto.layer,
-            Layer.succeed(Scheduler.Scheduler, { register: () => Effect.void }),
-          ),
+            },
+            scheduler: { register: () => Effect.void },
+          }),
         ),
       );
       yield* Effect.gen(function* () {
