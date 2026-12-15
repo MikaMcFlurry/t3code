@@ -126,6 +126,7 @@ function isUsableSelection(candidate: ModelSelection, input: AccountChoiceInput)
     entry.installed &&
     entry.auth.status !== "unauthenticated" &&
     isProviderAvailable(entry) &&
+    !entry.usageLimits?.workspaceCreditsDepleted &&
     !exhaustedUsageWindow(entry, input.now, candidate.model) &&
     (!input.settings ||
       resolveProjectProviderInstanceEnabled(
