@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 
@@ -87,7 +88,6 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
   });
   const overrides = Layer.mergeAll(
-    ...(options.git ? [Layer.succeed(GitVcsDriver.GitVcsDriver, options.git)] : []),
     Layer.effect(
       ProjectService.ProjectService,
       Effect.map(ProjectService.ProjectService, (service) =>
@@ -138,7 +138,13 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       ),
     ),
   ).pipe(Layer.provideMerge(base));
-  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(Layer.provideMerge(overrides));
+  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(
+    Layer.provideMerge(
+      options.git
+        ? Layer.merge(overrides, Layer.succeed(GitVcsDriver.GitVcsDriver, options.git))
+        : overrides,
+    ),
+  );
   return {
     setupCalls,
     layer: Layer.merge(layerLaunch, EffectOutbox.layer.pipe(Layer.provide(overrides))),

@@ -978,7 +978,7 @@ it.effect("a launch onto a pinned base still refuses a branch an existing branch
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
     const pinnedCommit = "0123456789abcdef0123456789abcdef01234567";
     const checked: Array<ThreadLaunch.ThreadLaunchInput["workspaceStrategy"]> = [];
-    const { projectId, dependencies } = clientLaunchHarness({
+    const { projectId, dependencies } = yield* clientLaunchHarness({
       runtimeModeCeiling: "auto",
       launched,
       resolveWorktreeBase: ({ workspaceStrategy }) =>
