@@ -52,6 +52,10 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ScheduledTaskService from "./ScheduledTaskService.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import * as Scheduler from "../scheduling/Scheduler.ts";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as SecretRequests from "../secrets/SecretRequests.ts";
+import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
 
 const isScheduledTaskError = Schema.is(ScheduledTaskError);
 
@@ -1849,7 +1853,8 @@ it.effect.each([true, false] as const)(
                 ),
             }),
             Layer.mock(ThreadManagementService.ThreadManagementService)({
-              getThreadShell: () => Effect.succeed(threadShell(projectId)),
+              getThreadShell: () =>
+                Effect.succeed({ projectId, archivedAt: null, deletedAt: null } as never),
               getThreadSnapshotWindow: () =>
                 Effect.succeed({
                   projection: {
