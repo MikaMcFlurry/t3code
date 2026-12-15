@@ -4086,6 +4086,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         readonly hiddenModels?: ReadonlyArray<string>;
         readonly providers?: McpServiceOverrides["providers"];
       } = { project: existing.modelSelection },
+      task: ScheduledTask = existing,
     ) =>
       layerOrchestratorMcp({
         settings:
@@ -4122,7 +4123,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         wrapScheduledTasks: (real) =>
           ScheduledTaskService.ScheduledTaskService.of({
             ...real,
-            list: () => Effect.succeed({ tasks: [existing] }),
+            list: () => Effect.succeed({ tasks: [task] }),
             upsert: (input) =>
               Ref.update(saved, (strategies) => [...strategies, input.workspaceStrategy]).pipe(
                 Effect.andThen(
@@ -4259,7 +4260,6 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               service(
                 masterRepository,
                 yield* Ref.make<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>([]),
-                existing,
                 inputs,
               ),
             ),
@@ -4297,8 +4297,9 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
               service(
                 masterRepository,
                 Ref.makeUnsafe<ReadonlyArray<ScheduledTask["workspaceStrategy"]>>([]),
-                task,
                 inputs,
+                undefined,
+                task,
               ),
             ),
           );
