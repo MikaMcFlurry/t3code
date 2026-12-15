@@ -1,4 +1,4 @@
-import type { CentralMcpServer } from "@t3tools/contracts";
+import type { CentralMcpServer } from "@t3tools/contracts/settings";
 import { T, useGT } from "gt-react";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";

@@ -1,7 +1,7 @@
-import type { CentralMcpServer } from "@t3tools/contracts";
-import { msg } from "gt-react";
+import type { CentralMcpServer } from "@t3tools/contracts/settings";
+import { mSource, msg } from "gt-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 
 const SERVER_NAME = /^(?!t3-code$)[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
@@ -16,7 +16,7 @@ function splitCommandLine(value: string): string[] {
 export function centralMcpServerFromInput(
   name: string,
   target: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): CentralMcpServer | string {
   const trimmedName = name.trim();
   if (!SERVER_NAME.test(trimmedName)) {
@@ -86,7 +86,7 @@ const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 export function centralMcpServerSecretKeyProblem(
   server: CentralMcpServer,
   key: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | null {
   const kind = centralMcpServerSecretKind(server);
   if (!(kind === "env" ? ENV_NAME : HEADER_NAME).test(key)) {

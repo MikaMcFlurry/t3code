@@ -38,7 +38,7 @@ import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import * as ServerSettingsModule from "./serverSettings.ts";
 import { SECRET_REDACTED } from "./settingsSecrets.ts";
-import { claudeCentralMcpServers } from "./orchestration-v2/Adapters/ClaudeAdapterV2.ts";
+import { claudeCentralMcpServers } from "./orchestration-v2/Adapters/ClaudeAdapter.ts";
 import * as ManagedPolicy from "./policy/ManagedPolicy.ts";
 
 const encodeServerSettings = Schema.encodeSync(ServerSettings);
