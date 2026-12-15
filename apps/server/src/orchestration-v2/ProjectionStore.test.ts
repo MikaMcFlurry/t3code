@@ -9534,6 +9534,13 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       }
       // A later thread selection must not raise the effort or tier on a retry.
       const options = [{ id: "reasoningEffort", value: "high" }];
+      const defaults = [
+        { id: "reasoningEffort", value: "xhigh" },
+        { id: "serviceTier", value: "priority" },
+      ];
+      yield* sql`UPDATE orchestration_v2_projection_threads
+        SET payload_json = json_set(payload_json, '$.modelSelection.options', json(${JSON.stringify(defaults)}))
+        WHERE thread_id = ${threadId}`;
       yield* sql`UPDATE orchestration_v2_projection_runs
         SET payload_json = json_set(payload_json, '$.modelSelection.options', json(${JSON.stringify(options)}))
         WHERE run_id = ${original.id}`;
@@ -9542,6 +9549,9 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         switchAccountsSince: DateTime.subtract(now, { minutes: 1 }),
       })).find((row) => row.id === threadId);
       assert.deepEqual(retry?.modelSelection, { ...original.modelSelection, options });
+      yield* sql`UPDATE orchestration_v2_projection_threads
+        SET payload_json = ${originalRow!.payload_json} WHERE thread_id = ${threadId}`;
+      yield* applyRun("failed");
 
       // A spent workspace names no reset: another account may take over, nothing resumes here.
       yield* sql`UPDATE orchestration_v2_projection_turn_items
