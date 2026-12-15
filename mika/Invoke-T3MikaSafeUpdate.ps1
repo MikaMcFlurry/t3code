@@ -108,6 +108,12 @@ try {
   $after = git rev-parse mika/main
   if (-not $Force -and $after -eq $lastBuilt) { return }
 
+  # The preparation can also fail before returning to mika/main.
+  $checkout = git status --porcelain
+  if ($LASTEXITCODE -ne 0 -or $checkout -or (git branch --show-current) -ne 'mika/main') {
+    Write-Log 'Kein Build: mika/main ist nicht sauber ausgecheckt.'
+    return
+  }
   $turns = & $idle
   if ($turns -ne '0') {
     $windowFile = Join-Path $T3Mika.Root 'update-fenster.txt'

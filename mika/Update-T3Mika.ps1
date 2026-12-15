@@ -22,11 +22,13 @@ $branches = Get-Content (Join-Path $PSScriptRoot 'branches.txt') |
 
 if (-not $SkipFetch) {
   git fetch -q upstream --tags
+  if ($LASTEXITCODE -ne 0) { throw 'Upstream konnte nicht abgerufen werden.' }
   git switch -q main
+  if ($LASTEXITCODE -ne 0) { throw 'Checkout von main fehlgeschlagen.' }
   git merge -q --ff-only upstream/main
   if ($LASTEXITCODE -ne 0) { throw 'main lässt sich nicht vorspulen. main darf keine eigenen Commits haben.' }
   # Branch states another machine pushed (conflicts resolved on an iMac) replace stale local ones.
-  Sync-T3MikaFromOrigin
+  Sync-T3MikaFromOrigin -RequireFetch:$PublishedFallback
   if (-not $NoPush) { git push -q origin main }
 }
 
@@ -86,6 +88,7 @@ foreach ($branch in $branches) {
   git rebase -q --update-refs main 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) {
     git rebase --abort
+    if ($LASTEXITCODE -ne 0) { throw "Rebase von $branch konnte nicht sauber beendet werden." }
     $failed += $branch
     Write-Warning "Konflikt beim Rebase von $branch auf das neue upstream main."
     continue

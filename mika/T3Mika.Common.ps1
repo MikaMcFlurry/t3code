@@ -77,8 +77,9 @@ function Copy-T3Directory([string]$From, [string]$To, [string[]]$ExcludeDirs = @
 # local copy. A branch keeps its local state when it has a commit origin lacks (compared by
 # subject, because rebases change hashes). mika/main is generated: the newer commit wins.
 # Run it while no mika/* branch is checked out here.
-function Sync-T3MikaFromOrigin {
+function Sync-T3MikaFromOrigin([switch]$RequireFetch) {
   git fetch -q origin
+  if ($LASTEXITCODE -ne 0 -and $RequireFetch) { throw 'Ersatzstand ohne aktuellen Abruf von origin nicht sicher.' }
   if ($LASTEXITCODE -ne 0) { Write-Warning 'origin nicht erreichbar, lokale Branches bleiben.'; return }
   $remote = git for-each-ref --format='%(refname:short)' refs/remotes/origin/mika/
   foreach ($ref in $remote) {
