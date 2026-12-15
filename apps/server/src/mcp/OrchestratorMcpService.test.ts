@@ -2686,7 +2686,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
         ];
         const instanceIds = providers.map((provider) => provider.instanceId);
         const commands: Array<unknown> = [];
-        const task = {
+        const task = makeSubagent({
           id: taskId,
           threadId: parentThreadId,
           origin: "app_owned",
@@ -2695,11 +2695,12 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
           model: "claude-opus-5-5",
           status: "running",
           result: null,
-        };
-        const dependencies = Layer.mergeAll(
-          NodeServices.layer,
-          NodeCrypto.layer,
-          Layer.mock(ThreadManagementService.ThreadManagementService)({
+        });
+        const dependencies = layerOrchestratorMcp({
+          providers,
+          adapterInstanceIds: instanceIds,
+          wrapThreads: (real) => ({
+            ...real,
             hasReceipt: () => Effect.succeed(false),
             getThreadRecords: (threadId) =>
               Effect.succeed(
@@ -2716,7 +2717,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                 } as never;
               }),
           }),
-          ServerSettings.layerTest({
+          settings: {
             fallbackToAvailableAccounts,
             providerInstances: Object.fromEntries(
               providers.map((provider) => [
@@ -2724,14 +2725,9 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
                 { driver: provider.driver, enabled: true },
               ]),
             ),
-          }),
-          providerRegistryLayer(providers),
-          adapterRegistryLayer(instanceIds),
-          Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
-          Layer.mock(SecretRequests.SecretRequests)({}),
-          Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-          Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
-        );
+          },
+          wrapProjects: (real) => ({ ...real, getById: () => Effect.succeedNone }),
+        });
         yield* Effect.gen(function* () {
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
           yield* service.delegateTask(scope, {
@@ -2748,7 +2744,7 @@ it.layer(layerMcpSupportBase)("OrchestratorMcpService provider resolution", (it)
             instanceId: fallbackToAvailableAccounts ? "claude_personal" : "claude_work",
             model: "claude-opus-5-5",
           });
-        }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(dependencies))));
+        }).pipe(Effect.provide(dependencies));
       }),
   );
 
