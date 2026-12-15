@@ -10554,6 +10554,17 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           found,
         );
       }
+      // A later thread selection must not raise the effort or tier on a retry.
+      const options = [{ id: "reasoningEffort", value: "high" }];
+      yield* sql`UPDATE orchestration_v2_projection_runs
+        SET payload_json = json_set(payload_json, '$.modelSelection.options', json(${JSON.stringify(options)}))
+        WHERE run_id = ${original.id}`;
+      const retry = (yield* store.getLimitRecoveryCandidates({
+        ...recoveryOptions,
+        switchAccountsSince: DateTime.subtract(now, { minutes: 1 }),
+      })).find((row) => row.id === threadId);
+      assert.deepEqual(retry?.modelSelection, { ...original.modelSelection, options });
+
       // A spent workspace names no reset: another account may take over, nothing resumes here.
       yield* sql`UPDATE orchestration_v2_projection_turn_items
         SET payload_json = json_remove(payload_json, '$.failure.resetAt')

@@ -496,6 +496,19 @@ describe("limitSwitchCommand", () => {
   const input = { providers, settings, nowMs, limitedUntil: new Map<ProviderInstanceId, number>() };
   const justLimited = failedThread(60_000, -HOUR_MS);
 
+  it("preserves the failed run's options on a same-model account switch", () => {
+    const selection = {
+      ...justLimited.modelSelection,
+      options: [
+        { id: "reasoningEffort", value: "high" },
+        { id: "serviceTier", value: "default" },
+      ],
+    };
+    assert.deepInclude(limitSwitchCommand({ ...justLimited, modelSelection: selection }, input), {
+      modelSelection: { ...selection, instanceId: ProviderInstanceId.make("claude_personal") },
+    });
+  });
+
   it("continues the same model on another account with usage left", () => {
     assert.deepInclude(limitSwitchCommand(justLimited, input), {
       type: "message.dispatch",
