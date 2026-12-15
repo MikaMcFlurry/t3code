@@ -129,6 +129,21 @@ Merge-Konflikte: von Hand lösen, committen, dann die neuen Einträge aus `.git/
   beide Seiten denselben Schlüssel verschieden ändern. Neue Schlüssel trotzdem nicht ans Dateiende
   hängen, sondern hinter den upstream-Schlüssel, der davor sortiert: das hält auch Rebases ruhig.
 
+### Ersatzstand bei einem Rebase-Konflikt
+
+Der Windows-Nightly nutzt `-NoBuild -PublishedFallback`. Bei einem Rebase-Konflikt bleiben alle
+veröffentlichten Feature-Branches erhalten. Enthält `origin` neuere Änderungen als `mika/main`,
+ermittelt der Nightly für jede Branch-Spitze mit `git merge-base` die gemeinsame Basis mit Upstream.
+Nur wenn alle dieselbe Basis haben und sie mindestens so aktuell wie die bisherige ist, versucht
+er den normalen Merge mit den festgehaltenen Remote-Commits. Der ältere PR-Branch
+`mika/stale-handoff-footer` darf auf einem Vorfahren basieren und wird nie gepusht.
+
+Bei abweichendem lokalem `mika/main`, gemischten Basen oder Merge-Konflikten bleibt der bisherige
+Stand erhalten. Ein geänderter Ersatzstand wird nur als `mika/main` mit expliziter Lease veröffentlicht.
+Die Konfliktmeldung bleibt bestehen. Für den Build gelten die üblichen Leerlauf- und Rückfallregeln.
+Bei erfolgreichem Rebase werden die Branches zusammen mit dem fertigen Merge atomar veröffentlicht.
+Der manuelle Aufruf ohne `-PublishedFallback` stoppt weiterhin beim Rebase-Konflikt.
+
 ## Automatische Updates
 
 - **Windows:** `mika\Invoke-T3MikaSafeUpdate.ps1 -Register` legt den geplanten Task "T3 Mika Safe Update" an

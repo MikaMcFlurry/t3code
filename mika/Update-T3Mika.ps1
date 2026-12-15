@@ -7,7 +7,7 @@
   On a conflict the script stops, leaves the repo clean and names the branch; resolve it by hand
   or let an agent do it (see mika/README.md), then run the script again.
 #>
-param([switch]$SkipFetch, [switch]$NoBuild, [switch]$NoPush)
+param([switch]$SkipFetch, [switch]$NoBuild, [switch]$NoPush, [switch]$PublishedFallback)
 . "$PSScriptRoot\T3Mika.Common.ps1"
 Initialize-T3MikaToolchain
 Set-Location $T3Mika.Repo
@@ -76,9 +76,12 @@ foreach ($rule in @(
 }
 
 $lockBefore = git rev-parse 'mika/main:pnpm-lock.yaml' 2>$null
+$mergeBase = 'main'
+$mergeHeads = @{}
 $failed = @()
 foreach ($branch in $branches) {
   git switch -q $branch
+  if ($LASTEXITCODE -ne 0) { throw "Checkout von $branch fehlgeschlagen." }
   # --update-refs carries stacked branches (e.g. auto-model under routine-auto) along.
   git rebase -q --update-refs main 2>&1 | Out-Null
   if ($LASTEXITCODE -ne 0) {
@@ -88,17 +91,18 @@ foreach ($branch in $branches) {
     continue
   }
 }
-if (-not $NoPush) {
-  # Branches that are also the head of an open upstream PR are rebased here for mika/main but never
-  # pushed: every run rebases them onto a newer upstream, so a push would rewrite the PR each night.
-  $prHeads = @('mika/stale-handoff-footer')
-  $all = git for-each-ref --format='%(refname:short)' refs/heads/mika/ |
-    Where-Object { $_ -ne 'mika/main' -and $prHeads -notcontains $_ }
-  git push -q --force-with-lease origin @all
-}
+$prHeads = @('mika/stale-handoff-footer')
 if ($failed.Count -gt 0) {
   git switch -q mika/main
-  throw "Update gestoppt. Konflikte in: $($failed -join ', '). mika/main und dein Build sind unverändert."
+  $reason = "Rebase gestoppt. Konflikte in: $($failed -join ', ')."
+  if ($LASTEXITCODE -ne 0 -or -not $PublishedFallback -or -not $NoBuild -or $SkipFetch -or $NoPush) {
+    throw $reason
+  }
+  $snapshot = Get-T3MikaPublishedSnapshot $branches $prHeads
+  if (-not $snapshot) { throw "$reason Kein neuer gemeinsamer Stand auf origin." }
+  $mergeBase = $snapshot.Base
+  $mergeHeads = $snapshot.Heads
+  Write-Warning "$reason Versuche den veröffentlichten Stand auf $mergeBase."
 }
 
 # Merge in a worktree of its own with current dependencies: the commit hooks lint against
@@ -111,15 +115,17 @@ if (-not (Test-Path (Join-Path $mergeDir '.git'))) {
 Push-Location $mergeDir
 try {
   git merge --abort 2>$null
-  git checkout -q --force --detach main
+  git checkout -q --force --detach $mergeBase
+  if ($LASTEXITCODE -ne 0) { throw "Merge-Basis $mergeBase nicht verfügbar." }
   git clean -qfd
   vp i *> $null
   foreach ($branch in $branches) {
     $lock = git rev-parse 'HEAD:pnpm-lock.yaml'
-    git merge -q --no-ff $branch -m "merge: $branch"
+    $head = $mergeHeads[$branch] ?? $branch
+    git merge -q --no-ff $head -m "merge: $branch"
     $merged = $LASTEXITCODE -eq 0
     # rerere replays conflict resolutions recorded on earlier updates; commit when none remain.
-    if (-not $merged -and -not (git diff --name-only --diff-filter=U)) {
+    if (-not $merged -and (git rev-parse -q --verify MERGE_HEAD) -and -not (git diff --name-only --diff-filter=U)) {
       # A branch that changes dependencies needs them installed before the hooked commit.
       if ($lock -ne (git rev-parse ':pnpm-lock.yaml')) { vp i *> $null }
       git add -A
@@ -137,8 +143,22 @@ try {
   Pop-Location
 }
 git switch -q mika/main
+if ($LASTEXITCODE -ne 0 -or (git status --porcelain)) { throw 'mika/main nicht sauber ausgecheckt.' }
+if ($failed.Count -gt 0) {
+  # Keep the conflict visible to SafeUpdate. It builds a changed mika/main after catching this.
+  if ((git rev-parse "$result^{tree}") -eq (git rev-parse 'mika/main^{tree}')) { throw $reason }
+  git push -q "--force-with-lease=refs/heads/mika/main:$($snapshot.Main)" origin "${result}:refs/heads/mika/main"
+  if ($LASTEXITCODE -ne 0) { throw "$reason Ersatzstand nicht veröffentlicht." }
+} elseif (-not $NoPush) {
+  # Never rewrite PR heads or publish a half-rebased stack.
+  $all = git for-each-ref --format='%(refname:short)' refs/heads/mika/ |
+    Where-Object { $_ -ne 'mika/main' -and $prHeads -notcontains $_ }
+  git push -q --atomic --force-with-lease origin @all "${result}:refs/heads/mika/main"
+  if ($LASTEXITCODE -ne 0) { throw 'Gemeinsamer Push der Branches und von mika/main fehlgeschlagen.' }
+}
 git reset -q --hard $result
-if (-not $NoPush) { git push -q --force-with-lease origin mika/main }
+if ($LASTEXITCODE -ne 0) { throw 'mika/main konnte nicht aktualisiert werden.' }
+if ($failed.Count -gt 0) { throw "$reason Ersatzstand $result auf Basis $mergeBase bereit." }
 
 if ($NoBuild) { return }
 if ($lockBefore -ne (git rev-parse 'mika/main:pnpm-lock.yaml')) { vp i }

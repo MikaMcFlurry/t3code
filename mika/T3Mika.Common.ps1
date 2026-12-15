@@ -109,3 +109,37 @@ function Sync-T3MikaFromOrigin {
     }
   }
 }
+
+# Pin the last published feature set. A PR head is intentionally older than the other heads.
+function Get-T3MikaPublishedSnapshot([string[]]$Branches, [string[]]$PrHeads) {
+  $main = git rev-parse -q --verify refs/remotes/origin/mika/main
+  if (-not $main -or $main -ne (git rev-parse mika/main)) { return }
+  $previous = git merge-base $main upstream/main
+  if (-not $previous) { return }
+  $base = $null
+  $heads = @{}
+  $changed = $false
+  foreach ($branch in $Branches) {
+    $head = git rev-parse -q --verify "refs/remotes/origin/$branch"
+    if (-not $head) { return }
+    $heads[$branch] = $head
+    if ($PrHeads -contains $branch) { continue }
+    $common = git merge-base $head upstream/main
+    if (-not $common -or ($base -and $base -ne $common)) { return }
+    $base = $common
+    git merge-base --is-ancestor $head $main
+    if ($LASTEXITCODE -eq 1) { $changed = $true }
+    elseif ($LASTEXITCODE -ne 0) { return }
+  }
+  if (-not $base -or -not $changed) { return }
+  git merge-base --is-ancestor $previous $base
+  if ($LASTEXITCODE -ne 0) { return }
+  foreach ($branch in $PrHeads) {
+    if (-not $heads.ContainsKey($branch)) { continue }
+    $common = git merge-base $heads[$branch] upstream/main
+    if (-not $common) { return }
+    git merge-base --is-ancestor $common $base
+    if ($LASTEXITCODE -ne 0) { return }
+  }
+  return @{ Base = $base; Heads = $heads; Main = $main }
+}
