@@ -7545,11 +7545,20 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     const getLimitRecoveryCandidates = Effect.fn("ProjectionStore.getLimitRecoveryCandidates")(
       function* (options: Parameters<ProjectionStoreV2Shape["getLimitRecoveryCandidates"]>[0]) {
+        const recentSwitch =
+          options.switchAccountsSince === undefined || options.activeLimitsOnly
+            ? sql`0`
+            : sql`(
+              julianday(COALESCE(r.completed_at, r.requested_at)) >= julianday(${DateTime.formatIso(options.switchAccountsSince)})
+              AND (json_extract(item.payload_json, '$.failure.resetAt') IS NULL
+                OR julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)}))
+            )`;
         const rows = yield* sql<{
           readonly payload_json: string;
           readonly updated_at: string;
           readonly run_id: string;
           readonly completed_at: string | null;
+          readonly run_payload_json: string;
           readonly requested_at: string;
           readonly failure_payload_json: string;
           readonly continuation_of_run_id: string | null;
@@ -7557,7 +7566,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           readonly run_model: string;
           readonly last_error: string | null;
         }>`
-          SELECT t.payload_json, t.updated_at, r.run_id, r.completed_at, r.requested_at,
+          SELECT t.payload_json, t.updated_at, r.payload_json AS run_payload_json, r.run_id, r.completed_at, r.requested_at,
             json_extract(r.payload_json, '$.modelSelection.model') AS run_model,
             item.payload_json AS failure_payload_json,
             json_extract(r.payload_json, '$.usageLimitContinuationOfRunId') AS continuation_of_run_id,
@@ -7623,24 +7632,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 ? sql`(julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)})
                   OR (json_extract(item.payload_json, '$.failure.resetAt') IS NULL
                       AND julianday(r.completed_at) > julianday(${DateTime.formatIso(options.now)}, '-7 days')))`
-                : sql`(${laterReset} OR (${refusedContinuation} AND c3.run_id IS NULL))
+                : sql`(${recentSwitch} OR ${laterReset} OR (${refusedContinuation} AND c3.run_id IS NULL))
             AND t.archived_at IS NULL
             AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled'
             AND (
-              -- A spent workspace ("out of credits") names no reset time, but another account
-              -- can still take over; only resuming on this account needs one.
-              (
-                ${booleanInt(options.switchAccountsSince !== undefined)}
-                AND julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt'))) >= julianday(${DateTime.formatIso(options.switchAccountsSince ?? options.now)})
-                AND (
-                  json_extract(item.payload_json, '$.failure.resetAt') IS NULL
-                  OR julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)})
-                )
-              )
+              ${recentSwitch}
               OR (
-              json_extract(item.payload_json, '$.failure.resetAt') IS NOT NULL
-              AND julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt')))
-              AND ((
                 json_extract(t.payload_json, '$.limitRecovery.runId') IS r.run_id
                 AND (
                   json_extract(t.payload_json, '$.limitRecovery.resetAt') IS json_extract(item.payload_json, '$.failure.resetAt')
@@ -7687,7 +7684,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                       OR parent.deleted_at IS NOT NULL
                     )
                 )
-              ))
               )
             )
             AND NOT EXISTS (
@@ -7708,11 +7704,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           if (summary.lastErrorClass !== "usage_limit") continue;
           const refusedSource =
             !options.activeLimitsOnly && row.refusals > 0 ? row.continuation_of_run_id : null;
+          const failedRun = yield* decodeRunPayload(row.run_payload_json);
           candidates.push({
+            projectId: thread.projectId,
+            createdBy: thread.createdBy,
+            modelSelection: failedRun.modelSelection,
             id: thread.id,
             providerInstanceId: thread.providerInstanceId,
-            projectId: thread.projectId,
-            modelSelection: thread.modelSelection,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
             usageLimitResetAt:
@@ -7738,7 +7736,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             pendingRuntimeRequest: null,
             limitRecovery: thread.limitRecovery ?? null,
             snoozedUntil: thread.snoozedUntil ?? null,
-            createdBy: thread.createdBy,
           });
         }
         return candidates;
