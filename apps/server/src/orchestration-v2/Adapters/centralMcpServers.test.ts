@@ -1,4 +1,6 @@
-import { CentralMcpServer, EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { CentralMcpServer } from "@t3tools/contracts/settings";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -6,8 +8,8 @@ import { sharedMcpSessionEnvironment } from "@t3tools/provider-core/server/mcpSe
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 
-import { claudeCentralMcpServers, claudeMcpQueryOverrides } from "./ClaudeAdapterV2.ts";
-import { codexCentralMcpConfig } from "./CodexAdapterV2.ts";
+import { claudeCentralMcpServers, claudeMcpQueryOverrides } from "./ClaudeAdapter.ts";
+import { codexCentralMcpConfig } from "./CodexAdapter.ts";
 import {
   acpCentralMcpServers,
   resolveAcpCentralMcpServers,
