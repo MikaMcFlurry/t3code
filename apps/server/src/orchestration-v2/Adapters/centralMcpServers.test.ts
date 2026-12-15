@@ -6,8 +6,8 @@ import { sharedMcpSessionEnvironment } from "@t3tools/provider-core/server/mcpSe
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 
-import { claudeCentralMcpServers, claudeMcpQueryOverrides } from "./ClaudeAdapterV2.ts";
-import { codexCentralMcpConfig } from "./CodexAdapterV2.ts";
+import { claudeCentralMcpServers, claudeMcpQueryOverrides } from "./ClaudeAdapter.ts";
+import { codexCentralMcpConfig } from "./CodexAdapter.ts";
 import {
   acpCentralMcpServers,
   resolveAcpCentralMcpServers,

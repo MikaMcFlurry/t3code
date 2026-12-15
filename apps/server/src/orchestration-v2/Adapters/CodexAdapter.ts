@@ -147,7 +147,6 @@ import * as PortScanner from "../../preview/PortScanner.ts";
 import * as WindowsProcessEnvironment from "../../process/windowsProcessEnvironment.ts";
 import { getCodexServiceTierOptionValue } from "../../codexModelOptions.ts";
 import { ServerConfig } from "../../config.ts";
-import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { codexAudioExtensions, isCodexAudio } from "../../provider/CodexAudio.ts";
 import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
@@ -2476,13 +2475,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
       );
   const readMcpSession = (threadId: ThreadId | null) =>
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
-  const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
-  const readCentralMcpServers = Option.isSome(serverSettings)
-    ? serverSettings.value.getSettings.pipe(
-        Effect.map((settings) => settings.centralMcpServers),
-        Effect.orElseSucceed((): ReadonlyArray<CentralMcpServer> => []),
-      )
-    : Effect.succeed<ReadonlyArray<CentralMcpServer>>([]);
+  const readCentralMcpServers = serverSettings.getSettings.pipe(
+    Effect.map((settings) => settings.centralMcpServers),
+    Effect.orElseSucceed((): ReadonlyArray<CentralMcpServer> => []),
+  );
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
   const continuationRequests = adapterOptions.continuationRequests;
   return ProviderAdapter.ProviderAdapter.of({
