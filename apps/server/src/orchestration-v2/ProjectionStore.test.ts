@@ -10572,6 +10572,16 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         switchAccountsSince: DateTime.subtract(now, { minutes: 1 }),
       })).find((row) => row.id === threadId);
       assert.deepEqual(retry?.modelSelection, { ...original.modelSelection, options });
+      // A model the user picked after the failure is kept.
+      yield* sql`UPDATE orchestration_v2_projection_threads
+        SET payload_json = json_set(payload_json, '$.modelSelection.model', 'picked-model')
+        WHERE thread_id = ${threadId}`;
+      const repicked = (yield* store.getLimitRecoveryCandidates({
+        ...recoveryOptions,
+        switchAccountsSince: DateTime.subtract(now, { minutes: 1 }),
+      })).find((row) => row.id === threadId);
+      assert.equal(repicked?.modelSelection.model, "picked-model");
+      assert.deepEqual(repicked?.modelSelection.options, defaults);
       yield* sql`UPDATE orchestration_v2_projection_threads
         SET payload_json = ${originalRow!.payload_json} WHERE thread_id = ${threadId}`;
       yield* applyRun("failed");

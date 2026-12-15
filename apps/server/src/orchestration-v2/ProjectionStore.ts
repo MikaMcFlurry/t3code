@@ -6899,6 +6899,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           if (summary.lastErrorClass !== "usage_limit") continue;
           const refusedSource =
             !options.activeLimitsOnly && row.refusals > 0 ? row.continuation_of_run_id : null;
+          // The thread can already carry different options for its next send. Keep the failed
+          // run's options for the same model, but a model the user picked since then wins.
           const failedRun = yield* decodeRunPayload(row.run_payload_json);
           candidates.push({
             projectId: thread.projectId,
