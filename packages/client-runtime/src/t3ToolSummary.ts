@@ -1505,6 +1505,15 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "usage-reset-plan":
+      label = done ? "Planned usage resets" : "Tried to plan usage resets";
+      break;
+    case "usage-forecast-add":
+      label = done ? "Added a usage forecast" : "Tried to add a usage forecast";
+      break;
+    case "usage-forecast-remove":
+      label = done ? "Removed a usage forecast" : "Tried to remove a usage forecast";
+      break;
     case "project-list": {
       const count = selected.length;
       label = done
