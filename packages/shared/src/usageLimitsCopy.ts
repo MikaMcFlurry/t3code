@@ -197,7 +197,7 @@ export function formatResetsIn(
 export function describeUsageHeadroom(
   headroom: ProviderUsageHeadroom,
   now: number,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): string {
   const describe = (window: UsageHeadroomWindow) => {
     const { label, remaining: left } = window;
