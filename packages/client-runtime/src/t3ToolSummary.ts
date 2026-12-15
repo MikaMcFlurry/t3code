@@ -1459,6 +1459,9 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "desktop-control":
+      label = done ? "Used the desktop" : "Tried to use the desktop";
+      break;
     case "worktree-list": {
       const count = selected.length;
       label = done
