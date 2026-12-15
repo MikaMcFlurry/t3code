@@ -800,10 +800,15 @@ describe("limitSwitchCommand", () => {
     });
   });
 
-  it("switches an agent to business-3 with the same options after an early weekly reset", () => {
+  it.each([
+    "workspace_owner_credits_depleted",
+    "workspace_member_credits_depleted",
+    "workspace_owner_usage_limit_reached",
+    "workspace_member_usage_limit_reached",
+  ])("skips a workspace reporting %s despite free windows", (reason) => {
     const at = "2026-12-14T14:53:00Z";
     const source = codexAccount("codex-business-2", at, 100);
-    const personal = codexAccount("codex", at, 100, Date.parse("2026-12-14T15:49:00Z"));
+    const personal = codexAccount("codex", at, 0, weeklyReset, reason);
     const blocked = codexAccount("codex-business-3", "2026-12-14T06:17:00Z", 100);
     const recovered = codexAccount(
       "codex-business-3",
