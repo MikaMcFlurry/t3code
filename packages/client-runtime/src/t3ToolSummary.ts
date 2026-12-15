@@ -1794,6 +1794,9 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "environment-load":
+      label = done ? "Checked environment load" : "Tried to check environment load";
+      break;
     case "environment-links": {
       const count = selected.length;
       label = done
