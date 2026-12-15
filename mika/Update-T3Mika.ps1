@@ -48,9 +48,12 @@ try {
   if (Test-Path (Join-Path $rrTemp 'mika\rr-cache')) {
     Get-ChildItem (Join-Path $rrTemp 'mika\rr-cache') -Directory | ForEach-Object {
       $target = Join-Path $gitCommon "rr-cache\$($_.Name)"
-      if (-not (Test-Path (Join-Path $target 'postimage'))) {
+      # One conflict id can have multiple resolutions (postimage, postimage.1, ...).
+      foreach ($post in Get-ChildItem $_.FullName -File -Filter 'postimage*') {
+        if (Test-Path (Join-Path $target $post.Name)) { continue }
+        $pre = Join-Path $post.DirectoryName ($post.Name -replace '^postimage', 'preimage')
         New-Item -ItemType Directory -Force $target | Out-Null
-        Copy-Item (Join-Path $_.FullName '*') $target -Force
+        Copy-Item -LiteralPath $pre, $post.FullName -Destination $target -Force
       }
     }
   }

@@ -120,7 +120,9 @@ Die Branches starten alle von upstream main und berühren teils dieselben Stelle
 merged sie mit rerere; die einmal gelösten Konflikte liegen in `mika/rr-cache` (Kopie von
 `.git/rr-cache/<id>/preimage` und `postimage`) und werden vor dem Mergen eingespielt. Neue
 Merge-Konflikte: von Hand lösen, committen, dann die neuen Einträge aus `.git/rr-cache` (nur die mit
-`postimage`) nach `mika/rr-cache` kopieren und auf `mika/tooling` committen.
+`postimage`) nach `mika/rr-cache` kopieren und auf `mika/tooling` committen. Gibt es mehrere
+Lösungen für dieselbe ID, auch die nummerierten Paare wie `preimage.1` und `postimage.1`
+übernehmen. Das Update ergänzt fehlende Paare und behält vorhandene Lösungen.
 
 - `agentContextBudget.json` (gemessene Byte-Zahlen) merged mit dem Treiber `t3mika-keep`: mika/main
   behält seinen Wert, der Budget-Test schlägt auf mika/main deshalb fehl. Das ist erwartet.
