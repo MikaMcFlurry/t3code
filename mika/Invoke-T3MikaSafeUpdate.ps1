@@ -90,7 +90,7 @@ try {
     Write-Log "Vorbereitung (upstream $($upstream.Substring(0,10)), mika/main $($current.Substring(0,10)))"
     $conflict = $false
     try {
-      & (Join-Path $PSScriptRoot 'Update-T3Mika.ps1') -NoBuild *>> $log
+      & (Join-Path $PSScriptRoot 'Update-T3Mika.ps1') -NoBuild -PublishedFallback *>> $log
     } catch {
       $conflict = $true
       Set-Content $failedFile $upstream
