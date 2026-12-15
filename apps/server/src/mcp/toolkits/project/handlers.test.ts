@@ -978,7 +978,7 @@ it.effect("a launch onto a pinned base still refuses a branch an existing branch
     const launched: Array<ThreadLaunch.ThreadLaunchInput> = [];
     const pinnedCommit = "0123456789abcdef0123456789abcdef01234567";
     const checked: Array<ThreadLaunch.ThreadLaunchInput["workspaceStrategy"]> = [];
-    const { projectId, dependencies } = yield* clientLaunchHarness({
+    const { projectId, call } = yield* clientLaunchHarness({
       runtimeModeCeiling: "auto",
       launched,
       resolveWorktreeBase: ({ workspaceStrategy }) =>
@@ -995,19 +995,12 @@ it.effect("a launch onto a pinned base still refuses a branch an existing branch
         );
       },
     });
-    const toolkit = yield* ProjectToolkit.pipe(
-      Effect.provide(
-        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
-      ),
-    );
-    const refused = (yield* toolkit
-      .handle("t3_thread_launch", {
-        title: "Fix",
-        projectId,
-        workspaceStrategy: { type: "worktree", baseRef: "main", branch: "werkstatt/baseline" },
-        pinBase: {},
-      })
-      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies))).at(-1)?.result;
+    const refused = (yield* call("t3_thread_launch", {
+      title: "Fix",
+      projectId,
+      workspaceStrategy: { type: "worktree", baseRef: "main", branch: "werkstatt/baseline" },
+      pinBase: {},
+    })).at(-1)?.result;
 
     expect(refused).toMatchObject({ code: "invalid_request" });
     // The branch is checked against the commit the base was pinned to, not the moving ref.
@@ -1021,7 +1014,7 @@ it.effect("a launch onto a pinned base still refuses a branch an existing branch
       },
     ]);
     expect(launched).toHaveLength(0);
-  }),
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
 it.effect("a client that is not a linked environment cannot import a thread", () =>
