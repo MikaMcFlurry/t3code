@@ -53,7 +53,7 @@ export function composerSendRefusalToast(
     readonly isServerThread: boolean;
     readonly onStopBackgroundWork: (threadRef: ScopedThreadRef) => void;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ) {
   const refusal = composerSendRefusal(input.message, resolve);
   const { threadRef } = input;
