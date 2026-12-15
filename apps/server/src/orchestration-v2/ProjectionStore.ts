@@ -6535,11 +6535,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           readonly payload_json: string;
           readonly run_id: string;
           readonly completed_at: string | null;
+          readonly run_payload_json: string;
           readonly failure_payload_json: string;
           readonly last_error: string | null;
         }>`
           SELECT t.payload_json, r.run_id, r.completed_at,
-            item.payload_json AS failure_payload_json,
+            r.payload_json AS run_payload_json, item.payload_json AS failure_payload_json,
             (
               SELECT json_extract(session.payload_json, '$.lastError')
               -- Keep bindings outermost: one provider instance can hold every session.
@@ -6659,10 +6660,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             row.last_error,
           );
           if (summary.lastErrorClass !== "usage_limit") continue;
+          // The thread can already carry different options for its next send.
+          const failedRun = yield* decodeRunPayload(row.run_payload_json);
           candidates.push({
             id: thread.id,
             projectId: thread.projectId,
-            modelSelection: thread.modelSelection,
+            modelSelection: failedRun.modelSelection,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
             usageLimitResetAt: summary.usageLimitResetAt,
