@@ -6663,13 +6663,15 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             row.last_error,
           );
           if (summary.lastErrorClass !== "usage_limit") continue;
-          // The thread can already carry different options for its next send.
+          // The thread can already carry different options for its next send. Keep the failed
+          // run's options for the same model, but a model the user picked since then wins.
           const failedRun = yield* decodeRunPayload(row.run_payload_json);
           candidates.push({
             id: thread.id,
             projectId: thread.projectId,
             modelSelection:
-              thread.modelSelection.instanceId === failedRun.providerInstanceId
+              thread.modelSelection.instanceId === failedRun.providerInstanceId &&
+              thread.modelSelection.model === failedRun.modelSelection.model
                 ? failedRun.modelSelection
                 : thread.modelSelection,
             status: "failed",
