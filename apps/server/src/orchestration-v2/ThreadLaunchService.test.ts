@@ -23,6 +23,7 @@ import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.t
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import type * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
+import * as GitWorkflow from "../git/GitWorkflowService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import {
@@ -53,7 +54,10 @@ const codexAdapter: ProviderAdapter.ProviderAdapter["Service"] = {
 };
 
 interface LaunchFixtureOptions {
-  readonly git?: GitVcsDriver.GitVcsDriver["Service"];
+  readonly git?: Pick<
+    GitWorkflow.GitWorkflowService["Service"],
+    "createWorktree" | "fetchWorktreeBaseCommit"
+  >;
   readonly workspaceRoot: string;
   readonly runSetup?: ProjectSetupScriptRunner.ProjectSetupScriptRunner["Service"]["runForThread"];
   readonly taskFolders?: Layer.Layer<TaskFolders.TaskFolders>;
@@ -88,6 +92,12 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
   });
   const overrides = Layer.mergeAll(
+    Layer.effect(
+      GitWorkflow.GitWorkflowService,
+      Effect.map(GitWorkflow.GitWorkflowService, (service) =>
+        GitWorkflow.GitWorkflowService.of({ ...service, ...options.git }),
+      ),
+    ),
     Layer.effect(
       ProjectService.ProjectService,
       Effect.map(ProjectService.ProjectService, (service) =>
@@ -138,13 +148,7 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
       ),
     ),
   ).pipe(Layer.provideMerge(base));
-  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(
-    Layer.provideMerge(
-      options.git
-        ? Layer.merge(overrides, Layer.succeed(GitVcsDriver.GitVcsDriver, options.git))
-        : overrides,
-    ),
-  );
+  const layerLaunch = Layer.fresh(ThreadLaunch.layer).pipe(Layer.provideMerge(overrides));
   return {
     setupCalls,
     layer: Layer.merge(layerLaunch, EffectOutbox.layer.pipe(Layer.provide(overrides))),
@@ -1134,7 +1138,6 @@ const pinnedHarness = Effect.fn("pinnedHarness")(function* (repos: PinnedReposit
   const harness = makeLaunchFixture({
     workspaceRoot: target,
     git: {
-      ...git,
       fetchWorktreeBaseCommit: (input) =>
         Ref.update(fetches, (count) => count + 1).pipe(
           Effect.andThen(git.fetchWorktreeBaseCommit(input)),
