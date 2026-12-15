@@ -1689,6 +1689,15 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "skill-list":
+      label = done ? "Listed central skills" : "Tried to list central skills";
+      break;
+    case "skill-install":
+      label = done ? "Installed a central skill" : "Tried to install a central skill";
+      break;
+    case "skill-remove":
+      label = done ? "Removed a central skill" : "Tried to remove a central skill";
+      break;
     case "mcp-server-list": {
       const count = selected.length;
       label = done
