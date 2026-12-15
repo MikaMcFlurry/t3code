@@ -57,6 +57,9 @@ export type T3McpToolSummaryAction =
   | "environment-update"
   | "theme-read"
   | "theme-set"
+  | "skill-list"
+  | "skill-install"
+  | "skill-remove"
   | "mcp-server-list"
   | "mcp-server-update"
   | "mcp-server-remove"
@@ -449,6 +452,12 @@ const T3_MCP_TOOL_DEFINITIONS = {
   ),
   t3_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   t3_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
+  t3_skill_list: tool(["List", "Listing", "Listed", "central skills"], "skill-list"),
+  t3_skill_install: tool(
+    ["Install", "Installing", "Installed", "a central skill"],
+    "skill-install",
+  ),
+  t3_skill_remove: tool(["Remove", "Removing", "Removed", "a central skill"], "skill-remove"),
   t3_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),
   t3_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],
