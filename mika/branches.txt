@@ -48,4 +48,6 @@ mika/pr-24347
 mika/stale-handoff-footer
 # Usage-limit auto-resume and limit snoozes react when the blocking window resets early (reset credit,
 # provider refresh), upstream issue #22307. Upstream PR candidate; competing upstream PR #47007.
-mika/limit-resume-early-reset
+# Paused 2026-12-18: its merge with mika/limit-ledger-reset conflicts and stopped the nightly since
+#   2026-12-16. Auto-resume and limit snoozes are off here, so it changes nothing locally until resolved.
+# mika/limit-resume-early-reset
