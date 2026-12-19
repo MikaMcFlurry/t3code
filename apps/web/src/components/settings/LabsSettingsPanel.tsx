@@ -123,6 +123,7 @@ function LabsSettings() {
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
+        <ModelPickerUsageRow />
         {/* Clerk is only mounted when this build has T3 Connect. */}
         {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
         <WorkflowsRow />
@@ -251,6 +252,28 @@ function ThreadPopoutWindowsRow() {
             updateSettings({ threadPopoutWindowsEnabled: Boolean(checked) })
           }
           aria-label={gt`Thread pop-out windows`}
+        />
+      }
+    />
+  );
+}
+
+function ModelPickerUsageRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      {...searchableSetting("model-picker-usage")}
+      description={gt`Show each account's remaining 5-hour and weekly limits in the model picker, with a countdown to each reset.`}
+      control={
+        <Switch
+          checked={settings.modelPickerUsageEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ modelPickerUsageEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Usage in the model picker`}
         />
       }
     />
