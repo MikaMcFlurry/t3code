@@ -592,7 +592,7 @@ it.live(
             });
             const fullSettled = yield* preparationSettled(full.threadId);
             assert.equal(fullSettled.runs[0]?.status, "starting");
-            assert.equal(yield* readRan, "create\n");
+            assert.equal((yield* readRan).trimEnd(), "create");
             assert.equal(fixture.setupCalls.length, 1);
           }).pipe(Effect.provide(fixture.layer));
         }).pipe(Effect.provide(layerTaskFolders));
@@ -1141,7 +1141,9 @@ it.effect("an MCP attachment send moves off an account that is out of usage", ()
     yield* fs.writeFile(pendingPath, new Uint8Array([1, 2, 3, 4]));
 
     // The path t3_thread_send_attachments takes.
-    const sent = yield* ThreadMessageIntake.sendToThread({
+    const sendAttachments = yield* ThreadMessageIntake.makeAttachmentSender;
+    const sent = yield* sendAttachments({
+      retryable: false,
       commandId: CommandId.make("command:mcp-send:attachments"),
       projectId,
       threadId: created.threadId,
@@ -1154,6 +1156,8 @@ it.effect("an MCP attachment send moves off an account that is out of usage", ()
     });
     // Another account of the same model, as the agent picked it.
     assert.deepEqual(sent.run.modelSelection, personal);
+    assert.isTrue("message" in sent);
+    if (!("message" in sent)) return;
     assert.equal(sent.message.attachments.length, 1);
     assert.notEqual(sent.message.attachments[0]?.id, attachment.id);
   }).pipe(Effect.provide(Layer.mergeAll(harness.layer, layerFiles)));
