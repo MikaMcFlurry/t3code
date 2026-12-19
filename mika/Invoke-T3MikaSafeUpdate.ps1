@@ -165,8 +165,12 @@ try {
   vp i *>> $log
   if ($LASTEXITCODE -eq 0) { vp run build:desktop *>> $log }
   if ($LASTEXITCODE -eq 0) {
-    if (-not $SkipPrep) { Publish-T3MikaBuild $after *>> $log }
+    # Record the build first: a failed push (offline, stale lease) must not rebuild every 30 minutes.
     Set-Content $stateFile $after
+    if (-not $SkipPrep) {
+      try { Publish-T3MikaBuild $after *>> $log }
+      catch { Write-Log "WARNUNG: Push von $($after.Substring(0,10)) fehlgeschlagen: $_" }
+    }
     Write-Log "Update fertig: mika/main $($after.Substring(0,10))"
   } else {
     Write-Log "FEHLER beim Bauen von $($after.Substring(0,10)) -> baue letzten funktionierenden Stand $($before.Substring(0,10))"
