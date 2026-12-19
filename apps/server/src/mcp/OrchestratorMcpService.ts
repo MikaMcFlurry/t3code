@@ -4288,18 +4288,34 @@ const make = Effect.gen(function* () {
       const limit = input.limit ?? DEFAULT_THREAD_READ_LIMIT;
       const maxChars = input.maxCharsPerItem ?? DEFAULT_THREAD_ITEM_MAX_CHARS;
       const newestFirst = input.beforePosition !== undefined || input.afterPosition === undefined;
-      const visible = yield* threadManagement
-        .getTimelinePage(shell.id, {
-          ...(input.afterPosition === undefined ? {} : { afterPosition: input.afterPosition }),
-          ...(newestFirst
-            ? { beforePosition: input.beforePosition ?? Number.POSITIVE_INFINITY }
-            : {}),
-          limit,
-          view,
-          ...(input.itemId === undefined ? {} : { itemId: input.itemId }),
-        })
-        .pipe(Effect.mapError(threadManagementFailure));
-      const { itemId } = input;
+      // Resolve the id through the projection's run/type filters. Read the actual
+      // item through the usual timeline path for visibility and text pagination.
+      const errorId =
+        input.errorRunId === undefined
+          ? undefined
+          : (yield* threadManagement
+              .getThreadRecords(shell.id, ["turnItems"], {
+                turnItemRunId: input.errorRunId,
+                turnItemTypes: ["error"],
+              })
+              .pipe(Effect.mapError(threadManagementFailure))).turnItems.at(-1)?.id;
+      const itemId = errorId ?? input.itemId;
+      const visible =
+        input.errorRunId !== undefined && errorId === undefined
+          ? { items: [], totalItems: 0, hasEarlier: false, hasMore: false }
+          : yield* threadManagement
+              .getTimelinePage(shell.id, {
+                ...(input.afterPosition === undefined
+                  ? {}
+                  : { afterPosition: input.afterPosition }),
+                ...(newestFirst
+                  ? { beforePosition: input.beforePosition ?? Number.POSITIVE_INFINITY }
+                  : {}),
+                limit,
+                view,
+                ...(itemId === undefined ? {} : { itemId }),
+              })
+              .pipe(Effect.mapError(threadManagementFailure));
       const exactActivity = view === "activity" && itemId !== undefined;
       let timeline = visible;
       if (

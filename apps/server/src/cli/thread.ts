@@ -751,14 +751,27 @@ const runResultText = Effect.fn("cli.thread.runResultText")(function* (
 });
 
 /** The latest run's last error once it ended without completing, else null. */
-const latestRunError = Effect.fn("cli.thread.latestRunError")(function* (
+export const latestRunError = Effect.fn("cli.thread.latestRunError")(function* (
   tools: ThreadTools,
   thread: Pick<OrchestratorMcpThreadDetail, "threadId" | "status" | "latestRunId">,
 ) {
   const { status, latestRunId } = thread;
   if (latestRunId === null || status === "idle" || status === "completed") return null;
   if (!TERMINAL_RUN_STATUSES.has(status)) return null;
-  return yield* runResultText(tools, thread.threadId, latestRunId, "error");
+  const { items } = yield* tools.call(
+    "t3_thread_read",
+    {
+      threadId: thread.threadId,
+      errorRunId: latestRunId,
+      view: "activity",
+      limit: 1,
+      runLimit: 1,
+      maxCharsPerItem: READ_ITEM_MAX_CHARS,
+    },
+    OrchestratorMcpThreadReadResult,
+  );
+  const error = items.findLast((item) => item.type === "error" && item.runId === latestRunId);
+  return error === undefined ? null : yield* readFullText(tools, thread.threadId, error);
 });
 
 type WaitOutcome =
