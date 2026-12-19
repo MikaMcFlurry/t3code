@@ -3364,7 +3364,7 @@ const layerWsRpc = (
           | ServerConfig.ServerConfig
           | ServerSettings.ServerSettingsService
           | ProviderRegistry.ProviderRegistry
-        | DocumentText.DocumentText
+          | DocumentText.DocumentText
         >();
         const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
         const projectStore = yield* ProjectStore.ProjectStoreV2;

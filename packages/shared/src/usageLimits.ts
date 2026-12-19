@@ -144,8 +144,6 @@ function blockingUsageWindow(
       return exhausted.find(
         (window) => !window.id.startsWith("go_") || model.startsWith("opencode-go/"),
       );
-    case "claudeAgent":
-      return exhausted.find((window) => claudeWindowLimitsModel(window, model, windows));
     default:
       return exhausted[0];
   }
