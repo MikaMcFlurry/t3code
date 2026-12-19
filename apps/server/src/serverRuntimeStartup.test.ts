@@ -402,6 +402,7 @@ const layerStartupDependencies = (options: {
                 instanceId: input.modelSelection.instanceId,
               }),
             )),
+        resolveWorktreeBase: () => Effect.die("unexpected worktree base resolution"),
         checkWorktreeBase: () => Effect.void,
         isNonGitProject: () => Effect.succeed(false),
         childWorktreeRepositories: () => Effect.undefined,
