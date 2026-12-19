@@ -106,7 +106,7 @@ function Sync-T3MikaFromOrigin([switch]$RequireFetch) {
     }
     if ($adopt) {
       git branch -f $branch $theirs 2>$null
-      if ($LASTEXITCODE -ne 0) { Write-Warning "$branch ist woanders ausgecheckt; nicht übernommen." }
+      if ($LASTEXITCODE -ne 0) { Write-Warning "$branch ist woanders ausgecheckt; nicht Ã¼bernommen." }
     }
   }
 }
@@ -143,4 +143,16 @@ function Get-T3MikaPublishedSnapshot([string[]]$Branches, [string[]]$PrHeads) {
     if ($LASTEXITCODE -ne 0) { return }
   }
   return @{ Base = $base; Heads = $heads; Main = $main }
+}
+
+function Publish-T3MikaBuild([string]$Built) {
+  $file = Join-Path (git rev-parse --git-common-dir) 't3mika-pending.json'
+  if (-not (Test-Path $file)) { return }
+  $plan = Get-Content $file -Raw | ConvertFrom-Json
+  if ($plan.Result -ne $Built -or (git rev-parse HEAD) -ne $Built) { return }
+  $leases = $plan.Leases
+  $specs = $plan.Specs
+  git push -q --atomic @leases origin @specs
+  if ($LASTEXITCODE) { throw "Push von $Built fehlgeschlagen." }
+  Remove-Item -LiteralPath $file
 }

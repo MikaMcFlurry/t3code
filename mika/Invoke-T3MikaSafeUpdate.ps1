@@ -52,7 +52,7 @@ if ($Register) {
     -ExecutionTimeLimit (New-TimeSpan -Hours 2)
   Register-ScheduledTask -TaskName 'T3 Mika Safe Update' -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
-  Write-Host 'Geplanter Task "T3 Mika Safe Update" registriert (täglich ab 03:30, alle 30 min bis 07:30).'
+  Write-Host 'Geplanter Task "T3 Mika Safe Update" registriert (tÃ¤glich ab 03:30, alle 30 min bis 07:30).'
   return
 }
 
@@ -163,8 +163,9 @@ try {
   # Install while the app is closed: its electron.exe lives in node_modules. Upstream adds or
   # bumps dependencies often, and a build on a stale node_modules fails.
   vp i *>> $log
-  vp run build:desktop *>> $log
+  if ($LASTEXITCODE -eq 0) { vp run build:desktop *>> $log }
   if ($LASTEXITCODE -eq 0) {
+    if (-not $SkipPrep) { Publish-T3MikaBuild $after *>> $log }
     Set-Content $stateFile $after
     Write-Log "Update fertig: mika/main $($after.Substring(0,10))"
   } else {

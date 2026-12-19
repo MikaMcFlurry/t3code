@@ -143,7 +143,9 @@ er den normalen Merge mit den festgehaltenen Remote-Commits. Der ältere PR-Bran
 Bei abweichendem lokalem `mika/main`, gemischten Basen oder Merge-Konflikten bleibt der bisherige
 Stand erhalten. Ein geänderter Ersatzstand wird nur als `mika/main` mit expliziter Lease veröffentlicht.
 Die Konfliktmeldung bleibt bestehen. Für den Build gelten die üblichen Leerlauf- und Rückfallregeln.
-Bei erfolgreichem Rebase werden die Branches zusammen mit dem fertigen Merge atomar veröffentlicht.
+Erst nach erfolgreichem Desktop-Build werden die Branches zusammen mit dem gebauten Merge atomar veröffentlicht.
+Bei `-NoBuild` bleibt der Stand mit den erwarteten Remote-Commits in `t3mika-pending.json` im Git-Verzeichnis.
+SafeUpdate veröffentlicht ihn auch nach einer Leerlaufpause nur für genau den gebauten Commit. `-NoPush` verwirft den Plan.
 Der manuelle Aufruf ohne `-PublishedFallback` stoppt weiterhin beim Rebase-Konflikt.
 
 ## Automatische Updates
