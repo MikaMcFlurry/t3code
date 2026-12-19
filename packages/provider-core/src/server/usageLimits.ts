@@ -144,7 +144,11 @@ export function applyUsageLimitsUpdate(input: {
   }
   const unavailable =
     previous === undefined ? { reason: "probeFailed" as const } : previous.unavailable;
-  const limits = makeUsageLimits({ checkedAt: input.checkedAt, windows: merged.values(), workspaceCreditsDepleted: depleted });
+  const limits = makeUsageLimits({
+    checkedAt: input.checkedAt,
+    windows: merged.values(),
+    workspaceCreditsDepleted: depleted,
+  });
   const probe = previous && probes.get(previous.windows);
   probes.set(limits.windows, probe === undefined ? (previous ?? null) : probe);
   return {

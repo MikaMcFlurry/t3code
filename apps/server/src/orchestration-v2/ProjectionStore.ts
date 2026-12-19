@@ -268,11 +268,13 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "updatedAt"
   | "limitRecovery"
   | "snoozedUntil"
-> & Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
-  /** Set when the latest run is a continuation the provider refused with no later reset. */
-  readonly refusedContinuationOfRunId?: RunId;
-  readonly latestRunProviderInstanceId: ProviderInstanceId;
-};
+> &
+  Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
+    /** Set when the latest run is a continuation the provider refused with no later reset. */
+    readonly refusedContinuationOfRunId?: RunId;
+    readonly workspaceOutOfCredits?: true;
+    readonly latestRunProviderInstanceId: ProviderInstanceId;
+  };
 
 type LimitRecoveryRow = ProjectionLimitRecoveryCandidate & { readonly latestRunModel: string };
 
@@ -6742,9 +6744,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     const getLimitRecoveryCandidates = Effect.fn("ProjectionStore.getLimitRecoveryCandidates")(
       function* (options: Parameters<ProjectionStoreV2Shape["getLimitRecoveryCandidates"]>[0]) {
-        const recentSwitch = options.switchAccountsSince === undefined || options.activeLimitsOnly
-          ? sql`0`
-          : sql`(
+        const recentSwitch =
+          options.switchAccountsSince === undefined || options.activeLimitsOnly
+            ? sql`0`
+            : sql`(
               julianday(COALESCE(r.completed_at, r.requested_at)) >= julianday(${DateTime.formatIso(options.switchAccountsSince)})
               AND (json_extract(item.payload_json, '$.failure.resetAt') IS NULL
                 OR julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)}))
@@ -6906,6 +6909,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             projectId: thread.projectId,
             createdBy: thread.createdBy,
             latestRunProviderInstanceId: failedRun.providerInstanceId,
+            ...(item.type === "error" && /workspace is out of credits/i.test(item.failure.message)
+              ? { workspaceOutOfCredits: true as const }
+              : {}),
             modelSelection:
               thread.modelSelection.instanceId === failedRun.providerInstanceId &&
               thread.modelSelection.model === failedRun.modelSelection.model

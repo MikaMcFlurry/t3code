@@ -49,6 +49,8 @@ export const ServerProviderUsageLimits = Schema.Struct({
   windows: ForwardCompatibleArray(ServerProviderUsageWindow),
   /** Workspace credits can run out while the plan windows still show headroom. */
   workspaceCreditsDepleted: Schema.optional(Schema.Boolean),
+  /** Only a positive credit probe, never the timestamp of a partial window update. */
+  workspaceCreditsAvailableAt: Schema.optional(IsoDateTime),
   /** A $0 monthly spend cap has no percentage, so it cannot be a window. */
   zeroSpendCap: Schema.optional(Schema.Boolean),
   credentialFingerprint: Schema.optional(TrimmedNonEmptyString),

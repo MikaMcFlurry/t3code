@@ -10472,8 +10472,16 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
       const limitThread = (yield* store.getThreadProjection(threadId)).thread;
       const activeLimits = { now, autoResume: false, snooze: false, activeLimitsOnly: true };
       yield* sql`UPDATE orchestration_v2_projection_turn_items
-        SET payload_json = json_set(payload_json, '$.failure.resetAt', NULL)
+        SET payload_json = json_set(payload_json, '$.failure.resetAt', NULL,
+          '$.failure.message', 'Your workspace is out of credits')
         WHERE turn_item_id = ${limitItem.id}`;
+      const creditFailure = (yield* store.getLimitRecoveryCandidates({
+        now,
+        autoResume: false,
+        snooze: false,
+        switchAccountsSince: DateTime.subtract(now, { minutes: 10 }),
+      })).find((row) => row.id === threadId);
+      assert.isTrue(creditFailure?.workspaceOutOfCredits);
       assert.isTrue(
         (yield* store.getLimitRecoveryCandidates(activeLimits)).some((row) => row.id === threadId),
       );
@@ -10483,7 +10491,8 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         ),
       );
       yield* sql`UPDATE orchestration_v2_projection_turn_items
-        SET payload_json = json_set(payload_json, '$.failure.resetAt', ${limitItem.failure.resetAt})
+        SET payload_json = json_set(payload_json, '$.failure.resetAt', ${limitItem.failure.resetAt},
+          '$.failure.message', ${limitItem.failure.message})
         WHERE turn_item_id = ${limitItem.id}`;
       for (const archivedAt of [now, null]) {
         yield* store.apply({
