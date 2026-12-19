@@ -228,6 +228,10 @@ const returnAfterLimitSwitch = Effect.fn("ThreadMessageIntake.returnAfterLimitSw
     .getLatestLimitSwitch(command.threadId)
     .pipe(Effect.orElseSucceed(() => null));
   if (latest === null || latest.busy) return null;
+  if (
+    (AccountLimits.accountLimits(choice.providers).get(latest.origin.instanceId) ?? 0) > choice.now
+  )
+    return null;
   return limitSwitchReturnSelection({
     ...choice,
     projectId,

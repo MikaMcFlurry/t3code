@@ -21,6 +21,7 @@ export interface CodexRateLimitSnapshot {
   readonly limitId?: string | null;
   readonly planType?: string | null;
   readonly rateLimitReachedType?: string | null;
+  readonly credits?: { readonly hasCredits: boolean; readonly unlimited: boolean } | null;
   readonly primary?: CodexRateLimitWindow | null;
   readonly secondary?: CodexRateLimitWindow | null;
   readonly individualLimit?: {
@@ -141,6 +142,10 @@ export function codexRateLimitsToLimits(input: {
       windows,
       workspaceCreditsDepleted: workspaceCreditsDepleted(snapshot.rateLimitReachedType),
     }),
+    ...(!workspaceCreditsDepleted(snapshot.rateLimitReachedType) &&
+    (snapshot.credits?.hasCredits || snapshot.credits?.unlimited)
+      ? { workspaceCreditsAvailableAt: input.checkedAt }
+      : {}),
     ...(resetCredits ? { resetCredits } : {}),
   };
 }

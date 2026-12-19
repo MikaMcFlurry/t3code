@@ -88,6 +88,7 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
 
     const workerDeps = Layer.mergeAll(
       baseRuntime,
+      databaseLayer,
       observedProjectionStore,
       ProviderRegistry.layerEmpty,
       Scheduler.layer,
@@ -268,7 +269,7 @@ describe("limitRecoveryCommand arming", () => {
               }),
             ),
           ),
-        ).pipe(Layer.provideMerge(base));
+        ).pipe(Layer.provideMerge(base), Layer.provide(SqlitePersistence.layerMemory));
 
         yield* Effect.gen(function* () {
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;
@@ -535,6 +536,7 @@ const withSweeps = (
     );
     const layer = Layer.mergeAll(
       runtime,
+      SqlitePersistence.layerMemory,
       Scheduler.layer,
       ProviderRegistry.layerEmpty,
       ServerSettings.layerTest(settings),
@@ -579,7 +581,9 @@ const withSweeps = (
           getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
             Effect.sync(() => {
               queries++;
-              return switchAccountsSince ? [candidate] : [];
+              return switchAccountsSince
+                ? [{ ...candidate, latestRunModel: candidate.modelSelection.model }]
+                : [];
             }),
           getLimitRecoveryWakeAt: () => Effect.succeed(null),
         })),
@@ -655,6 +659,43 @@ describe("limit recovery sweeps", () => {
 });
 
 describe("AccountLimits", () => {
+  it.effect("retains a workspace credit failure across restarts until a confirmed refill", () =>
+    Effect.gen(function* () {
+      const account = codexAccount("workspace", "2026-12-14T06:18:00Z", 5);
+      const { instanceId } = account;
+      const flush = yield* AccountLimits.openCreditLedger;
+      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs);
+      yield* flush;
+      AccountLimits.resetForTests();
+      const save = yield* AccountLimits.openCreditLedger;
+      AccountLimits.expireAccountLimits(businessFailure.failedAtMs + 24 * HOUR_MS);
+      assert.isTrue(AccountLimits.accountLimits([account]).has(instanceId));
+      const funded = (checkedAt: string) => ({
+        ...account,
+        usageLimits: codexRateLimitsToLimits({
+          checkedAt,
+          snapshot: { credits: { hasCredits: true, unlimited: false } },
+        }),
+      });
+      assert.isTrue(AccountLimits.accountLimits([funded("2026-12-14T06:16:00Z")]).has(instanceId));
+      assert.isFalse(AccountLimits.accountLimits([funded("2026-12-15T07:00:00Z")]).has(instanceId));
+      yield* save;
+      AccountLimits.resetForTests();
+      const saveAfterRestart = yield* AccountLimits.openCreditLedger;
+      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs);
+      assert.isFalse(AccountLimits.accountLimits([account]).has(instanceId));
+      const failedAt = businessFailure.failedAtMs + 48 * HOUR_MS;
+      AccountLimits.recordCreditFailure(instanceId, failedAt);
+      assert.isTrue(AccountLimits.accountLimits([account]).has(instanceId));
+      yield* saveAfterRestart;
+      AccountLimits.recordAccountRecovery(instanceId, {
+        startedAtMs: failedAt + 1,
+        completedAtMs: failedAt + 2,
+      });
+      assert.isFalse(AccountLimits.accountLimits([account]).has(instanceId));
+    }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+  );
+
   it("does not recover while the same window is still full with a different reset", () => {
     const account = codexAccount("full", "2026-12-14T06:17:00Z", 100);
     AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
@@ -785,6 +826,14 @@ describe("limitSwitchCommand", () => {
   const providers = [claude("claude_work", 40), claude("claude_personal", 20)];
   const input = { providers, settings, nowMs, limitedUntil: new Map<ProviderInstanceId, number>() };
   const justLimited = failedThread(60_000, -HOUR_MS);
+
+  it("reserves each target login once per sweep across different chats", () => {
+    const reserved = new Set<ProviderInstanceId>();
+    const another = { ...justLimited, id: ThreadId.make("thread:second") };
+    assert.isNotNull(limitSwitchCommand(justLimited, { ...input, reserved }));
+    assert.isNull(limitSwitchCommand(another, { ...input, reserved }));
+    assert.isNotNull(limitSwitchCommand(another, { ...input, reserved: new Set() }));
+  });
 
   it("preserves the failed run's options on a same-model account switch", () => {
     const selection = {
