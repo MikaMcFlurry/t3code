@@ -282,6 +282,7 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   Partial<Pick<OrchestrationV2ThreadShell, "createdBy">> & {
     /** Set when the latest run is a continuation the provider refused with no later reset. */
     readonly refusedContinuationOfRunId?: RunId;
+    readonly workspaceOutOfCredits?: true;
     readonly latestRunProviderInstanceId: ProviderInstanceId;
   };
 
@@ -7712,6 +7713,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             projectId: thread.projectId,
             createdBy: thread.createdBy,
             latestRunProviderInstanceId: failedRun.providerInstanceId,
+            ...(item.type === "error" && /workspace is out of credits/i.test(item.failure.message)
+              ? { workspaceOutOfCredits: true as const }
+              : {}),
             modelSelection:
               thread.modelSelection.instanceId === failedRun.providerInstanceId &&
               thread.modelSelection.model === failedRun.modelSelection.model
