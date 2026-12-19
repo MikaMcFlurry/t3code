@@ -516,6 +516,116 @@ describe("Spec: Provider Switch & Context Handoff", () => {
     },
   );
 
+  describe("switching back to a Claude login that still runs background work", () => {
+    let claudeBusy = true;
+    let standingJobsOnly = false;
+    const busyClaude = Story.make({
+      name: "provider-switch-back-busy-claude",
+      defaultModel: claudeModel,
+      providers: {
+        claude: {
+          driver: "claudeAgent",
+          capabilities: { sessions: { supportsMultipleProviderThreadsPerSession: false } },
+          hasPendingBackgroundWork: Effect.sync(() => claudeBusy),
+          describePendingBackgroundWork: Effect.sync(() =>
+            !claudeBusy
+              ? []
+              : standingJobsOnly
+                ? [
+                    {
+                      kind: "background_task" as const,
+                      label: "Scheduled job (CronCreate or /loop)",
+                      persistent: true as const,
+                    },
+                  ]
+                : [{ kind: "subagent" as const, label: "review" }],
+          ),
+        },
+        codex: { driver: "codex" },
+      },
+    });
+    const wake = (threadId: ReturnType<typeof Thread.ref>) =>
+      Thread.queue(threadId, "claude wake", {
+        createdBy: "agent",
+        creationSource: "provider",
+        notification: {
+          source: { kind: "background_task" },
+          outcome: "updated",
+          summary: "Background agent finished",
+        },
+      });
+    // Claude keeps its busy login through a hand-off to Codex; the user then switches back.
+    const handedOffToCodex = (t1: ReturnType<typeof Thread.ref>) => [
+      Story.runningTurn(t1, "claude turn 1"),
+      Story.projection(t1, () => {
+        claudeBusy = true;
+        standingJobsOnly = false;
+      }),
+      Story.when(Thread.queue(t1, "codex turn 2", { modelSelection: codexModel })),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.turnStarts(t1, /codex turn 2/, { provider: busyClaude.providers.codex }),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.when(Thread.switchProvider(t1, claudeModel)),
+      Story.when(Thread.send(t1, "back on claude")),
+      Story.runs(t1, ["completed", "completed", "queued"]),
+    ];
+
+    it.effect("lets the retained session's wake run past the send that waits on it", () => {
+      const t1 = Thread.ref("switch-back-wake");
+      return busyClaude(
+        ...handedOffToCodex(t1),
+        // The wake delivers that session's own output, so waiting on it would never end.
+        Story.when(wake(t1)),
+        Story.call(busyClaude.providers.codex.unloadThread, { threadId: t1 }),
+        Story.succeed(busyClaude.providers.codex.unloadThread),
+        Story.turnStarts(t1, /claude wake/, { provider: busyClaude.providers.claude }),
+        Story.emit(Provider.turnCompleted(t1)),
+        // Claude now holds the conversation again, so the user's send no longer replaces it.
+        Story.turnStarts(t1, /back on claude/, { provider: busyClaude.providers.claude }),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.projection(t1, (p) => {
+          const texts = p.runs.map(
+            (run) => p.messages.find((message) => message.id === run.userMessageId)?.text,
+          );
+          assert.deepEqual(texts.slice(2), ["claude wake", "back on claude"]);
+        }),
+      );
+    });
+
+    it.effect("does not wait on standing jobs that never end", () => {
+      const t1 = Thread.ref("switch-back-standing-jobs");
+      return busyClaude(
+        Story.runningTurn(t1, "claude turn 1"),
+        Story.projection(t1, () => {
+          claudeBusy = true;
+          standingJobsOnly = true;
+        }),
+        Story.when(Thread.queue(t1, "codex turn 2", { modelSelection: codexModel })),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.turnStarts(t1, /codex turn 2/, { provider: busyClaude.providers.codex }),
+        Story.emit(Provider.turnCompleted(t1)),
+        Story.when(Thread.switchProvider(t1, claudeModel)),
+        Story.when(Thread.send(t1, "back on claude")),
+        Story.call(busyClaude.providers.codex.unloadThread, { threadId: t1 }),
+        Story.succeed(busyClaude.providers.codex.unloadThread),
+        Story.turnStarts(t1, /back on claude/, { provider: busyClaude.providers.claude }),
+        Story.emit(Provider.turnCompleted(t1)),
+      );
+    });
+
+    it.effect("stops waiting after ten minutes so the send reports the busy login", () => {
+      const t1 = Thread.ref("switch-back-bounded");
+      return busyClaude(
+        ...handedOffToCodex(t1),
+        Story.advance("9 minutes"),
+        Story.runs(t1, ["completed", "completed", "queued"]),
+        Story.advance("2 minutes"),
+        Story.turnStarts(t1, /back on claude/, { provider: busyClaude.providers.claude }),
+        Story.emit(Provider.turnCompleted(t1)),
+      );
+    });
+  });
+
   it.effect(
     "starts a clean context boundary on freshContext and never leaks earlier runs to a later provider",
     () => {

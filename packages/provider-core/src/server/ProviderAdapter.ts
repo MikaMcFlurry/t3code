@@ -893,6 +893,8 @@ export type ProviderAdapterSubagentOutcome = {
 export type ProviderAdapterV2PendingBackgroundWork = {
   readonly kind: "background_task" | "subagent" | "wake_turn";
   readonly label: string | null;
+  /** A standing job, such as a schedule or a loop, that never ends on its own. */
+  readonly persistent?: true;
 };
 
 export interface ProviderAdapterSessionRuntime {

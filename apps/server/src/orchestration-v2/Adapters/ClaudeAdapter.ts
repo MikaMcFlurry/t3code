@@ -16091,11 +16091,16 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             found.push({
               kind: "background_task",
               label: CLAUDE_SCHEDULED_WAKEUP_TASK.description ?? null,
+              persistent: true,
             });
           }
           // CronCreate and /loop jobs run in this process and end with it.
           if (sessionCronsByNativeThread.has(live.nativeThreadId)) {
-            found.push({ kind: "background_task", label: "Scheduled job (CronCreate or /loop)" });
+            found.push({
+              kind: "background_task",
+              label: "Scheduled job (CronCreate or /loop)",
+              persistent: true,
+            });
           }
           const buffer = (yield* Ref.get(wakeBuffers)).get(live.nativeThreadId);
           const messages = buffer?.messages ?? [];

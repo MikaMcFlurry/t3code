@@ -1357,6 +1357,9 @@ function instanceDisabledForProject(
   return machineInstance !== undefined && !resolveProviderInstanceEnabled(machineInstance);
 }
 
+/** How long a send switching back to a retained, busy login waits before it goes ahead. */
+const RETAINED_SESSION_WAIT_LIMIT_MS = 10 * 60_000;
+
 export function switchNeedsIdleSession(
   session: Pick<OrchestrationV2ProviderSession, "driver" | "providerInstanceId" | "status">,
   origin: ProviderInstanceId | undefined,
@@ -2345,15 +2348,57 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  // A send that switches back to a retained Claude login waits while that login still runs
+  // background work, but not for ever: standing jobs (a schedule, a loop) never end, and after
+  // RETAINED_SESSION_WAIT_LIMIT the send goes ahead, so the provider reports the busy login
+  // with its Stop option instead of the queue waiting silently.
+  const retainedSessionWaits = Effect.fn("Orchestrator.retainedSessionWaits")(function* (
+    session: OrchestrationV2ThreadProjection["providerSessions"][number],
+    providerThreads: OrchestrationV2ThreadProjection["providerThreads"],
+    waitingSince: DateTime.Utc | undefined,
+  ) {
+    if (!(yield* sessionHasBackgroundWork(session, providerThreads))) return false;
+    if (waitingSince !== undefined) {
+      const waitedMs =
+        DateTime.toEpochMillis(yield* DateTime.now) - DateTime.toEpochMillis(waitingSince);
+      if (waitedMs >= RETAINED_SESSION_WAIT_LIMIT_MS) {
+        yield* Effect.logInfo("Queue stops waiting on a retained session's background work", {
+          providerSessionId: session.id,
+          waitedMs,
+        });
+        return false;
+      }
+    }
+    const runtime = yield* providerSessions
+      .get(session.id)
+      .pipe(Effect.orElseSucceed(() => Option.none()));
+    if (Option.isSome(runtime) && runtime.value.describePendingBackgroundWork !== undefined) {
+      const found = yield* runtime.value.describePendingBackgroundWork.pipe(
+        Effect.orElseSucceed(() => []),
+      );
+      if (found.length > 0 && found.every((work) => work.persistent === true)) {
+        yield* Effect.logInfo("Queue does not wait on a retained session's standing jobs", {
+          providerSessionId: session.id,
+          running: found.map(describePendingBackgroundWork),
+        });
+        return false;
+      }
+    }
+    return true;
+  });
+
   // An account switch resumes the replaced session's native thread, so it waits while that
   // session still runs background work. A hand-off or a fresh session leaves the work running.
+  // A provider wake never waits on the retained login it comes from: it delivers that login's
+  // own output, which can be what ends the work, so waiting on it could never end.
   const switchWaitsForBackgroundWork = Effect.fn("Orchestrator.switchWaitsForBackgroundWork")(
     function* (input: {
       readonly projection: OrchestrationV2ThreadProjection;
       readonly activeProviderThread: OrchestrationV2ProviderThread | undefined;
       readonly modelSelection: ModelSelection;
+      readonly providerWake: boolean;
     }) {
-      const { projection, activeProviderThread, modelSelection } = input;
+      const { projection, activeProviderThread, modelSelection, providerWake } = input;
       if (
         activeProviderThread === undefined ||
         activeProviderThread.providerInstanceId === modelSelection.instanceId
@@ -2374,15 +2419,27 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         targetModelSelection: modelSelection,
       });
       for (const session of projection.providerSessions) {
+        const restartsSession =
+          plan.transition.type === "restart_and_resume" &&
+          plan.releaseProviderSessionIds.includes(session.id);
+        if (restartsSession) {
+          if (
+            switchNeedsIdleSession(session, undefined, modelSelection.instanceId, true) &&
+            (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+          ) {
+            return true;
+          }
+          continue;
+        }
         if (
+          !providerWake &&
           switchNeedsIdleSession(
             session,
             activeProviderThread.providerInstanceId,
             modelSelection.instanceId,
-            plan.transition.type === "restart_and_resume" &&
-              plan.releaseProviderSessionIds.includes(session.id),
+            false,
           ) &&
-          (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+          (yield* retainedSessionWaits(session, projection.providerThreads, undefined))
         ) {
           return true;
         }
@@ -3590,7 +3647,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // background-work check below starts the queue again once that work has ended.
       let waitsForSession =
         busySessionIds.size > 0 && switchPlan?.transition.type === "restart_and_resume";
-      if (!freshContext && !waitsForSession) {
+      // Switching back to a retained login waits on its work, within the limits above. A wake
+      // from that login never waits: it is how the login's work reaches the thread.
+      let waitsForRetainedSession = false;
+      const providerWake =
+        queuedMessage !== undefined && isBufferedProviderNotification(queuedMessage);
+      if (!freshContext && !waitsForSession && !providerWake) {
         for (const session of projection.providerSessions) {
           if (
             !switchNeedsIdleSession(
@@ -3602,11 +3664,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           )
             continue;
           if (
-            busySessionIds.has(session.id) ||
-            (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+            yield* retainedSessionWaits(session, projection.providerThreads, queuedRun.requestedAt)
           ) {
             busySessionIds.add(session.id);
             waitsForSession = true;
+            waitsForRetainedSession = true;
             break;
           }
         }
@@ -3624,19 +3686,25 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         backgroundWorkWaits.add(threadId);
         // A later automatic send that keeps the busy session, such as a wake delivering its
         // buffered background results, goes first: it can be what ends the work this send waits
-        // on. A user's sends keep their order.
+        // on. So does a wake from the retained login this send waits on. A user's sends keep
+        // their order.
         const sessionRun =
           options?.queuedRunId === undefined
-            ? queuedRunsInDeliveryOrder(projection).find(
-                (run) =>
-                  run.id !== queuedRun.id &&
-                  run.queueHeld !== true &&
-                  run.freshContext !== true &&
-                  projection.messages.find((message) => message.id === run.userMessageId)
-                    ?.createdBy !== "user" &&
-                  queuedRunModelSelection(projection, run).instanceId ===
-                    activeProviderThread?.providerInstanceId,
-              )
+            ? queuedRunsInDeliveryOrder(projection).find((run) => {
+                if (run.id === queuedRun.id || run.queueHeld === true || run.freshContext === true)
+                  return false;
+                const message = projection.messages.find(
+                  (candidate) => candidate.id === run.userMessageId,
+                );
+                if (message === undefined || message.createdBy === "user") return false;
+                const runInstanceId = queuedRunModelSelection(projection, run).instanceId;
+                return (
+                  runInstanceId === activeProviderThread?.providerInstanceId ||
+                  (waitsForRetainedSession &&
+                    runInstanceId === queuedRun.providerInstanceId &&
+                    isBufferedProviderNotification(message))
+                );
+              })
             : undefined;
         return sessionRun?.id;
       }
@@ -9916,6 +9984,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             projection,
             activeProviderThread,
             modelSelection,
+            providerWake: isBufferedProviderNotification({ ...command, delegatedCompletion }),
           }).pipe(mapDispatchError(command)))))
         ? latestRun
         : undefined;
