@@ -106,7 +106,7 @@ function Sync-T3MikaFromOrigin([switch]$RequireFetch) {
     }
     if ($adopt) {
       git branch -f $branch $theirs 2>$null
-      if ($LASTEXITCODE -ne 0) { Write-Warning "$branch ist woanders ausgecheckt; nicht Ã¼bernommen." }
+      if ($LASTEXITCODE -ne 0) { Write-Warning "$branch ist woanders ausgecheckt; nicht übernommen." }
     }
   }
 }
