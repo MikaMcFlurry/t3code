@@ -25,12 +25,26 @@ import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
 
 // Only limits hit this recently move accounts, so turning the setting on never wakes old threads.
 const ACCOUNT_SWITCH_WINDOW_MS = 10 * 60 * 1000;
-// Transient limits without a reset time expire. Workspace credit failures need a real refill.
+// Workspace credit failures have their own bounded, persistent hold.
 const UNKNOWN_RESET_HOLD_MS = 60 * 60 * 1000;
 
 // The turn stopped at the limit, maybe mid-command; the new account must not blindly repeat it.
 export const LIMIT_SWITCH_PROMPT =
   "Continue where you left off. Your last turn stopped at a usage limit, so this turn continues on another account with usage left. A command or other action the last turn started may have finished or may still be running. Before you repeat one that changes state, confirm it did not take effect and is not still running; if you cannot tell, say so instead of repeating it.";
+
+function reserveLogin(
+  target: ProviderInstanceId,
+  providers: readonly ServerProvider[],
+  reserved: Set<ProviderInstanceId>,
+) {
+  reserved.add(target);
+  const fingerprint = providers.find((entry) => entry.instanceId === target)?.usageLimits
+    ?.credentialFingerprint;
+  if (!fingerprint) return;
+  for (const entry of providers) {
+    if (entry.usageLimits?.credentialFingerprint === fingerprint) reserved.add(entry.instanceId);
+  }
+}
 
 /** Continues a thread that just hit a usage limit on another account with usage left. */
 export function limitSwitchCommand(
@@ -62,6 +76,7 @@ export function limitSwitchCommand(
     selection,
     providers: input.providers,
     limitedUntil: input.limitedUntil,
+    reserved: input.reserved,
     now: input.nowMs,
     settings: input.settings,
     projectId: thread.projectId,
@@ -70,13 +85,8 @@ export function limitSwitchCommand(
     sameModelOnly: thread.createdBy === "agent",
   });
   const identity = `${thread.id}:${thread.latestRunId}`;
-  if (
-    next === null ||
-    input.reserved?.has(next.instanceId) ||
-    input.attempted?.has(`limit-switch:${identity}`)
-  )
-    return null;
-  input.reserved?.add(next.instanceId);
+  if (next === null || input.attempted?.has(`limit-switch:${identity}`)) return null;
+  if (input.reserved) reserveLogin(next.instanceId, input.providers, input.reserved);
   return {
     type: "message.dispatch",
     commandId: CommandId.make(`limit-switch:${identity}`),
@@ -108,8 +118,14 @@ const makeSweep = Effect.gen(function* () {
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const settings = yield* ServerSettings.ServerSettingsService;
   const registry = yield* ProviderRegistry.ProviderRegistry;
-  // A rejected switch is not retried every tick; the thread falls back to waiting for the reset.
-  const flushCredits = yield* AccountLimits.openCreditLedger;
+  const flush = yield* AccountLimits.openCreditLedger;
+  // A transient SQL error leaves the dirty entries queued for the next event or sweep.
+  const flushCredits = flush.pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("orchestration-v2.limit-recovery.credit-write-failed", { error }),
+    ),
+  );
+  // A rejected switch falls back to waiting for the reset.
   const attemptedSwitches = new Set<string>();
   const due = DueHint.make();
   yield* forkParked(
@@ -127,10 +143,11 @@ const makeSweep = Effect.gen(function* () {
           completedAtMs: DateTime.toEpochMillis(event.payload.completedAt),
         });
       }
-      const invalidate = affectsLimitRecovery(event) ? due.invalidate : Effect.void;
       return event.type === "run-attempt.updated" && event.payload.status === "completed"
-        ? flushCredits.pipe(Effect.andThen(invalidate))
-        : invalidate;
+        ? due.invalidate.pipe(Effect.andThen(flushCredits))
+        : affectsLimitRecovery(event)
+          ? due.invalidate
+          : Effect.void;
     }),
   );
   yield* forkParked(Stream.runForEach(settings.streamChanges, () => due.invalidate));
@@ -138,7 +155,7 @@ const makeSweep = Effect.gen(function* () {
     Stream.runForEach(registry.streamChanges, (providers) =>
       Effect.sync(() => {
         AccountLimits.accountLimits(providers);
-      }).pipe(Effect.andThen(flushCredits)),
+      }).pipe(Effect.andThen(due.invalidate), Effect.andThen(flushCredits)),
     ),
   );
   return Effect.fn("UsageLimitRecoveryWorker.sweep", { attributes: routineSpan })(function* () {
@@ -159,8 +176,9 @@ const makeSweep = Effect.gen(function* () {
       if (thread.lastErrorClass !== "usage_limit") continue;
       const instanceId = thread.latestRunProviderInstanceId;
       const failedAtMs = DateTime.toEpochMillis(thread.latestRunCompletedAt ?? thread.updatedAt);
-      if (thread.workspaceOutOfCredits) {
-        AccountLimits.recordCreditFailure(instanceId, failedAtMs);
+      const provider = providers.find((entry) => entry.instanceId === instanceId);
+      if (thread.workspaceOutOfCredits && provider) {
+        AccountLimits.recordCreditFailure(instanceId, failedAtMs, provider);
         continue;
       }
       const resetMs = Date.parse(thread.usageLimitResetAt ?? "");
@@ -170,7 +188,7 @@ const makeSweep = Effect.gen(function* () {
       AccountLimits.recordAccountLimit(
         instanceId,
         { failedAtMs, resetAtMs, untilMs },
-        providers.find((provider) => provider.instanceId === instanceId)?.usageLimits,
+        provider?.usageLimits,
       );
     }
     const limitedUntil = AccountLimits.accountLimits(providers);
@@ -180,15 +198,15 @@ const makeSweep = Effect.gen(function* () {
     for (const thread of candidates) {
       // The failure still counts against its account after a picker change, but leave the new choice alone.
       if (thread.latestRunProviderInstanceId !== thread.modelSelection.instanceId) continue;
+      const choice = {
+        providers,
+        settings: preferences,
+        nowMs,
+        limitedUntil,
+        attempted: attemptedSwitches,
+      };
       const switchCommand = preferences.fallbackToAvailableAccounts
-        ? limitSwitchCommand(thread, {
-            providers,
-            settings: preferences,
-            nowMs,
-            limitedUntil,
-            reserved,
-            attempted: attemptedSwitches,
-          })
+        ? limitSwitchCommand(thread, { ...choice, reserved })
         : null;
       if (switchCommand !== null) {
         attemptedSwitches.add(switchCommand.commandId);
@@ -203,6 +221,13 @@ const makeSweep = Effect.gen(function* () {
         );
         continue;
       }
+      // A reservation expires next tick. Do not arm a long snooze for that short wait.
+      if (
+        preferences.fallbackToAvailableAccounts &&
+        reserved.size &&
+        limitSwitchCommand(thread, choice)
+      )
+        continue;
       const command = limitRecoveryCommand(
         thread,
         preferences.autoResumeLimitedThreads,
@@ -212,8 +237,8 @@ const makeSweep = Effect.gen(function* () {
       if (command === null) continue;
       if (command.type === "message.dispatch") {
         const target = thread.modelSelection.instanceId;
-        if (reserved.has(target) || limitedUntil.get(target) === Infinity) continue;
-        reserved.add(target);
+        if (reserved.has(target) || (limitedUntil.get(target) ?? 0) > nowMs) continue;
+        reserveLogin(target, providers, reserved);
       }
       acted = true;
       yield* Effect.gen(function* () {

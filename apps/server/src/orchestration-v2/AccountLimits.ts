@@ -1,3 +1,7 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- keep login details out of the SQLite ledger.
+import * as NodeCrypto from "node:crypto";
+import { usageReports } from "@t3tools/provider-core/server/usageLimits";
+import { exhaustedUsageWindow, planUsageWindows } from "@t3tools/shared/usageLimits";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -27,24 +31,49 @@ interface SuccessfulRun {
 const limits = new Map<ProviderInstanceId, Map<number | null, AccountLimit>>();
 const successfulRuns = new Map<ProviderInstanceId, SuccessfulRun>();
 
-// Retain the last cleared failure too. A scheduler replay must not recreate it.
+const CREDIT_HOLD_MS = 24 * 60 * 60 * 1000;
+
+// Missing auth fields on a failed health check do not prove a change of login.
+function creditKey(provider: ServerProvider, probe?: ServerProviderUsageLimits) {
+  const { email, profileId, workspaceId } = provider.auth;
+  const fingerprint = provider.usageLimits?.credentialFingerprint ?? probe?.credentialFingerprint;
+  return [provider.driver, email?.trim().toLowerCase(), profileId, workspaceId, fingerprint]
+    .map((value) => (value ? NodeCrypto.hash("sha256", value) : ""))
+    .join(":");
+}
+
+function changedLogin(previous: string, current: string) {
+  const fields = current.split(":");
+  return previous.split(":").some((value, i) => value && fields[i] && value !== fields[i]);
+}
+
 interface CreditHold {
+  readonly accountKey: string;
   readonly failedAtMs: number;
   readonly cleared: boolean;
 }
+// Retain the last cleared failure too. A scheduler replay must not recreate it.
 const creditHolds = new Map<ProviderInstanceId, CreditHold>();
 const dirtyCredits = new Set<ProviderInstanceId>();
 
-export function recordCreditFailure(id: ProviderInstanceId, failedAtMs: number) {
+export function recordCreditFailure(
+  id: ProviderInstanceId,
+  failedAtMs: number,
+  provider: ServerProvider,
+) {
   if ((creditHolds.get(id)?.failedAtMs ?? 0) >= failedAtMs) return;
   const cleared = (successfulRuns.get(id)?.startedAtMs ?? 0) > failedAtMs;
-  creditHolds.set(id, { failedAtMs, cleared });
+  const accountKey = creditKey(
+    provider,
+    usageReports(provider).find((report) => !report.partial)?.usageLimits,
+  );
+  creditHolds.set(id, { accountKey, failedAtMs, cleared });
   dirtyCredits.add(id);
 }
 
-function clearCredits(id: ProviderInstanceId, atMs: number) {
+function clearCredits(id: ProviderInstanceId, atMs?: number) {
   const hold = creditHolds.get(id);
-  if (!hold || hold.cleared || !(atMs > hold.failedAtMs)) return;
+  if (!hold || hold.cleared || (atMs !== undefined && !(atMs > hold.failedAtMs))) return;
   creditHolds.set(id, { ...hold, cleared: true });
   dirtyCredits.add(id);
 }
@@ -52,13 +81,22 @@ function clearCredits(id: ProviderInstanceId, atMs: number) {
 // Private to this fork. No changes to upstream's projection schema or migration numbering.
 export const openCreditLedger = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`CREATE TABLE IF NOT EXISTS mika_workspace_credit_holds (
-    instance_id TEXT PRIMARY KEY, failed_at_ms INTEGER NOT NULL, cleared INTEGER NOT NULL
+  // Legacy instance-only rows cannot be attributed to the current login.
+  yield* sql`CREATE TABLE IF NOT EXISTS mika_account_credit_holds (
+    instance_id TEXT NOT NULL, account_key TEXT NOT NULL, failed_at_ms INTEGER NOT NULL,
+    cleared INTEGER NOT NULL, PRIMARY KEY (instance_id, account_key)
   )`;
-  const rows = yield* sql<{ instance_id: string; failed_at_ms: number; cleared: number }>`
-    SELECT instance_id, failed_at_ms, cleared FROM mika_workspace_credit_holds`;
+  // The latest failure per slot also prevents replay against a replacement login.
+  const rows = yield* sql<{
+    instance_id: string;
+    account_key: string;
+    failed_at_ms: number;
+    cleared: number;
+  }>`
+    SELECT instance_id, account_key, failed_at_ms, cleared FROM mika_account_credit_holds ORDER BY failed_at_ms`;
   for (const row of rows) {
     creditHolds.set(ProviderInstanceId.make(row.instance_id), {
+      accountKey: row.account_key,
       failedAtMs: row.failed_at_ms,
       cleared: row.cleared === 1,
     });
@@ -67,8 +105,8 @@ export const openCreditLedger = Effect.gen(function* () {
     for (const id of dirtyCredits) {
       const hold = creditHolds.get(id);
       if (!hold) continue;
-      yield* sql`INSERT INTO mika_workspace_credit_holds VALUES (${id}, ${hold.failedAtMs}, ${hold.cleared ? 1 : 0})
-        ON CONFLICT(instance_id) DO UPDATE SET failed_at_ms = excluded.failed_at_ms, cleared = excluded.cleared
+      yield* sql`INSERT INTO mika_account_credit_holds VALUES (${id}, ${hold.accountKey}, ${hold.failedAtMs}, ${hold.cleared ? 1 : 0})
+        ON CONFLICT(instance_id, account_key) DO UPDATE SET failed_at_ms = excluded.failed_at_ms, cleared = excluded.cleared
         WHERE excluded.failed_at_ms > failed_at_ms OR (excluded.failed_at_ms = failed_at_ms AND excluded.cleared = 1)`;
       if (creditHolds.get(id) === hold) dirtyCredits.delete(id);
     }
@@ -83,6 +121,9 @@ export function resetForTests(): void {
 }
 
 export function expireAccountLimits(nowMs: number): void {
+  for (const [id, hold] of creditHolds) {
+    if (hold.failedAtMs + CREDIT_HOLD_MS <= nowMs) clearCredits(id);
+  }
   for (const [id, holds] of limits) {
     for (const [reset, hold] of holds) {
       if (hold.untilMs <= nowMs) holds.delete(reset);
@@ -157,15 +198,35 @@ export function accountLimits(
   providers: readonly ServerProvider[],
 ): ReadonlyMap<ProviderInstanceId, number> {
   const limitedUntil = new Map<ProviderInstanceId, number>();
-  for (const { instanceId, usageLimits } of providers) {
-    if (
-      usageLimits?.workspaceCreditsAvailableAt &&
-      !usageLimits.unavailable &&
-      !usageLimits.workspaceCreditsDepleted
-    ) {
-      clearCredits(instanceId, Date.parse(usageLimits.workspaceCreditsAvailableAt));
+  for (const provider of providers) {
+    const { instanceId, usageLimits } = provider;
+    const credit = creditHolds.get(instanceId);
+    if (credit && !credit.cleared) {
+      // Token ticks can re-stamp cached windows. Only a newer full probe proves recovery.
+      const report = usageReports(provider).find((entry) => !entry.partial);
+      const probe = report?.usageLimits;
+      if (changedLogin(credit.accountKey, creditKey(provider, probe))) {
+        clearCredits(instanceId);
+      } else if (
+        report &&
+        probe &&
+        !probe.unavailable &&
+        !probe.workspaceCreditsDepleted &&
+        !usageLimits?.workspaceCreditsDepleted
+      ) {
+        const checkedAt = Date.parse(probe.checkedAt);
+        if (probe.workspaceCreditsAvailableAt)
+          clearCredits(instanceId, Date.parse(probe.workspaceCreditsAvailableAt));
+        if (
+          planUsageWindows(report.driver, probe.windows).length &&
+          !exhaustedUsageWindow(report, checkedAt)
+        ) {
+          clearCredits(instanceId, checkedAt);
+        }
+      }
+      if (!creditHolds.get(instanceId)?.cleared)
+        limitedUntil.set(instanceId, credit.failedAtMs + CREDIT_HOLD_MS);
     }
-    if (creditHolds.get(instanceId)?.cleared === false) limitedUntil.set(instanceId, Infinity);
     const holds = limits.get(instanceId);
     if (!holds) continue;
     for (const hold of holds.values()) {

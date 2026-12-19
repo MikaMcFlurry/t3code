@@ -12,6 +12,7 @@ import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestratio
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import { applyUsageLimitsUpdate } from "@t3tools/provider-core/server/usageLimits";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
 import * as Clock from "effect/Clock";
@@ -21,6 +22,8 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
@@ -505,8 +508,12 @@ const withSweeps = (
     readonly complete: (startedAtMs: number, provider: boolean) => Effect.Effect<void>;
     readonly publish: (usedPercent: number) => Effect.Effect<void>;
     readonly sweep: () => Effect.Effect<void>;
+    readonly queries: () => number;
+    readonly sql: SqlClient.SqlClient;
+    readonly actions: string[];
   }) => Effect.Effect<void>,
   pickerChanged = false,
+  contention = false,
 ) =>
   Effect.gen(function* () {
     yield* TestClock.setTime(nowMs);
@@ -524,10 +531,13 @@ const withSweeps = (
       },
     };
     let queries = 0;
+    const actions: string[] = [];
+    const other = { ...read(0, nowMs), instanceId: ProviderInstanceId.make("other") };
     const settings = {
-      fallbackToAvailableAccounts: false,
+      fallbackToAvailableAccounts: contention,
       autoResumeLimitedThreads: false,
-      snoozeLimitedThreads: false,
+      snoozeLimitedThreads: contention,
+      providerInstances: { [other.instanceId]: { driver: other.driver, enabled: true } },
     };
     const runtime = ProviderReplayHarness.layerWithRegistry(
       { name: "limit-ledger-recovery" },
@@ -581,29 +591,87 @@ const withSweeps = (
           getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
             Effect.sync(() => {
               queries++;
-              return switchAccountsSince
-                ? [{ ...candidate, latestRunModel: candidate.modelSelection.model }]
-                : [];
+              const row = { ...candidate, latestRunModel: candidate.modelSelection.model };
+              if (!switchAccountsSince) return [];
+              if (!contention) return [row];
+              const second = { ...row, id: ThreadId.make("thread:second") };
+              return queries === 1 ? [row, second] : [second];
             }),
           getLimitRecoveryWakeAt: () => Effect.succeed(null),
         })),
         Effect.updateService(ProviderRegistry.ProviderRegistry, (registry) => ({
           ...registry,
-          getProviders: Effect.succeed([account]),
+          getProviders: Effect.succeed(contention ? [account, other] : [account]),
           streamChanges: Stream.fromQueue(readings),
         })),
         Effect.updateService(Orchestrator.OrchestratorV2, (orchestrator) => ({
           ...orchestrator,
           streamDomainEvents: Stream.fromQueue(events),
+          autoArmLimitRecovery: ({ threadId }) =>
+            Effect.sync(() => {
+              actions.push("arm:" + threadId);
+            }),
+        })),
+        Effect.updateService(ThreadManagement.ThreadManagementService, (threads) => ({
+          ...threads,
+          dispatch: (command) =>
+            Effect.sync(() => {
+              if (command.type === "message.dispatch") actions.push(command.threadId);
+              return { sequence: 1, storedEvents: [] };
+            }),
         })),
       );
-      yield* TestClock.adjust("5 seconds");
+      yield* TestClock.adjust(contention ? "1 second" : "5 seconds");
       assert.equal(queries, 1);
-      yield* test({ account, complete, publish, sweep });
+      yield* test({
+        account,
+        complete,
+        publish,
+        sweep,
+        queries: () => queries,
+        sql: yield* SqlClient.SqlClient,
+        actions,
+      });
     }).pipe(Effect.provide(layer));
   });
 
 describe("limit recovery sweeps", () => {
+  it.effect("wakes an idle sweep on a registry refill alone", () =>
+    withSweeps(100, ({ publish, queries }) =>
+      Effect.gen(function* () {
+        yield* publish(0);
+        assert.equal(queries(), 2);
+      }),
+    ),
+  );
+
+  it.effect("keeps observing refills after a failed ledger write", () =>
+    withSweeps(100, ({ account, sql, publish }) =>
+      Effect.gen(function* () {
+        AccountLimits.recordCreditFailure(account.instanceId, nowMs, account);
+        yield* sql`PRAGMA query_only = ON`.pipe(Effect.orDie);
+        yield* publish(100);
+        yield* sql`PRAGMA query_only = OFF`.pipe(Effect.orDie);
+        yield* publish(0);
+        assert.isFalse(AccountLimits.accountLimits([account]).has(account.instanceId));
+      }),
+    ),
+  );
+
+  it.effect("defers contention one tick without snoozing the second thread", () =>
+    withSweeps(
+      100,
+      ({ actions }) =>
+        Effect.gen(function* () {
+          assert.deepEqual(actions, ["thread:limited"]);
+          yield* TestClock.adjust("5 seconds");
+          assert.deepEqual(actions, ["thread:limited", "thread:second"]);
+        }),
+      false,
+      true,
+    ),
+  );
+
   it.effect("records the failed run's provider even when the picker changed", () =>
     withSweeps(
       0,
@@ -659,16 +727,94 @@ describe("limit recovery sweeps", () => {
 });
 
 describe("AccountLimits", () => {
+  it("ignores partial, unavailable and explicitly depleted reports despite free bars", () => {
+    const at = "2026-12-14T06:18:00Z";
+    const source = codexAccount("slot", "2026-12-14T06:16:00Z", 5);
+    const fresh = codexAccount("slot", at, 6);
+    AccountLimits.recordCreditFailure(source.instanceId, businessFailure.failedAtMs, source);
+    const partial = applyUsageLimitsUpdate({
+      previous: source.usageLimits,
+      update: { windows: fresh.usageLimits!.windows },
+      checkedAt: at,
+    })!;
+    for (const usageLimits of [
+      partial,
+      { ...fresh.usageLimits!, unavailable: { reason: "probeFailed" as const } },
+      { ...fresh.usageLimits!, workspaceCreditsDepleted: true },
+    ]) {
+      assert.equal(
+        AccountLimits.accountLimits([{ ...source, usageLimits }]).get(source.instanceId),
+        businessFailure.failedAtMs + 24 * HOUR_MS,
+      );
+    }
+  });
+
+  it("expires even an unprobeable credit hold after 24 hours despite replay", () => {
+    const account = codexAccount("proxy", "2026-12-14T06:16:00Z", 5);
+    const { instanceId } = account;
+    const { failedAtMs } = businessFailure;
+    AccountLimits.recordCreditFailure(instanceId, failedAtMs, account);
+    AccountLimits.expireAccountLimits(failedAtMs + 24 * HOUR_MS);
+    AccountLimits.recordCreditFailure(instanceId, failedAtMs, account);
+    assert.isFalse(AccountLimits.accountLimits([account]).has(instanceId));
+  });
+
+  it.each([
+    ["codex", 20],
+    ["claudeAgent", 5],
+    ["codex", 100],
+  ] as const)(
+    "releases on fresh usable %s windows at %i percent without add-on credits",
+    (driver, used) => {
+      const account = {
+        ...codexAccount("owner", "2026-12-14T06:18:00Z", used, businessFailure.failedAtMs + 1000),
+        driver: ProviderDriverKind.make(driver),
+      };
+      AccountLimits.recordCreditFailure(account.instanceId, businessFailure.failedAtMs, account);
+      assert.isFalse(AccountLimits.accountLimits([account]).has(account.instanceId));
+    },
+  );
+
+  it.effect.each(["email", "fingerprint"])(
+    "does not transfer a hold on %s change after restart or replay",
+    (field) =>
+      Effect.gen(function* () {
+        const provider = codexAccount("slot", "2026-12-14T06:16:00Z", 5);
+        const login = (email: string, credentialFingerprint: string) => ({
+          ...provider,
+          auth: { ...provider.auth, email },
+          usageLimits: { ...provider.usageLimits!, credentialFingerprint },
+        });
+        const first = login("first@example.com", "first");
+        const next =
+          field === "email"
+            ? login("next@example.com", "first")
+            : login("first@example.com", "next");
+        const flush = yield* AccountLimits.openCreditLedger;
+        AccountLimits.recordCreditFailure(first.instanceId, businessFailure.failedAtMs, first);
+        yield* flush;
+        AccountLimits.resetForTests();
+        const save = yield* AccountLimits.openCreditLedger;
+        assert.isTrue(AccountLimits.accountLimits([first]).has(first.instanceId));
+        AccountLimits.recordCreditFailure(next.instanceId, businessFailure.failedAtMs, next);
+        assert.isFalse(AccountLimits.accountLimits([next]).has(next.instanceId));
+        yield* save;
+        AccountLimits.resetForTests();
+        yield* AccountLimits.openCreditLedger.pipe(Effect.asVoid);
+        assert.isFalse(AccountLimits.accountLimits([first]).has(first.instanceId));
+      }).pipe(Effect.provide(SqlitePersistence.layerMemory)),
+  );
+
   it.effect("retains a workspace credit failure across restarts until a confirmed refill", () =>
     Effect.gen(function* () {
-      const account = codexAccount("workspace", "2026-12-14T06:18:00Z", 5);
+      const account = codexAccount("workspace", "2026-12-14T06:16:00Z", 5);
       const { instanceId } = account;
       const flush = yield* AccountLimits.openCreditLedger;
-      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs);
+      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs, account);
       yield* flush;
       AccountLimits.resetForTests();
       const save = yield* AccountLimits.openCreditLedger;
-      AccountLimits.expireAccountLimits(businessFailure.failedAtMs + 24 * HOUR_MS);
+      AccountLimits.expireAccountLimits(businessFailure.failedAtMs + 23 * HOUR_MS);
       assert.isTrue(AccountLimits.accountLimits([account]).has(instanceId));
       const funded = (checkedAt: string) => ({
         ...account,
@@ -678,14 +824,14 @@ describe("AccountLimits", () => {
         }),
       });
       assert.isTrue(AccountLimits.accountLimits([funded("2026-12-14T06:16:00Z")]).has(instanceId));
-      assert.isFalse(AccountLimits.accountLimits([funded("2026-12-15T07:00:00Z")]).has(instanceId));
+      assert.isFalse(AccountLimits.accountLimits([funded("2026-12-15T05:30:00Z")]).has(instanceId));
       yield* save;
       AccountLimits.resetForTests();
       const saveAfterRestart = yield* AccountLimits.openCreditLedger;
-      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs);
+      AccountLimits.recordCreditFailure(instanceId, businessFailure.failedAtMs, account);
       assert.isFalse(AccountLimits.accountLimits([account]).has(instanceId));
       const failedAt = businessFailure.failedAtMs + 48 * HOUR_MS;
-      AccountLimits.recordCreditFailure(instanceId, failedAt);
+      AccountLimits.recordCreditFailure(instanceId, failedAt, account);
       assert.isTrue(AccountLimits.accountLimits([account]).has(instanceId));
       yield* saveAfterRestart;
       AccountLimits.recordAccountRecovery(instanceId, {
@@ -826,6 +972,45 @@ describe("limitSwitchCommand", () => {
   const providers = [claude("claude_work", 40), claude("claude_personal", 20)];
   const input = { providers, settings, nowMs, limitedUntil: new Map<ProviderInstanceId, number>() };
   const justLimited = failedThread(60_000, -HOUR_MS);
+
+  it("skips a reservation to switch to the next free account", () => {
+    const spare = claude("spare", 30);
+    const reserved = new Set([providers[1]!.instanceId]);
+    const command = limitSwitchCommand(justLimited, {
+      ...input,
+      reserved,
+      providers: [...providers, spare],
+      settings: {
+        ...settings,
+        providerInstances: {
+          ...settings.providerInstances,
+          [spare.instanceId]: { driver: spare.driver, enabled: true },
+        },
+      },
+    });
+    assert.deepInclude(command, {
+      modelSelection: { ...justLimited.modelSelection, instanceId: spare.instanceId },
+    });
+  });
+
+  it("reserves aliases of the same credential together", () => {
+    const alias = (id: string) => {
+      const account = claude(id, 20);
+      return {
+        ...account,
+        usageLimits: { ...account.usageLimits!, credentialFingerprint: "shared" },
+      };
+    };
+    const options = {
+      ...input,
+      providers: [providers[0]!, alias("claude_personal"), alias("alias")],
+      reserved: new Set<ProviderInstanceId>(),
+    };
+    assert.isNotNull(limitSwitchCommand(justLimited, options));
+    assert.isNull(
+      limitSwitchCommand({ ...justLimited, id: ThreadId.make("thread:second") }, options),
+    );
+  });
 
   it("reserves each target login once per sweep across different chats", () => {
     const reserved = new Set<ProviderInstanceId>();
