@@ -239,7 +239,7 @@ export const CHATGPT_WORKSPACE_USAGE_LIMIT_CODE =
   "subscription_sharing_workplace_individual_usage_limit_exceeded";
 /** OpenAI's partner guidelines fix this wording; the user sends it to their admin themselves. */
 export const CHATGPT_WORKSPACE_ADMIN_REQUEST =
-  "I've reached the limit for using my ChatGPT plan in T3 Code. Could you increase our workspace's usage limits so I can continue?\n\nGo to admin.openai.com â†’ Workspace â†’ Usage limits. Thank you!";
+  "I've reached the limit for using my ChatGPT plan in T3 Code. Could you increase our workspace's usage limits so I can continue?\n\nGo to admin.openai.com → Workspace → Usage limits. Thank you!";
 
 export function usesChatGptSharing(provider: ServerProvider | null | undefined): boolean {
   return provider?.auth.status === "authenticated" && provider.auth.subscriptionSharing === true;
@@ -467,7 +467,7 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
     key,
     label:
       presentations.size > 1 && environmentLabels.size === 1
-        ? `${[...environmentLabels][0]} Â· ${source.label}`
+        ? `${[...environmentLabels][0]} · ${source.label}`
         : source.label,
   }));
 }
@@ -571,7 +571,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
   for (const [environmentId, presentation] of presentations) {
     for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
       const sourceLabel = labelEnvironment
-        ? `${presentation.entry.target.label} Â· ${source.label}`
+        ? `${presentation.entry.target.label} · ${source.label}`
         : source.label;
       for (const account of source.accounts) {
         if (limitsNotice(account.usageLimits) !== null) continue;
@@ -715,7 +715,7 @@ function antigravityWindowGroup(window: Pick<ServerProviderUsageWindow, "id" | "
 } {
   // Older servers separate the family with a dot. The primary family now omits its name.
   const label = window.label.trim().toLowerCase();
-  const labelGroup = label.match(/^(.+?)(?: Â· .+| session| weekly)$/)?.[1]?.trim();
+  const labelGroup = label.match(/^(.+?)(?: · .+| session| weekly)$/)?.[1]?.trim();
   const idPrefix = window.id.match(/^(.+)-[^-]+$/)?.[1]?.toLowerCase();
   const key =
     idPrefix ?? (labelGroup !== "antigravity" ? labelGroup : null) ?? window.id.toLowerCase();
@@ -1361,7 +1361,7 @@ export function collectProviderUsageLimits(
       accounts.push({
         id: `${source.id}:${account.id}`,
         driver: account.driver,
-        label: `${source.label} Â· ${hubAccountName(account)}`,
+        label: `${source.label} · ${hubAccountName(account)}`,
         sourceLabel: "CLI Proxy",
         ...(account.usageLimits.resetCredits?.nextCreditId
           ? {
@@ -1527,9 +1527,9 @@ function sessionLabel(window: ServerProviderUsageWindow): string {
   return mins > 0 && mins < DAY / MINUTE && mins % 60 === 0 ? `${mins / 60}h` : "session";
 }
 
-/** `Weekly Â· Fable` â†’ `fable`. */
+/** `Weekly · Fable` → `fable`. */
 function scopedLabel(window: ServerProviderUsageWindow): string {
-  const named = window.label.split("Â·").at(-1)?.trim();
+  const named = window.label.split("·").at(-1)?.trim();
   const label = named && named !== window.label ? named : window.id.replace(/^seven_day_/, "");
   return label.toLowerCase();
 }
@@ -1624,7 +1624,7 @@ const sameReset = (left: number | null, right: number | null) =>
 
 /**
  * Session first, then the weekly window with every model pool that resets with it, then pools on
- * their own clock: `5h 72% â†’2h10m | all: 41% â€¢ fable: 18% â†’3d4h`.
+ * their own clock: `5h 72% →2h10m | all: 41% • fable: 18% →3d4h`.
  */
 export function usageHeadroomGroups(
   headroom: ProviderUsageHeadroom,
@@ -1662,14 +1662,14 @@ function formatHeadroomWindow(window: UsageHeadroomWindow): string {
     : `${window.label}: ${window.remaining}%`;
 }
 
-/** The picker text, e.g. `5h 72% â†’2h10m | all: 41% â€¢ fable: 18% â†’3d4h`. */
+/** The picker text, e.g. `5h 72% →2h10m | all: 41% • fable: 18% →3d4h`. */
 export function formatUsageHeadroom(headroom: ProviderUsageHeadroom, now: number): string {
   return usageHeadroomGroups(headroom)
     .map((group) => {
-      const windows = group.windows.map(formatHeadroomWindow).join(" â€¢ ");
+      const windows = group.windows.map(formatHeadroomWindow).join(" • ");
       return group.resetsAt === null
         ? windows
-        : `${windows} â†’${formatCountdown(group.resetsAt - now)}`;
+        : `${windows} →${formatCountdown(group.resetsAt - now)}`;
     })
     .join(" | ");
 }
