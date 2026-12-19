@@ -3197,6 +3197,10 @@ const readClaudeAppendSystemPromptFile = Effect.fnUntraced(function* (input: {
     );
 });
 
+const decodeSharedMemorySettings = Schema.decodeUnknownEffect(
+  fromLenientJson(Schema.Record(Schema.String, Schema.Unknown)),
+);
+
 const setsAutoMemoryDirectory = (settings: object | undefined) => {
   const value = settings === undefined ? undefined : Reflect.get(settings, "autoMemoryDirectory");
   return typeof value === "string" && value.trim().length > 0;
@@ -7205,7 +7209,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
       for (const settingsFile of yield* settingsFilesByPrecedence(cwd)) {
         if (settingsFile === projectSettingsFile) continue;
         const settings = yield* fileSystem.readFileString(settingsFile).pipe(
-          Effect.flatMap(decodeClaudeLaunchArgSettings),
+          Effect.flatMap(decodeSharedMemorySettings),
           Effect.orElseSucceed(() => undefined),
         );
         if (setsAutoMemoryDirectory(settings)) return undefined;
