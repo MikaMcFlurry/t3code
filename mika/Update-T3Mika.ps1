@@ -15,7 +15,7 @@ Set-Location $T3Mika.Repo
 if ((Test-T3MikaRunning) -and -not $NoBuild) { throw 'Bitte zuerst T3 Code Mika beenden.' }
 git config rerere.enabled true
 git config rerere.autoUpdate true
-if (git status --porcelain) { throw 'Es gibt uncommittete Ã„nderungen im Fork. Bitte erst committen oder verwerfen.' }
+if (git status --porcelain) { throw 'Es gibt uncommittete Änderungen im Fork. Bitte erst committen oder verwerfen.' }
 
 if (-not $SkipFetch) {
   git fetch -q upstream --tags
@@ -23,7 +23,7 @@ if (-not $SkipFetch) {
   git switch -q main
   if ($LASTEXITCODE -ne 0) { throw 'Checkout von main fehlgeschlagen.' }
   git merge -q --ff-only upstream/main
-  if ($LASTEXITCODE -ne 0) { throw 'main lÃ¤sst sich nicht vorspulen. main darf keine eigenen Commits haben.' }
+  if ($LASTEXITCODE -ne 0) { throw 'main lässt sich nicht vorspulen. main darf keine eigenen Commits haben.' }
   # Branch states another machine pushed (conflicts resolved on an iMac) replace stale local ones.
   Sync-T3MikaFromOrigin -RequireFetch:$PublishedFallback
 }
@@ -107,7 +107,7 @@ if ($failed.Count -gt 0) {
   if (-not $snapshot) { throw "$reason Kein neuer gemeinsamer Stand auf origin." }
   $mergeBase = $snapshot.Base
   $mergeHeads = $snapshot.Heads
-  Write-Warning "$reason Versuche den verÃ¶ffentlichten Stand auf $mergeBase."
+  Write-Warning "$reason Versuche den veröffentlichten Stand auf $mergeBase."
 }
 
 # Merge in a worktree of its own with current dependencies: the commit hooks lint against
@@ -121,7 +121,7 @@ Push-Location $mergeDir
 try {
   git merge --abort 2>$null
   git checkout -q --force --detach $mergeBase
-  if ($LASTEXITCODE -ne 0) { throw "Merge-Basis $mergeBase nicht verfÃ¼gbar." }
+  if ($LASTEXITCODE -ne 0) { throw "Merge-Basis $mergeBase nicht verfügbar." }
   git clean -qfd
   vp i *> $null
   foreach ($branch in $branches) {
@@ -139,7 +139,7 @@ try {
     }
     if (-not $merged) {
       git merge --abort
-      throw "Die Branches vertragen sich untereinander nicht ($branch). Build unverÃ¤ndert."
+      throw "Die Branches vertragen sich untereinander nicht ($branch). Build unverändert."
     }
     if ($lock -ne (git rev-parse 'HEAD:pnpm-lock.yaml')) { vp i *> $null }
   }
