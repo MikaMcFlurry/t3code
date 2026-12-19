@@ -84,6 +84,8 @@ function makeTestWorkflowService(
   return GitWorkflowService.GitWorkflowService.of({
     repositoryRoot: () => Effect.succeed("/repo"),
     hasCommit: () => unimplemented("hasCommit"),
+    resolveCommit: () => unimplemented("resolveCommit"),
+    findRemotesForRepository: () => unimplemented("findRemotesForRepository"),
     hasRefNamed: () => unimplemented("hasRefNamed"),
     status: () => unimplemented("status"),
     localStatus: () => unimplemented("localStatus"),
