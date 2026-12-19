@@ -51,3 +51,5 @@ mika/stale-handoff-footer
 # Paused 2026-12-18: its merge with mika/limit-ledger-reset conflicts and stopped the nightly since
 #   2026-12-16. Auto-resume and limit snoozes are off here, so it changes nothing locally until resolved.
 # mika/limit-resume-early-reset
+# Read the last failed run without walking the whole activity timeline.
+mika/thread-show-fast

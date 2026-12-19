@@ -15,10 +15,7 @@ Set-Location $T3Mika.Repo
 if ((Test-T3MikaRunning) -and -not $NoBuild) { throw 'Bitte zuerst T3 Code Mika beenden.' }
 git config rerere.enabled true
 git config rerere.autoUpdate true
-if (git status --porcelain) { throw 'Es gibt uncommittete Änderungen im Fork. Bitte erst committen oder verwerfen.' }
-
-$branches = Get-Content (Join-Path $PSScriptRoot 'branches.txt') |
-  ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+if (git status --porcelain) { throw 'Es gibt uncommittete Ã„nderungen im Fork. Bitte erst committen oder verwerfen.' }
 
 if (-not $SkipFetch) {
   git fetch -q upstream --tags
@@ -26,11 +23,13 @@ if (-not $SkipFetch) {
   git switch -q main
   if ($LASTEXITCODE -ne 0) { throw 'Checkout von main fehlgeschlagen.' }
   git merge -q --ff-only upstream/main
-  if ($LASTEXITCODE -ne 0) { throw 'main lässt sich nicht vorspulen. main darf keine eigenen Commits haben.' }
+  if ($LASTEXITCODE -ne 0) { throw 'main lÃ¤sst sich nicht vorspulen. main darf keine eigenen Commits haben.' }
   # Branch states another machine pushed (conflicts resolved on an iMac) replace stale local ones.
   Sync-T3MikaFromOrigin -RequireFetch:$PublishedFallback
-  if (-not $NoPush) { git push -q origin main }
 }
+$branches = git show mika/tooling:mika/branches.txt |
+  ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+if ($LASTEXITCODE -ne 0 -or -not $branches) { throw 'Branchliste fehlt.' }
 
 # Conflicts between the Mika branches are resolved once and the resolutions committed to
 # mika/tooling (mika/rr-cache, see mika/README.md); rerere replays them below like resolutions made
@@ -108,7 +107,7 @@ if ($failed.Count -gt 0) {
   if (-not $snapshot) { throw "$reason Kein neuer gemeinsamer Stand auf origin." }
   $mergeBase = $snapshot.Base
   $mergeHeads = $snapshot.Heads
-  Write-Warning "$reason Versuche den veröffentlichten Stand auf $mergeBase."
+  Write-Warning "$reason Versuche den verÃ¶ffentlichten Stand auf $mergeBase."
 }
 
 # Merge in a worktree of its own with current dependencies: the commit hooks lint against
@@ -122,7 +121,7 @@ Push-Location $mergeDir
 try {
   git merge --abort 2>$null
   git checkout -q --force --detach $mergeBase
-  if ($LASTEXITCODE -ne 0) { throw "Merge-Basis $mergeBase nicht verfügbar." }
+  if ($LASTEXITCODE -ne 0) { throw "Merge-Basis $mergeBase nicht verfÃ¼gbar." }
   git clean -qfd
   vp i *> $null
   foreach ($branch in $branches) {
@@ -140,7 +139,7 @@ try {
     }
     if (-not $merged) {
       git merge --abort
-      throw "Die Branches vertragen sich untereinander nicht ($branch). Build unverändert."
+      throw "Die Branches vertragen sich untereinander nicht ($branch). Build unverÃ¤ndert."
     }
     if ($lock -ne (git rev-parse 'HEAD:pnpm-lock.yaml')) { vp i *> $null }
   }
@@ -153,21 +152,42 @@ if ($LASTEXITCODE -ne 0 -or (git status --porcelain)) { throw 'mika/main nicht s
 if ($failed.Count -gt 0) {
   # Keep the conflict visible to SafeUpdate. It builds a changed mika/main after catching this.
   if ((git rev-parse "$result^{tree}") -eq (git rev-parse 'mika/main^{tree}')) { throw $reason }
-  git push -q "--force-with-lease=refs/heads/mika/main:$($snapshot.Main)" origin "${result}:refs/heads/mika/main"
-  if ($LASTEXITCODE -ne 0) { throw "$reason Ersatzstand nicht veröffentlicht." }
-} elseif (-not $NoPush) {
-  # Never rewrite PR heads or publish a half-rebased stack.
-  $all = git for-each-ref --format='%(refname:short)' refs/heads/mika/ |
-    Where-Object { $_ -ne 'mika/main' -and $prHeads -notcontains $_ }
-  git push -q --atomic --force-with-lease origin @all "${result}:refs/heads/mika/main"
-  if ($LASTEXITCODE -ne 0) { throw 'Gemeinsamer Push der Branches und von mika/main fehlgeschlagen.' }
+}
+
+# SafeUpdate may defer the build to another timer tick. Freeze both sides of every
+# refspec now so a later fetch or a local edit cannot change what gets published.
+$pending = Join-Path $gitCommon 't3mika-pending.json'
+if ($NoPush) {
+  Remove-Item $pending -ErrorAction SilentlyContinue
+} else {
+  $refs = [ordered]@{ 'mika/main' = $result }
+  if (!$failed.Count) {
+    if (-not $SkipFetch) { $refs['main'] = git rev-parse main }
+    git for-each-ref --merged=$result --format='%(refname:short) %(objectname)' refs/heads/mika/ |
+      ForEach-Object {
+        $name, $sha = $_ -split ' '
+        if ($name -ne 'mika/main' -and $prHeads -notcontains $name) { $refs[$name] = $sha }
+      }
+    if ($LASTEXITCODE -ne 0) { throw 'Branchstand unvollständig.' }
+  }
+  $leases = foreach ($name in $refs.Keys) {
+    if ($name -eq 'main') { continue } # Fast-forward only.
+    $old = git rev-parse -q --verify "refs/remotes/origin/$name" 2>$null
+    if ($failed.Count) { $old = $snapshot.Main }
+    "--force-with-lease=refs/heads/${name}:$old"
+  }
+  $specs = foreach ($name in $refs.Keys) { "$($refs[$name]):refs/heads/$name" }
+  @{ Result = $result; Leases = @($leases); Specs = @($specs) } |
+    ConvertTo-Json | Set-Content "$pending.tmp"
+  Move-Item -LiteralPath "$pending.tmp" -Destination $pending -Force
 }
 git reset -q --hard $result
 if ($LASTEXITCODE -ne 0) { throw 'mika/main konnte nicht aktualisiert werden.' }
 if ($failed.Count -gt 0) { throw "$reason Ersatzstand $result auf Basis $mergeBase bereit." }
 
 if ($NoBuild) { return }
-if ($lockBefore -ne (git rev-parse 'mika/main:pnpm-lock.yaml')) { vp i }
+if ($lockBefore -ne (git rev-parse 'mika/main:pnpm-lock.yaml')) { vp i; if ($LASTEXITCODE) { throw 'Installation fehlgeschlagen.' } }
 vp run build:desktop
 if ($LASTEXITCODE -ne 0) { throw 'Build fehlgeschlagen. Die letzte funktionierende Version: git log mika/main@{1}.' }
+if (-not $NoPush) { Publish-T3MikaBuild $result }
 Write-Host "T3 Code Mika ist aktuell: $(git log -1 --format='%h %s' main)"
