@@ -144,19 +144,20 @@ describe("planUsageResets", () => {
     });
   });
 
-  it("keeps upcoming forecast entries, soonest first", () => {
+  it("keeps recent resets for the same 72 hours as storage, earliest first", () => {
     const plan = planUsageResets({
       providers,
       settings: settings({
         usageResetForecast: [
           forecastEntry({ id: "later", expectedAt: at(3 * DAY) }),
           forecastEntry({ id: "past", expectedAt: at(-2 * DAY) }),
+          forecastEntry({ id: "expired", expectedAt: at(-3 * DAY) }),
           forecastEntry({ id: "soon", expectedAt: at(HOUR) }),
         ],
       }),
       now,
     });
-    expect(plan.forecast.map((entry) => entry.id)).toEqual(["soon", "later"]);
+    expect(plan.forecast.map((entry) => entry.id)).toEqual(["past", "soon", "later"]);
   });
 });
 
