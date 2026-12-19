@@ -26,6 +26,8 @@ function makeGitWorkflowLayer(branch: string) {
     GitWorkflowService.GitWorkflowService.of({
       repositoryRoot: unused,
       hasCommit: unused,
+      resolveCommit: unused,
+      findRemotesForRepository: unused,
       hasRefNamed: unused,
       status: unused,
       localStatus: unused,
