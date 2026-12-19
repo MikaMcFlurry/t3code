@@ -7713,7 +7713,8 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             projectId: thread.projectId,
             createdBy: thread.createdBy,
             latestRunProviderInstanceId: failedRun.providerInstanceId,
-            ...(item.type === "error" && /workspace is out of credits/i.test(item.failure.message)
+            ...(item.type === "error" &&
+            /^\s*(?:your )?workspace is out of credits(?:[.!:]|$)/i.test(item.failure.message)
               ? { workspaceOutOfCredits: true as const }
               : {}),
             modelSelection:

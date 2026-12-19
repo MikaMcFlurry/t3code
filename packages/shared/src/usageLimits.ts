@@ -221,6 +221,7 @@ export function availableAccountSelection(
     readonly sameModelOnly?: boolean;
     /** Accounts a turn found out of usage, until when, ahead of their usage bars. */
     readonly limitedUntil?: ReadonlyMap<ProviderInstanceId, number>;
+    readonly reserved?: ReadonlySet<ProviderInstanceId> | undefined;
   },
 ): ModelSelection | null {
   if (!input.settings?.fallbackToAvailableAccounts) return null;
@@ -238,6 +239,7 @@ export function availableAccountSelection(
   return (
     automaticFallbackSelections(input.selection, provider, input.providers, input.now).find(
       (candidate) =>
+        !input.reserved?.has(candidate.instanceId) &&
         !limited(candidate.instanceId) &&
         (!input.sameModelOnly ||
           (candidate.model === input.selection.model &&

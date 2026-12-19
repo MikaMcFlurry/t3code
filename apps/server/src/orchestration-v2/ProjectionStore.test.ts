@@ -9460,6 +9460,13 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         switchAccountsSince: DateTime.subtract(now, { minutes: 10 }),
       })).find((row) => row.id === threadId);
       assert.isTrue(creditFailure?.workspaceOutOfCredits);
+      yield* sql`UPDATE orchestration_v2_projection_turn_items
+        SET payload_json = json_set(payload_json, '$.failure.message', 'Check whether your workspace is out of credits.')
+        WHERE turn_item_id = ${limitItem.id}`;
+      const advisory = (yield* store.getLimitRecoveryCandidates(activeLimits)).find(
+        (row) => row.id === threadId,
+      );
+      assert.isUndefined(advisory?.workspaceOutOfCredits);
       assert.isTrue(
         (yield* store.getLimitRecoveryCandidates(activeLimits)).some((row) => row.id === threadId),
       );
