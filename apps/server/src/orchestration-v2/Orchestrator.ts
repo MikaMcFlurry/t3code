@@ -1295,6 +1295,24 @@ function instanceDisabledForProject(
   return machineInstance !== undefined && !resolveProviderInstanceEnabled(machineInstance);
 }
 
+export function switchNeedsIdleSession(
+  session: Pick<OrchestrationV2ProviderSession, "driver" | "providerInstanceId" | "status">,
+  origin: ProviderInstanceId | undefined,
+  target: ProviderInstanceId,
+  restartsSession: boolean,
+): boolean {
+  if (session.status === "stopped" || session.status === "error") return false;
+  // Switching back can replace a live Claude query even when the previous
+  // handoff kept that login and the switch plan releases no session.
+  return (
+    restartsSession ||
+    (origin !== undefined &&
+      origin !== target &&
+      session.driver === "claudeAgent" &&
+      session.providerInstanceId === target)
+  );
+}
+
 /**
  * The provider's latest run stopped on its usage limit and nothing ran after it.
  * With `now` (automatic starts), a run on another provider since does not lift
@@ -2208,12 +2226,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         },
         targetModelSelection: modelSelection,
       });
-      if (plan.transition.type !== "restart_and_resume") return false;
       for (const session of projection.providerSessions) {
         if (
-          plan.releaseProviderSessionIds.includes(session.id) &&
-          session.status !== "stopped" &&
-          session.status !== "error" &&
+          switchNeedsIdleSession(
+            session,
+            activeProviderThread.providerInstanceId,
+            modelSelection.instanceId,
+            plan.transition.type === "restart_and_resume" &&
+              plan.releaseProviderSessionIds.includes(session.id),
+          ) &&
           (yield* sessionHasBackgroundWork(session, projection.providerThreads))
         ) {
           return true;
@@ -3320,11 +3341,30 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       // busy one stays up; a restart resumes the busy session's native thread, so wait instead.
       // A fresh run resumes nothing, so it never waits. The wait needs no hold: the
       // background-work check below starts the queue again once that work has ended.
-      if (
-        busySessionIds.size > 0 &&
-        !freshContext &&
-        switchPlan?.transition.type === "restart_and_resume"
-      ) {
+      let waitsForSession =
+        busySessionIds.size > 0 && switchPlan?.transition.type === "restart_and_resume";
+      if (!freshContext && !waitsForSession) {
+        for (const session of projection.providerSessions) {
+          if (
+            !switchNeedsIdleSession(
+              session,
+              activeProviderThread?.providerInstanceId,
+              queuedRun.providerInstanceId,
+              false,
+            )
+          )
+            continue;
+          if (
+            busySessionIds.has(session.id) ||
+            (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+          ) {
+            busySessionIds.add(session.id);
+            waitsForSession = true;
+            break;
+          }
+        }
+      }
+      if (!freshContext && waitsForSession) {
         yield* Effect.logInfo(
           "Queue waits: the replaced provider session still runs background work",
           {
