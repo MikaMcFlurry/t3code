@@ -123,6 +123,23 @@ const liveSessionAdapter: typeof adapter = {
 };
 const layerLiveSessionTest = makeTestLayer(undefined, liveSessionAdapter);
 
+it("waits on the retained Claude login when switching back, even without a release", () => {
+  const away = ProviderInstanceId.make("other");
+  const target = ProviderInstanceId.make("claude_work");
+  const session = {
+    driver: ProviderDriverKind.make("claudeAgent"),
+    providerInstanceId: target,
+    status: "ready" as const,
+  };
+  assert.isTrue(Orchestrator.switchNeedsIdleSession(session, away, target, false));
+  assert.isFalse(Orchestrator.switchNeedsIdleSession(session, target, target, false));
+  assert.isFalse(Orchestrator.switchNeedsIdleSession(session, target, away, false));
+  assert.isFalse(
+    Orchestrator.switchNeedsIdleSession({ ...session, status: "stopped" }, away, target, false),
+  );
+  assert.isTrue(Orchestrator.switchNeedsIdleSession(session, target, away, true));
+});
+
 it.effect.each(
   (["provider.switch", "thread.model-selection.set"] as const).flatMap((type) =>
     [
