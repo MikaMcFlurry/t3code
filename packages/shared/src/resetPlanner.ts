@@ -16,6 +16,7 @@ const LATE_GRACE = DAY;
 /** A weekly reset at least this close to a full window ahead means the countdown has not begun. */
 const UNSTARTED_SLACK = HOUR;
 /** A forecast reset this close turns the provider's remaining quota into use-it-or-lose-it. */
+const FORECAST_RETENTION = 3 * DAY;
 const FORECAST_HORIZON = 36 * HOUR;
 /** Banked resets expiring this soon are worth exhausting the account for. */
 const CREDIT_URGENCY = 3 * DAY;
@@ -217,7 +218,7 @@ export function planUsageResets(input: {
   const forecast = input.settings.usageResetForecast
     .filter((entry) => {
       const at = millis(entry.expectedAt);
-      return at !== null && at > now - HOUR;
+      return at !== null && at > now - FORECAST_RETENTION;
     })
     .map((entry) => ({ entry, at: millis(entry.expectedAt) ?? 0 }))
     .sort((left, right) => left.at - right.at)
@@ -293,7 +294,6 @@ export function resetPlanAdjustment(
   return { score, reasons };
 }
 
-const FORECAST_RETENTION = 3 * DAY;
 const FORECAST_LIMIT = 50;
 
 /**
