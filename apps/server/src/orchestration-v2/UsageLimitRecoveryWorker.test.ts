@@ -1,7 +1,8 @@
-import { assert, describe, it } from "@effect/vitest";
+import { assert, beforeEach, describe, it } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
+  DEFAULT_SERVER_SETTINGS,
   MessageId,
   ProjectId,
   ProviderDriverKind,
@@ -10,6 +11,7 @@ import {
   ThreadId,
   TurnItemId,
   type OrchestrationV2DomainEvent,
+  type ServerProvider,
 } from "@t3tools/contracts";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
@@ -27,12 +29,15 @@ import * as OrchestratorMcpService from "../mcp/OrchestratorMcpService.ts";
 import type { McpInvocationScope } from "../mcp/McpInvocationContext.ts";
 import { descriptorOf } from "../peer/PeerLinks.testkit.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { ClaudeProviderCapabilities } from "./Adapters/ClaudeAdapter.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import { codexRateLimitsToLimits } from "../provider/codexUsageLimits.ts";
+import * as AccountLimits from "./AccountLimits.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as UsageLimitRecoveryWorker from "./UsageLimitRecoveryWorker.ts";
@@ -45,6 +50,9 @@ import {
 } from "../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import { LIMIT_SWITCH_PROMPT, limitSwitchCommand } from "./UsageLimitRecoveryWorker.ts";
+
+beforeEach(AccountLimits.resetForTests);
 
 it.effect("idle sweeps skip SQL until the next wake time or a relevant event", () =>
   Effect.gen(function* () {
@@ -81,6 +89,7 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
     const workerDeps = Layer.mergeAll(
       baseRuntime,
       observedProjectionStore,
+      ProviderRegistry.layerEmpty,
       Scheduler.layer,
       ServerSettings.layerTest(settings),
     );
@@ -177,10 +186,16 @@ const failedThread = (failedAgoMs: number, resetAgoMs: number) => {
   const failedAt = DateTime.makeUnsafe(nowMs - failedAgoMs);
   const candidate: ProjectionStore.ProjectionLimitRecoveryCandidate = {
     id: ThreadId.make("thread:limited"),
+    projectId: ProjectId.make("project:limited"),
+    modelSelection: {
+      instanceId: ProviderInstanceId.make("claude_work"),
+      model: "claude-opus-5-5",
+    },
     status: "failed",
     lastErrorClass: "usage_limit",
     usageLimitResetAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs - resetAgoMs)),
     latestRunId: RunId.make("run:limited"),
+    latestRunProviderInstanceId: ProviderInstanceId.make("claude_work"),
     latestRunCompletedAt: failedAt,
     updatedAt: failedAt,
     archivedAt: null,
@@ -405,4 +420,440 @@ describe("limitRecoveryCommand arming", () => {
         }).pipe(Effect.provide(layerTest));
       }),
   );
+});
+
+const weeklyReset = Date.parse("2026-12-19T11:58:39Z");
+const businessFailure = {
+  failedAtMs: Date.parse("2026-12-14T06:17:00Z"),
+  resetAtMs: weeklyReset,
+  untilMs: weeklyReset,
+};
+const codexAccount = (
+  id: string,
+  checkedAt: string,
+  usedPercent: number,
+  resetAtMs = weeklyReset,
+  rateLimitReachedType?: string,
+): ServerProvider => ({
+  instanceId: ProviderInstanceId.make(id),
+  driver: ProviderDriverKind.make("codex"),
+  enabled: true,
+  installed: true,
+  version: null,
+  status: "ready",
+  auth: { status: "authenticated" },
+  checkedAt,
+  models: [{ slug: "gpt-6.1-sol", name: "Sol", isCustom: false, capabilities: null }],
+  slashCommands: [],
+  skills: [],
+  usageLimits: codexRateLimitsToLimits({
+    checkedAt,
+    snapshot: {
+      rateLimitReachedType: rateLimitReachedType ?? null,
+      primary: { usedPercent: 0 },
+      secondary: { usedPercent, resetsAt: resetAtMs / 1000 },
+    },
+  }),
+});
+
+const withSweeps = (
+  initialUsage: number,
+  test: (input: {
+    readonly account: ServerProvider;
+    readonly complete: (startedAtMs: number, provider: boolean) => Effect.Effect<void>;
+    readonly publish: (usedPercent: number) => Effect.Effect<void>;
+    readonly sweep: () => Effect.Effect<void>;
+  }) => Effect.Effect<void>,
+  pickerChanged = false,
+) =>
+  Effect.gen(function* () {
+    yield* TestClock.setTime(nowMs);
+    const events = yield* Queue.unbounded<OrchestrationV2DomainEvent>();
+    const readings = yield* Queue.unbounded<readonly ServerProvider[]>();
+    const read = (used: number, ms: number) =>
+      codexAccount("codex", DateTime.formatIso(DateTime.makeUnsafe(ms)), used, nowMs + HOUR_MS);
+    const account = read(initialUsage, nowMs);
+    const candidate = {
+      ...failedThread(1000, -HOUR_MS),
+      latestRunProviderInstanceId: account.instanceId,
+      modelSelection: {
+        instanceId: pickerChanged ? ProviderInstanceId.make("another") : account.instanceId,
+        model: "gpt-6.1-sol",
+      },
+    };
+    let queries = 0;
+    const settings = {
+      fallbackToAvailableAccounts: false,
+      autoResumeLimitedThreads: false,
+      snoozeLimitedThreads: false,
+    };
+    const runtime = ProviderReplayHarness.layerWithRegistry(
+      { name: "limit-ledger-recovery" },
+      ProviderAdapterRegistry.layerFromAdapters([]),
+      { runEffectWorker: false, settings },
+    );
+    const layer = Layer.mergeAll(
+      runtime,
+      Scheduler.layer,
+      ProviderRegistry.layerEmpty,
+      ServerSettings.layerTest(settings),
+    );
+    const sweep = () =>
+      Effect.gen(function* () {
+        const before = queries;
+        yield* Queue.offer(events, { type: "run.updated", payload: { status: "failed" } } as never);
+        yield* TestClock.adjust("5 seconds");
+        assert.equal(queries, before + 1);
+      });
+    const complete = (startedAtMs: number, provider: boolean) =>
+      Effect.gen(function* () {
+        const payload = {
+          status: "completed",
+          providerInstanceId: account.instanceId,
+          startedAt: DateTime.makeUnsafe(startedAtMs),
+          completedAt: yield* DateTime.now,
+        };
+        yield* Queue.offer(events, {
+          type: "run-attempt.updated",
+          payload: {
+            ...payload,
+            providerTurnId: null,
+            ...(provider
+              ? { startedModes: { runtimeMode: "full-access", interactionMode: "default" } }
+              : {}),
+          },
+        } as never);
+        yield* Queue.offer(events, { type: "run.updated", payload } as never);
+        yield* TestClock.adjust("5 seconds");
+      });
+    const publish = (usedPercent: number) =>
+      Effect.gen(function* () {
+        yield* Queue.offer(readings, [read(usedPercent, yield* Clock.currentTimeMillis)]);
+        yield* TestClock.adjust("5 seconds");
+      });
+    yield* Effect.gen(function* () {
+      yield* Layer.build(UsageLimitRecoveryWorker.layer).pipe(
+        Effect.updateService(ProjectionStore.ProjectionStoreV2, (store) => ({
+          ...store,
+          getLimitRecoveryCandidates: ({ switchAccountsSince }) =>
+            Effect.sync(() => {
+              queries++;
+              return switchAccountsSince ? [candidate] : [];
+            }),
+          getLimitRecoveryWakeAt: () => Effect.succeed(null),
+        })),
+        Effect.updateService(ProviderRegistry.ProviderRegistry, (registry) => ({
+          ...registry,
+          getProviders: Effect.succeed([account]),
+          streamChanges: Stream.fromQueue(readings),
+        })),
+        Effect.updateService(Orchestrator.OrchestratorV2, (orchestrator) => ({
+          ...orchestrator,
+          streamDomainEvents: Stream.fromQueue(events),
+        })),
+      );
+      yield* TestClock.adjust("5 seconds");
+      assert.equal(queries, 1);
+      yield* test({ account, complete, publish, sweep });
+    }).pipe(Effect.provide(layer));
+  });
+
+describe("limit recovery sweeps", () => {
+  it.effect("records the failed run's provider even when the picker changed", () =>
+    withSweeps(
+      0,
+      ({ account }) =>
+        Effect.sync(() => {
+          const picker = { ...account, instanceId: ProviderInstanceId.make("another") };
+          const limits = AccountLimits.accountLimits([account, picker]);
+          assert.equal(limits.get(account.instanceId), nowMs + HOUR_MS);
+          assert.isFalse(limits.has(picker.instanceId));
+        }),
+      true,
+    ),
+  );
+
+  it.effect("ignores an overlapping run and does not resurrect a limit after a later success", () =>
+    withSweeps(0, ({ account, complete, sweep }) =>
+      Effect.gen(function* () {
+        const limited = () => AccountLimits.accountLimits([account]).has(account.instanceId);
+        assert.isTrue(limited());
+        yield* complete(nowMs - 2000, true);
+        assert.isTrue(limited());
+        yield* complete(nowMs - 1000, true);
+        assert.isTrue(limited());
+        yield* complete(nowMs, true);
+        assert.isFalse(limited());
+        yield* sweep();
+        assert.isFalse(limited());
+      }),
+    ),
+  );
+
+  it.effect("ignores a local command that completed without reaching the provider", () =>
+    withSweeps(0, ({ account, complete }) =>
+      Effect.gen(function* () {
+        yield* complete(nowMs, false);
+        assert.isTrue(AccountLimits.accountLimits([account]).has(account.instanceId));
+      }),
+    ),
+  );
+
+  it.effect.each([0, 100])(
+    "observes the blocking window without sends (initial usage %i%%) and remembers the reset",
+    (initial) =>
+      withSweeps(initial, ({ account, publish, sweep }) =>
+        Effect.gen(function* () {
+          if (initial === 0) yield* publish(100);
+          yield* publish(0);
+          yield* sweep();
+          assert.isFalse(AccountLimits.accountLimits([account]).has(account.instanceId));
+        }),
+      ),
+  );
+});
+
+describe("AccountLimits", () => {
+  it("does not recover while the same window is still full with a different reset", () => {
+    const account = codexAccount("full", "2026-12-14T06:17:00Z", 100);
+    AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+    AccountLimits.accountLimits([account]);
+    const moved = codexAccount("full", "2026-12-14T06:20:00Z", 100, weeklyReset + HOUR_MS);
+    assert.equal(AccountLimits.accountLimits([moved]).get(account.instanceId), weeklyReset);
+    const stale = codexAccount("full", "2026-12-14T06:19:00Z", 0);
+    assert.equal(AccountLimits.accountLimits([stale]).get(account.instanceId), weeklyReset);
+  });
+
+  it.each([
+    [-60_000, false],
+    [120_000, false],
+    [180_001, true],
+  ] as const)(
+    "matches exhausted windows with a reset offset of %i ms only within tolerance",
+    (offset, stillLimited) => {
+      const id = "codex";
+      const account = codexAccount(id, "2026-12-14T06:17:00Z", 100, weeklyReset + offset);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      AccountLimits.accountLimits([account]);
+      const reset = codexAccount(id, "2026-12-14T06:18:00Z", 0);
+      assert.equal(AccountLimits.accountLimits([reset]).has(account.instanceId), stillLimited);
+    },
+  );
+
+  it.each([null, businessFailure.failedAtMs + HOUR_MS])(
+    "keeps a newer failure with reset %s when an older window recovers",
+    (resetAtMs) => {
+      const id = "codex";
+      const account = codexAccount(id, "2026-12-14T06:17:00Z", 100);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      AccountLimits.accountLimits([account]);
+      const newer = {
+        failedAtMs: businessFailure.failedAtMs + 1000,
+        resetAtMs,
+        untilMs: businessFailure.failedAtMs + HOUR_MS,
+      };
+      AccountLimits.recordAccountLimit(account.instanceId, newer);
+      const reset = codexAccount(id, "2026-12-14T06:18:00Z", 0);
+      assert.equal(AccountLimits.accountLimits([reset]).get(account.instanceId), newer.untilMs);
+      AccountLimits.recordAccountLimit(account.instanceId, businessFailure);
+      assert.equal(AccountLimits.accountLimits([account]).get(account.instanceId), newer.untilMs);
+    },
+  );
+
+  it("uses the provider start for failures recorded before and after a completion", () => {
+    const account = codexAccount("limit-run", "2026-12-14T06:00:00Z", 50);
+    const id = account.instanceId;
+    const until = () => AccountLimits.accountLimits([account]).get(id);
+    const earlier = {
+      failedAtMs: businessFailure.failedAtMs - 1000,
+      resetAtMs: null,
+      untilMs: businessFailure.failedAtMs + HOUR_MS,
+    };
+    AccountLimits.recordAccountLimit(id, earlier);
+    assert.equal(until(), earlier.untilMs);
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    AccountLimits.recordAccountLimit(id, earlier);
+    AccountLimits.recordAccountRecovery(id, {
+      startedAtMs: businessFailure.failedAtMs - 1,
+      completedAtMs: businessFailure.failedAtMs + 10,
+    });
+    assert.equal(until(), weeklyReset);
+    AccountLimits.recordAccountRecovery(id, {
+      startedAtMs: businessFailure.failedAtMs + 1,
+      completedAtMs: businessFailure.failedAtMs + 5,
+    });
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    assert.isUndefined(until());
+    AccountLimits.recordAccountLimit(id, {
+      ...businessFailure,
+      failedAtMs: businessFailure.failedAtMs + 2,
+    });
+    assert.equal(until(), weeklyReset);
+  });
+
+  it("requires a newer reading of the exhausted window and keeps a depleted workspace blocked", () => {
+    const read = (at: string, used: number, reason?: string) =>
+      codexAccount("limit-credits", at, used, weeklyReset, reason);
+    const id = ProviderInstanceId.make("limit-credits");
+    const until = (account: ServerProvider) => AccountLimits.accountLimits([account]).get(id);
+    AccountLimits.recordAccountLimit(id, businessFailure);
+    assert.equal(until(read("2026-12-14T06:18:00Z", 10)), weeklyReset);
+    assert.equal(until(read("2026-12-14T06:19:00Z", 100)), weeklyReset);
+    assert.equal(until(read("2026-12-14T06:18:00Z", 10)), weeklyReset);
+    assert.equal(
+      until(read("2026-12-14T06:20:00Z", 0, "workspace_member_credits_depleted")),
+      weeklyReset,
+    );
+    assert.isUndefined(until(read("2026-12-14T06:21:00Z", 0)));
+  });
+});
+
+describe("limitSwitchCommand", () => {
+  const claude = (id: string, usedPercent: number): ServerProvider => ({
+    instanceId: ProviderInstanceId.make(id),
+    driver: ProviderDriverKind.make("claudeAgent"),
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-10-19T11:00:00.000Z",
+    models: [{ slug: "claude-opus-5-5", name: "Opus 5.5", isCustom: false, capabilities: null }],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt: "2026-10-19T11:00:00.000Z",
+      windows: [{ id: "five_hour", kind: "session", label: "Session", usedPercent }],
+    },
+  });
+  const settings = {
+    ...DEFAULT_SERVER_SETTINGS,
+    fallbackToAvailableAccounts: true,
+    providerInstances: {
+      [ProviderInstanceId.make("claude_work")]: {
+        driver: ProviderDriverKind.make("claudeAgent"),
+        enabled: true,
+      },
+      [ProviderInstanceId.make("claude_personal")]: {
+        driver: ProviderDriverKind.make("claudeAgent"),
+        enabled: true,
+      },
+    },
+  };
+  // The work account's bars are stale: the turn that just failed is the proof it is spent.
+  const providers = [claude("claude_work", 40), claude("claude_personal", 20)];
+  const input = { providers, settings, nowMs, limitedUntil: new Map<ProviderInstanceId, number>() };
+  const justLimited = failedThread(60_000, -HOUR_MS);
+
+  it("preserves the failed run's options on a same-model account switch", () => {
+    const selection = {
+      ...justLimited.modelSelection,
+      options: [
+        { id: "reasoningEffort", value: "high" },
+        { id: "serviceTier", value: "default" },
+      ],
+    };
+    assert.deepInclude(limitSwitchCommand({ ...justLimited, modelSelection: selection }, input), {
+      modelSelection: { ...selection, instanceId: ProviderInstanceId.make("claude_personal") },
+    });
+  });
+
+  it.each([
+    "workspace_owner_credits_depleted",
+    "workspace_member_credits_depleted",
+    "workspace_owner_usage_limit_reached",
+    "workspace_member_usage_limit_reached",
+  ])("skips a workspace reporting %s despite free windows", (reason) => {
+    const at = "2026-12-14T14:53:00Z";
+    const source = codexAccount("codex-business-2", at, 100);
+    const personal = codexAccount("codex", at, 0, weeklyReset, reason);
+    const blocked = codexAccount("codex-business-3", "2026-12-14T06:17:00Z", 100);
+    const recovered = codexAccount(
+      "codex-business-3",
+      "2026-12-14T06:32:00Z",
+      0,
+      Date.parse("2026-12-21T06:32:00Z"),
+    );
+    const selection = {
+      instanceId: source.instanceId,
+      model: "gpt-6.1-sol",
+      options: [{ id: "reasoningEffort", value: "high" }],
+    };
+    const thread = {
+      ...justLimited,
+      createdBy: "agent" as const,
+      modelSelection: selection,
+      latestRunCompletedAt: DateTime.makeUnsafe(at),
+    };
+    const accounts = [source, personal, recovered];
+    const options = {
+      providers: accounts,
+      nowMs: Date.parse(at),
+      settings: {
+        ...settings,
+        providerInstances: Object.fromEntries(
+          accounts.map(({ instanceId, driver }) => [instanceId, { driver, enabled: true }]),
+        ),
+      },
+    };
+    AccountLimits.recordAccountLimit(blocked.instanceId, businessFailure);
+    const stale = AccountLimits.accountLimits([blocked]);
+    assert.isNull(limitSwitchCommand(thread, { ...options, limitedUntil: stale }));
+    const limitedUntil = AccountLimits.accountLimits(accounts);
+    assert.deepInclude(limitSwitchCommand(thread, { ...options, limitedUntil }), {
+      type: "message.dispatch",
+      modelSelection: { ...selection, instanceId: recovered.instanceId },
+    });
+    AccountLimits.recordAccountLimit(blocked.instanceId, businessFailure);
+    assert.isFalse(AccountLimits.accountLimits([blocked]).has(blocked.instanceId));
+  });
+
+  it("continues the same model on another account with usage left", () => {
+    assert.deepInclude(limitSwitchCommand(justLimited, input), {
+      type: "message.dispatch",
+      manualContinuationOfRunId: RunId.make("run:limited"),
+      modelSelection: {
+        instanceId: ProviderInstanceId.make("claude_personal"),
+        model: "claude-opus-5-5",
+      },
+      // A T3 Code notice, and a prompt that keeps the new account from repeating cut-off work.
+      createdBy: "agent",
+      creationSource: "server",
+      text: LIMIT_SWITCH_PROMPT,
+    });
+  });
+
+  it.each([
+    ["the setting is off", justLimited, { ...input, settings: DEFAULT_SERVER_SETTINGS }],
+    ["the limit was hit long ago", failedThread(HOUR_MS, -HOUR_MS), input],
+    [
+      "the other account hit its own limit here and has not reset",
+      justLimited,
+      {
+        ...input,
+        limitedUntil: new Map([[ProviderInstanceId.make("claude_personal"), nowMs + HOUR_MS]]),
+      },
+    ],
+  ])("waits when %s", (_name, thread, options) => {
+    assert.isNull(limitSwitchCommand(thread, options));
+  });
+
+  it("keeps an agent's thread on its model rather than another provider's", () => {
+    const codex = codexAccount("codex", "2026-10-19T11:00:00Z", 0);
+    const options = {
+      ...input,
+      providers: [claude("claude_work", 40), codex],
+      settings: {
+        ...settings,
+        providerInstances: {
+          ...settings.providerInstances,
+          [codex.instanceId]: { driver: codex.driver, enabled: true },
+        },
+      },
+    };
+    assert.deepInclude(limitSwitchCommand(justLimited, options), {
+      modelSelection: { instanceId: codex.instanceId, model: "gpt-6.1-sol" },
+    });
+    assert.isNull(limitSwitchCommand({ ...justLimited, createdBy: "agent" }, options));
+  });
 });

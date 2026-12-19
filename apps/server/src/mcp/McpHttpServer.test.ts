@@ -58,6 +58,7 @@ import * as PullRequestProviderRegistry from "../pullRequest/PullRequestProvider
 import * as PullRequestReadCache from "../pullRequest/PullRequestReadCache.ts";
 import * as PullRequestReviewGuideService from "../pullRequest/PullRequestReviewGuideService.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
@@ -1253,6 +1254,7 @@ it.effect("gives outside clients an upload URL on the origin their request reach
         McpHttpServer.layerAttachmentToolkit,
       ).pipe(
         Layer.provide(ServerSettings.layerTest()),
+        Layer.provide(ProviderRegistry.layerEmpty),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
         Layer.provide(layerSessionRegistry),
         // Signs in the way an OAuth client such as a hosted ChatGPT app does.

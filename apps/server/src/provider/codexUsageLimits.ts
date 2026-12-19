@@ -113,6 +113,15 @@ function codexResetCreditsToContract(
   };
 }
 
+function workspaceCreditsDepleted(reason: string | null | undefined) {
+  return (
+    reason === "workspace_owner_credits_depleted" ||
+    reason === "workspace_member_credits_depleted" ||
+    reason === "workspace_owner_usage_limit_reached" ||
+    reason === "workspace_member_usage_limit_reached"
+  );
+}
+
 export function codexRateLimitsToLimits(input: {
   readonly snapshot: CodexRateLimitSnapshot;
   readonly rateLimitsByLimitId?:
@@ -123,11 +132,13 @@ export function codexRateLimitsToLimits(input: {
   readonly checkedAt: string;
 }): ServerProviderUsageLimits {
   const resetCredits = codexResetCreditsToContract(input.resetCredits);
-  const windows = codexRateLimitsToWindows(input.rateLimitsByLimitId?.codex ?? input.snapshot);
+  const snapshot = input.rateLimitsByLimitId?.codex ?? input.snapshot;
+  const windows = codexRateLimitsToWindows(snapshot);
   return {
     ...makeUsageLimits({
       checkedAt: input.checkedAt,
       windows,
+      workspaceCreditsDepleted: workspaceCreditsDepleted(snapshot.rateLimitReachedType),
     }),
     ...(resetCredits ? { resetCredits } : {}),
   };
@@ -137,6 +148,7 @@ export function codexRateLimitsToUpdate(
   snapshot: CodexRateLimitSnapshot,
   previous?: CodexRateLimitSnapshot,
 ): ProviderUsageLimitsUpdate | undefined {
+  if (snapshot.limitId && snapshot.limitId !== "codex") return undefined;
   const previousWindows = previous ? codexRateLimitsToWindows(previous) : [];
   // Token ticks repeat session-cached limits that may predate an account probe or reset.
   const windows = codexRateLimitsToWindows(snapshot).filter((window) => {
@@ -149,7 +161,17 @@ export function codexRateLimitsToUpdate(
       existing.windowDurationMins !== window.windowDurationMins
     );
   });
-  return windows.length > 0 ? { windows } : undefined;
+  const reason = snapshot.rateLimitReachedType;
+  if (
+    windows.length === 0 &&
+    (reason === undefined ||
+      workspaceCreditsDepleted(reason) === workspaceCreditsDepleted(previous?.rateLimitReachedType))
+  )
+    return undefined;
+  return {
+    windows,
+    ...(reason !== undefined ? { workspaceCreditsDepleted: workspaceCreditsDepleted(reason) } : {}),
+  };
 }
 
 export function codexRateLimitsFailureMessage(error: CodexErrors.CodexAppServerError): string {

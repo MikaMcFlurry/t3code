@@ -438,6 +438,14 @@ export type ThreadManagementError = typeof ThreadManagementError.Type;
 
 type ThreadManagementFailure = ThreadManagementError | Orchestrator.OrchestratorV2Error;
 
+export interface ThreadManagementDispatchOptions {
+  /**
+   * Picks a message's account under the thread's dispatch lock (see
+   * Orchestrator.OrchestratorV2DispatchOptions). Another instance is checked for being enabled.
+   */
+  readonly resolveModelSelection?: Orchestrator.OrchestratorV2DispatchOptions["resolveModelSelection"];
+}
+
 export interface ThreadManagementServiceShape {
   readonly searchThreadStream: (
     input: OrchestrationV2SearchThreadInput,
@@ -450,6 +458,7 @@ export interface ThreadManagementServiceShape {
   ) => Effect.Effect<void, LegacyV1ThreadImporter.LegacyV1ThreadImportError>;
   readonly dispatch: (
     command: OrchestrationV2ServerCommand,
+    options?: ThreadManagementDispatchOptions,
   ) => Effect.Effect<
     Orchestrator.OrchestratorV2DispatchResult,
     Orchestrator.OrchestratorV2Error | ThreadManagementProviderInstanceDisabledError
@@ -486,6 +495,7 @@ export interface ThreadManagementServiceShape {
     ServerEnvironment.ServerEnvironmentIdentity
   >;
   readonly getThreadSnapshotWindow: Orchestrator.OrchestratorV2["Service"]["getThreadSnapshotWindow"];
+  readonly getLatestLimitSwitch: Orchestrator.OrchestratorV2["Service"]["getLatestLimitSwitch"];
   readonly getProjectThreadRecords: <K extends ProjectionRecordField>(
     input: { readonly projectId: ProjectId; readonly threadId: ThreadId },
     fields: ReadonlyArray<K>,
@@ -529,6 +539,7 @@ export interface ThreadManagementServiceShape {
   }) => Effect.Effect<ReadonlyArray<ActiveThreadListEntry>, ThreadManagementError>;
   readonly sendToThread: (
     input: ThreadManagementSendInput,
+    options?: ThreadManagementDispatchOptions,
   ) => Effect.Effect<ThreadManagementSendResult, ThreadManagementFailure>;
   /**
    * Send now for a scheduled task's queued run: moves its message into the running turn only
@@ -903,10 +914,25 @@ const make = Effect.gen(function* () {
     }
   };
 
-  const dispatch: ThreadManagementServiceShape["dispatch"] = (command) => {
+  const dispatch: ThreadManagementServiceShape["dispatch"] = (command, options) => {
+    const resolve = options?.resolveModelSelection;
     const result = ensureCommandTranscripts(command).pipe(
       Effect.andThen(assertDispatchTargetEnabled(command)),
-      Effect.andThen(orchestrator.dispatch(command)),
+      Effect.andThen(
+        resolve === undefined
+          ? orchestrator.dispatch(command)
+          : orchestrator.dispatch(command, {
+              resolveModelSelection: (message) =>
+                resolve(message).pipe(
+                  Effect.tap((modelSelection) =>
+                    modelSelection === undefined ||
+                    modelSelection.instanceId === message.modelSelection?.instanceId
+                      ? Effect.void
+                      : assertDispatchTargetEnabled({ ...message, modelSelection }),
+                  ),
+                ),
+            }),
+      ),
     );
     if (!observe || command.type !== "thread.visit" || !command.opened) return result;
     return result.pipe(
@@ -969,7 +995,7 @@ const make = Effect.gen(function* () {
 
   const sendToThread: ThreadManagementServiceShape["sendToThread"] = Effect.fn(
     "ThreadManagementService.sendToThread",
-  )(function* (input) {
+  )(function* (input, options?: ThreadManagementDispatchOptions) {
     // A fresh send, or one that asks for a result, never joins a running turn.
     const startsNewTurn = input.freshContext === true || input.outputSchema !== undefined;
     const mode =
@@ -1043,25 +1069,28 @@ const make = Effect.gen(function* () {
         );
     }
 
-    const dispatched = yield* dispatch({
-      type: "message.dispatch",
-      commandId: input.commandId,
-      threadId: input.threadId,
-      messageId: input.messageId,
-      ...(input.scheduledTaskId === undefined ? {} : { scheduledTaskId: input.scheduledTaskId }),
-      ...(input.senderThreadId === undefined ? {} : { senderThreadId: input.senderThreadId }),
-      ...(input.linkedSender === undefined ? {} : { linkedSender: input.linkedSender }),
-      text: input.text,
-      attachments: input.attachments,
-      ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
-      ...(input.freshContext ? { freshContext: true } : {}),
-      ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
-      dispatchMode,
-      ...(mode === "auto" ? { deliveryIntent: "auto" } : {}),
-      ...(mode === "queue" ? { explicitQueue: true as const } : {}),
-      createdBy: input.createdBy,
-      creationSource: input.creationSource,
-    });
+    const dispatched = yield* dispatch(
+      {
+        type: "message.dispatch",
+        commandId: input.commandId,
+        threadId: input.threadId,
+        messageId: input.messageId,
+        ...(input.scheduledTaskId === undefined ? {} : { scheduledTaskId: input.scheduledTaskId }),
+        ...(input.senderThreadId === undefined ? {} : { senderThreadId: input.senderThreadId }),
+        ...(input.linkedSender === undefined ? {} : { linkedSender: input.linkedSender }),
+        text: input.text,
+        attachments: input.attachments,
+        ...(input.modelSelection === undefined ? {} : { modelSelection: input.modelSelection }),
+        ...(input.freshContext ? { freshContext: true } : {}),
+        ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
+        dispatchMode,
+        ...(mode === "auto" ? { deliveryIntent: "auto" } : {}),
+        ...(mode === "queue" ? { explicitQueue: true as const } : {}),
+        createdBy: input.createdBy,
+        creationSource: input.creationSource,
+      },
+      options,
+    );
     const projection = yield* getProjectThreadRecords(input, ["runs", "messages", "turnItems"], {
       messageIds: [input.messageId],
       runForMessageId: input.messageId,
@@ -2149,7 +2178,7 @@ const make = Effect.gen(function* () {
         // One with its result keeps it, but its thread there may run follow-up work.
         if (task.remoteChild === undefined) continue;
         const commandId = CommandId.make(`${input.commandId}:stop:${task.id}`);
-        yield* (input.remoteDispatch ?? dispatch)(
+        const stopCommand: Parameters<typeof dispatch>[0] =
           task.result === null
             ? {
                 type: "delegated_task.remote.complete",
@@ -2167,7 +2196,12 @@ const make = Effect.gen(function* () {
                 commandId,
                 parentThreadId: input.threadId,
                 taskId: task.id,
-              },
+              };
+        // Two generic dispatch signatures: call one, not their union.
+        yield* (
+          input.remoteDispatch === undefined
+            ? dispatch(stopCommand)
+            : input.remoteDispatch(stopCommand)
         ).pipe(
           Effect.catch((error) =>
             Effect.logWarning("Unable to stop a delegated task", {
@@ -2316,6 +2350,7 @@ const make = Effect.gen(function* () {
     getThreadSnapshot,
     getThreadTranscript,
     getThreadSnapshotWindow,
+    getLatestLimitSwitch: orchestrator.getLatestLimitSwitch,
     getProjectThreadRecords,
     getAgentAwarenessSnapshot: orchestrator.getAgentAwarenessSnapshot,
     getShellSnapshot: orchestrator.getShellSnapshot,

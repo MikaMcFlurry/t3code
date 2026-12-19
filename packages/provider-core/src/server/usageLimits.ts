@@ -30,8 +30,13 @@ function sortWindows(
 export function makeUsageLimits(input: {
   readonly checkedAt: string;
   readonly windows: Iterable<ServerProviderUsageWindow>;
+  readonly workspaceCreditsDepleted?: boolean | undefined;
 }): ServerProviderUsageLimits {
-  return { checkedAt: input.checkedAt, windows: sortWindows(input.windows) };
+  return {
+    checkedAt: input.checkedAt,
+    windows: sortWindows(input.windows),
+    ...(input.workspaceCreditsDepleted ? { workspaceCreditsDepleted: true } : {}),
+  };
 }
 
 export function makeUnavailableUsageLimits(input: {
@@ -55,7 +60,11 @@ export function applyUsageLimitsUpdate(input: {
   readonly checkedAt: string;
 }): ServerProviderUsageLimits | undefined {
   const { previous, update } = input;
-  if (update.windows.length === 0 || previous?.unavailable?.reason === "unsupported") {
+  const depleted = update.workspaceCreditsDepleted ?? previous?.workspaceCreditsDepleted;
+  if (
+    (update.windows.length === 0 && !previous) ||
+    previous?.unavailable?.reason === "unsupported"
+  ) {
     return previous;
   }
   const merged = new Map(previous?.windows.map((window) => [window.id, window] as const));
@@ -79,12 +88,22 @@ export function applyUsageLimitsUpdate(input: {
     }
   }
   if (!changed && previous !== undefined) {
-    return previous;
+    if (Boolean(depleted) === Boolean(previous.workspaceCreditsDepleted)) return previous;
+    const { workspaceCreditsDepleted: _, ...snapshot } = previous;
+    return {
+      ...snapshot,
+      checkedAt: input.checkedAt,
+      ...(depleted ? { workspaceCreditsDepleted: true } : {}),
+    };
   }
   const unavailable =
     previous === undefined ? { reason: "probeFailed" as const } : previous.unavailable;
   return {
-    ...makeUsageLimits({ checkedAt: input.checkedAt, windows: merged.values() }),
+    ...makeUsageLimits({
+      checkedAt: input.checkedAt,
+      windows: merged.values(),
+      workspaceCreditsDepleted: depleted,
+    }),
     ...(previous?.resetCredits !== undefined ? { resetCredits: previous.resetCredits } : {}),
     ...(previous?.zeroSpendCap ? { zeroSpendCap: true } : {}),
     ...(unavailable !== undefined ? { unavailable } : {}),
@@ -128,7 +147,13 @@ export function resolveUsageLimitsAfterProbe(input: {
     !probed.needsUsageAccess &&
     Date.parse(published.checkedAt) > Date.parse(probed.checkedAt)
   ) {
-    return { ...probed, checkedAt: published.checkedAt, windows: published.windows };
+    const { workspaceCreditsDepleted: _, ...snapshot } = probed;
+    return {
+      ...snapshot,
+      checkedAt: published.checkedAt,
+      windows: published.windows,
+      ...(published.workspaceCreditsDepleted ? { workspaceCreditsDepleted: true } : {}),
+    };
   }
   return probed;
 }

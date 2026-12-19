@@ -8372,7 +8372,7 @@ describe("ClaudeAdapter background tasks, wakes, ScheduleWakeup, Monitor, Stop &
           "turn_item.updated",
           (e) =>
             e.turnItem.type === "system_notice" &&
-            e.turnItem.message.includes("This turn is paused until the 5-hour limit"),
+            e.turnItem.message.includes("The 5-hour limit resets"),
         );
         assert.equal(pause.turnItem.type, "system_notice");
       }).pipe(Effect.provide(layerAdapterTest)),
