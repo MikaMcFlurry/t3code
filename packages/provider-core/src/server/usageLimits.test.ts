@@ -72,6 +72,15 @@ describe("applyUsageLimitsUpdate", () => {
       windows: [{ ...session, usedPercent: 55 }, weekly],
     });
   });
+
+  it("lets a complete update clear a failed probe but not an unsupported account", () => {
+    const failed = { ...published, unavailable: { reason: "probeFailed" as const } };
+    const unsupported = { checkedAt, windows: [], unavailable: { reason: "unsupported" as const } };
+    const update = { clearsProbeFailure: true, windows: [session, weekly] };
+    expect(applyUsageLimitsUpdate({ previous: failed, checkedAt, update })).toEqual(published);
+    expect(applyUsageLimitsUpdate({ previous: undefined, checkedAt, update })).toEqual(published);
+    expect(applyUsageLimitsUpdate({ previous: unsupported, checkedAt, update })).toBe(unsupported);
+  });
 });
 
 describe("resolveUsageLimitsAfterProbe", () => {
@@ -110,5 +119,18 @@ describe("resolveUsageLimitsAfterProbe", () => {
     expect(resolveUsageLimitsAfterProbe({ published, probed: failed })).toBe(published);
     expect(resolveUsageLimitsAfterProbe({ published, probed: unsupported })).toBe(unsupported);
     expect(resolveUsageLimitsAfterProbe({ published: undefined, probed: failed })).toBe(failed);
+  });
+
+  it("keeps streamed windows of an account whose probe cannot read limits", () => {
+    // A Claude setup token: every probe fails, only turns stream the windows.
+    const failed = { checkedAt, windows: [], unavailable: { reason: "probeFailed" as const } };
+    const streamed = applyUsageLimitsUpdate({
+      previous: failed,
+      checkedAt: "2026-09-03T12:00:05.000Z",
+      update: { clearsProbeFailure: true, windows: [session, weekly] },
+    });
+    expect(streamed).toEqual({ ...published, checkedAt: "2026-09-03T12:00:05.000Z" });
+    const reprobed = { ...failed, checkedAt: "2026-09-03T12:00:10.000Z" };
+    expect(resolveUsageLimitsAfterProbe({ published: streamed, probed: reprobed })).toBe(streamed);
   });
 });
