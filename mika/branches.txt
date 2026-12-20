@@ -53,3 +53,7 @@ mika/stale-handoff-footer
 # mika/limit-resume-early-reset
 # Read the last failed run without walking the whole activity timeline.
 mika/thread-show-fast
+# Usage limits for Claude setup-token profiles (CLAUDE_CODE_OAUTH_TOKEN): streamed windows from
+# unifiedWindows instead of "unsupported". Upstream PR #24128 (issue #24114) plus the usage-refresh
+# path in ClaudeDriver; keep until upstream has both.
+mika/claude-token-usage
