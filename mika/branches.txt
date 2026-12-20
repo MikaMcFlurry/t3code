@@ -55,5 +55,6 @@ mika/stale-handoff-footer
 mika/thread-show-fast
 # Usage limits for Claude setup-token profiles (CLAUDE_CODE_OAUTH_TOKEN): streamed windows from
 # unifiedWindows instead of "unsupported". Upstream PR #24128 (issue #24114) plus the usage-refresh
-# path in ClaudeDriver; keep until upstream has both.
+# path in ClaudeDriver; keep until upstream has both. Its merge with mika/limit-ledger-reset
+#   (applyUsageLimitsUpdate, ProviderUsageLimitsUpdate) is resolved in mika/rr-cache.
 mika/claude-token-usage
