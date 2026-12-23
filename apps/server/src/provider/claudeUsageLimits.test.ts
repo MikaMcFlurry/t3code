@@ -1,6 +1,15 @@
+import * as Digest from "effect/crypto/Digest";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { it as effectIt } from "@effect/vitest";
 import { describe, expect, it } from "vite-plus/test";
 
-import { claudeRateLimitEventToUpdate, claudeUsageResponseToLimits } from "./claudeUsageLimits.ts";
+import {
+  claudeOAuthTokenFingerprint,
+  claudeRateLimitEventToUpdate,
+  claudeUsageResponseToLimits,
+} from "./claudeUsageLimits.ts";
 
 const checkedAt = "2026-07-18T10:00:00.000Z";
 const noNames = { overageIncluded: undefined } as const;
@@ -150,4 +159,19 @@ describe("claudeRateLimitEventToUpdate", () => {
       ],
     });
   });
+});
+
+describe("claudeOAuthTokenFingerprint", () => {
+  effectIt.effect("names one setup token the same way everywhere without exposing it", () =>
+    Effect.gen(function* () {
+      const fingerprint = (token?: string) =>
+        claudeOAuthTokenFingerprint(token === undefined ? {} : { CLAUDE_CODE_OAUTH_TOKEN: token });
+      const tokenA = yield* fingerprint("token-a");
+      expect(tokenA).toMatch(/^[0-9a-f]{64}$/);
+      expect(yield* fingerprint(" token-a\n")).toBe(tokenA);
+      expect(yield* fingerprint("token-b")).not.toBe(tokenA);
+      expect(yield* fingerprint(" ")).toBeUndefined();
+      expect(yield* fingerprint()).toBeUndefined();
+    }).pipe(Effect.provide(Digest.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)))),
+  );
 });
