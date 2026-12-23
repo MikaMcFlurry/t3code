@@ -58,3 +58,7 @@ mika/thread-show-fast
 # path in ClaudeDriver; keep until upstream has both. Its merge with mika/limit-ledger-reset
 #   (applyUsageLimitsUpdate, ProviderUsageLimitsUpdate) is resolved in mika/rr-cache.
 mika/claude-token-usage
+# Setup-token profiles report no email, so Usage listed one Claude account once per environment.
+# Fingerprints CLAUDE_CODE_OAUTH_TOKEN (hash only) and keeps it through streamed updates.
+# Not upstream yet (draft waits for Mika's OK).
+mika/claude-token-fingerprint
