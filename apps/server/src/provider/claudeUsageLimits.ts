@@ -1,3 +1,5 @@
+import * as Digest from "effect/crypto/Digest";
+import * as Hex from "effect/encoding/Hex";
 import type { SDKControlGetUsageResponse, SDKRateLimitInfo } from "@anthropic-ai/claude-agent-sdk";
 import type {
   ProviderUsageLimitsUpdate,
@@ -224,3 +226,15 @@ export const recordClaudeUsageResponse = (
   const { limits, names } = claudeUsageResponseToLimits(input);
   return Ref.set(namesRef, names).pipe(Effect.as(limits));
 };
+
+/** Hashes a setup token; unkeyed, so the same login matches across environments. */
+export const claudeOAuthTokenFingerprint = Effect.fn("claudeOAuthTokenFingerprint")(function* (
+  env: NodeJS.ProcessEnv,
+) {
+  const token = env.CLAUDE_CODE_OAUTH_TOKEN?.trim();
+  if (!token) return undefined;
+  const digest = yield* Digest.Digest;
+  return yield* digest
+    .digest(Digest.sha256, new TextEncoder().encode(`claude-oauth-token\0${token}`))
+    .pipe(Effect.map(Hex.encode), Effect.orDie);
+});
