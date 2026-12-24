@@ -1,4 +1,4 @@
-import type { CentralMcpServer } from "@t3tools/contracts";
+import type { CentralMcpServer } from "@t3tools/contracts/settings";
 
 import type { McpProviderSessionConfig } from "./mcpSession.ts";
 

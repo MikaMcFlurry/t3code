@@ -1,4 +1,4 @@
-import type { DesktopApprovalRespondInput } from "@t3tools/contracts";
+import type { DesktopApprovalRespondInput } from "@t3tools/contracts/desktopApproval";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 

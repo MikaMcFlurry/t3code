@@ -1,5 +1,7 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- written before upstream banned mocks in new tests (#53201); port to Story.make.
-import { DesktopApprovalId, EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { DesktopApprovalId } from "@t3tools/contracts/desktopApproval";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
