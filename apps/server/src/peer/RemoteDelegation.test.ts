@@ -3100,6 +3100,8 @@ it.effect("delegations stay in the peer project root unless worktree isolation i
       expect(omitted.isError, JSON.stringify(omitted.content)).toBe(false);
       expect((yield* Ref.get(thread.launchedWith))?.workspaceStrategy).toEqual({ type: "root" });
 
+      // A worktree starts from this thread's commit, which that checkout has.
+      yield* Ref.set(thread.bases, { c0ffee: "c0ffee" });
       const worktree = yield* a.call("delegate_task", {
         task: "Edit in a separate worktree.",
         target,
@@ -3109,7 +3111,9 @@ it.effect("delegations stay in the peer project root unless worktree isolation i
       expect(worktree.isError, JSON.stringify(worktree.content)).toBe(false);
       expect((yield* Ref.get(thread.launchedWith))?.workspaceStrategy).toMatchObject({
         type: "worktree",
-        startFromOrigin: true,
+        baseRef: "c0ffee",
+        baseCommit: "c0ffee",
+        startFromOrigin: false,
       });
     }),
   ).pipe(Effect.provide(Layer.merge(NodeHttpServer.layerTest, NodeServices.layer))),
