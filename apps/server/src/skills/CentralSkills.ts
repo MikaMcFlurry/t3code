@@ -2,10 +2,10 @@ import {
   type CentralSkill,
   type CentralSkillInstallInput,
   type CentralSkillInstallSource,
+  type CentralSkillsListResult,
   CentralSkillName,
   CentralSkillsError,
-  type CentralSkillsListResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/centralSkills";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -15,7 +15,7 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../config.ts";
 import { readSkillFrontmatter } from "../provider/Drivers/ClaudeSkills.ts";
