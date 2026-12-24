@@ -1,18 +1,19 @@
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
-  type AutoModelSelectionMode,
   DEFAULT_MODEL_BY_PROVIDER,
   DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER,
-  isProviderAvailable,
   type ModelCapabilities,
-  type ModelSelection,
-  type ProjectId,
-  type ProviderDriverKind,
   type ProviderOptionSelection,
-  resolveProjectProviderInstanceEnabled,
-  type ServerProvider,
-  type ServerProviderUsageWindow,
+} from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import { isProviderAvailable, type ServerProvider } from "@t3tools/contracts/server";
+import {
+  type AutoModelSelectionMode,
   type ServerSettings,
-} from "@t3tools/contracts";
+  resolveProjectProviderInstanceEnabled,
+} from "@t3tools/contracts/settings";
 
 import { createModelSelection, modelSelectionsEqual } from "./model.ts";
 import { exhaustedUsageWindow, resolveNewThreadModelSelection } from "./usageLimits.ts";
