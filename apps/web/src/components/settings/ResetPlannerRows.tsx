@@ -1,4 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import { planUsageResets, type PlannedAccount } from "@t3tools/shared/resetPlanner";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { XIcon } from "lucide-react";
