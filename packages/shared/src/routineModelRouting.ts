@@ -1,12 +1,10 @@
-import type {
-  ModelSelection,
-  ProjectId,
-  ProviderOptionSelection,
-  ScheduledTaskModelRouting,
-  ServerProvider,
-  ServerProviderUsageWindow,
-  ServerSettings,
-} from "@t3tools/contracts";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ScheduledTaskModelRouting } from "@t3tools/contracts/scheduledTaskRouting";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
 import { inferTaskProfileFromPrompt } from "./autoLaunchPlan.ts";
 import {

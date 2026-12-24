@@ -1,12 +1,7 @@
-import {
-  DEFAULT_SERVER_SETTINGS,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ScheduledTaskModelRouting,
-  type ServerProvider,
-  type ServerProviderModel,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ScheduledTaskModelRouting } from "@t3tools/contracts/scheduledTaskRouting";
+import type { ServerProvider, ServerProviderModel } from "@t3tools/contracts/server";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterAllowedProviders } from "./autoModelRouting.ts";
