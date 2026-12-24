@@ -1,4 +1,4 @@
-import type { CentralSkillInstallSource } from "@t3tools/contracts";
+import type { CentralSkillInstallSource } from "@t3tools/contracts/centralSkills";
 
 /** A raw .md URL is one SKILL.md; other remote addresses are cloned; anything else is a local folder. */
 export function centralSkillSourceFromInput(value: string): CentralSkillInstallSource | null {
