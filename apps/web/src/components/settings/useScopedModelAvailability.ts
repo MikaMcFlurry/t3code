@@ -32,9 +32,14 @@ import {
 import type { ScopedSettingsTarget } from "./scopedSettings";
 import { useSettingsScope } from "./SettingsScopeContext";
 
-type ModelSettingKey = Extract<keyof ServerSettings, `${string}ModelSelection`>;
+// `autoModelSelection` is a mode, not a model.
+type ModelSettingKey = Exclude<
+  Extract<keyof ServerSettings, `${string}ModelSelection`>,
+  "autoModelSelection"
+>;
 
-const isModelSettingKey = (key: string): key is ModelSettingKey => key.endsWith("ModelSelection");
+const isModelSettingKey = (key: string): key is ModelSettingKey =>
+  key.endsWith("ModelSelection") && key !== "autoModelSelection";
 
 function lacksModel(
   { settings, projectId }: ScopedSettingsTarget,
