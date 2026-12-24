@@ -8991,14 +8991,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   ) {
     const eventsBefore = yield* Ref.get(events);
     const effectsBefore = yield* Ref.get(effects);
-    return yield* dispatchMessageAttempt(command, events, effects, false).pipe(
+    return yield* dispatchMessageAttempt(command, events, effects, false, options).pipe(
       Effect.catchTags({
         SwitchWaitRetry: () =>
           // Nothing of the first attempt is kept, so the send is written exactly once.
           Ref.set(events, eventsBefore).pipe(
             Effect.andThen(Ref.set(effects, effectsBefore)),
             Effect.andThen(
-              dispatchMessageAttempt(command, events, effects, true).pipe(
+              dispatchMessageAttempt(command, events, effects, true, options).pipe(
                 Effect.catchTags({
                   SwitchWaitRetry: () => Effect.die("A queued switch wait cannot wait again"),
                 }),
@@ -9013,6 +9013,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     waitForBackgroundWork: boolean,
+    options?: {
+      readonly preserveQueueHold: boolean;
+      readonly askingProviderThreadId?: ProviderThreadId | undefined;
+    },
   ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
     const keepRunIds = [
