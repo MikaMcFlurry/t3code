@@ -44,10 +44,11 @@ mika/upstream-claude-shared-memory
 # Upstream PR #24347 (aidenkt), ends native subagents after a usage-limit failure (#39604); keep until merged upstream.
 mika/pr-24347
 # Upstream PR #44962: the "Context handoff pending" footer compares with the thread's latest run by
-# ordinal, not the last one in the client's array; keep until merged upstream.
+# ordinal, not the last one in the client's array. Closed 2026-12-24 without merge in favour of
+#   #61613, which removes the footer; keep until #61613 is merged.
 mika/stale-handoff-footer
 # Usage-limit auto-resume and limit snoozes react when the blocking window resets early (reset credit,
-# provider refresh), upstream issue #22307. Upstream PR candidate; competing upstream PR #47007.
+# provider refresh), upstream issue #22307. Upstream PR candidate; PR #47007 for it was closed unmerged.
 # Paused 2026-12-18: its merge with mika/limit-ledger-reset conflicts and stopped the nightly since
 #   2026-12-16. Auto-resume and limit snoozes are off here, so it changes nothing locally until resolved.
 # mika/limit-resume-early-reset
