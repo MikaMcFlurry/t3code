@@ -1,5 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- Offline windows are wall-clock times in an IANA zone; Intl resolves them.
-import type { EnvironmentSchedule } from "@t3tools/contracts";
+import type { EnvironmentSchedule } from "@t3tools/contracts/settings";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
