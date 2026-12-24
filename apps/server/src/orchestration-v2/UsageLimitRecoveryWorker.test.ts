@@ -606,7 +606,7 @@ const withSweeps = (
         })),
         Effect.updateService(Orchestrator.OrchestratorV2, (orchestrator) => ({
           ...orchestrator,
-          streamDomainEvents: Stream.fromQueue(events),
+          streamReactorEvents: () => Stream.fromQueue(events),
           autoArmLimitRecovery: ({ threadId }) =>
             Effect.sync(() => {
               actions.push("arm:" + threadId);
