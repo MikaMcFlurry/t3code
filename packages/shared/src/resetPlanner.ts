@@ -1,9 +1,6 @@
-import type {
-  ServerProvider,
-  ServerProviderUsageWindow,
-  ServerSettings,
-  UsageResetForecastEntry,
-} from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
+import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ServerSettings, UsageResetForecastEntry } from "@t3tools/contracts/settings";
 import * as DateTime from "effect/DateTime";
 
 const HOUR = 3_600_000;
