@@ -1,4 +1,4 @@
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 /**
  * Accounts a turn on this server found out of usage, until when (epoch ms). Usage bars can
