@@ -503,26 +503,40 @@ describe("early usage-limit recovery", () => {
     skills: [],
     usageLimits: { checkedAt: failedAt, windows: [session, weekly] },
   };
+  // Readings below were taken when the run failed, after it started.
+  const beforeFailure = Date.parse(failedAt) - 1;
   it("matches the nearest full window despite provider rounding, within 90 seconds", () => {
     const target = Date.parse(resetAt);
     const match = (offset: number) =>
-      blockingUsageWindow(thread, target, nowMs, [
-        {
-          ...provider,
-          usageLimits: {
-            checkedAt: failedAt,
-            windows: [
-              { ...session, resetsAt: iso(target + 89_000) },
-              { ...weekly, resetsAt: iso(target + offset) },
-            ],
+      blockingUsageWindow(
+        thread,
+        target,
+        nowMs,
+        [
+          {
+            ...provider,
+            usageLimits: {
+              checkedAt: failedAt,
+              windows: [
+                { ...session, resetsAt: iso(target + 89_000) },
+                { ...weekly, resetsAt: iso(target + offset) },
+              ],
+            },
           },
-        },
-      ]);
+        ],
+        beforeFailure,
+      );
     assert.equal(match(-60_000)?.id, weekly.id);
     assert.equal(match(500)?.id, weekly.id);
     assert.equal(match(-91_000)?.id, session.id);
     assert.isDefined(match(-89_000));
-    assert.isUndefined(blockingUsageWindow(thread, target + 91_000, nowMs, [provider]));
+    assert.isUndefined(
+      blockingUsageWindow(thread, target + 91_000, nowMs, [provider], beforeFailure),
+    );
+    // A reading from before the failed run started is not used.
+    assert.isUndefined(
+      blockingUsageWindow(thread, target, nowMs, [provider], Date.parse(failedAt) + 1),
+    );
   });
 
   it.effect.each(["resume", "lag", "credits", "snooze", "manual", "manual-first"] as const)(
@@ -693,7 +707,13 @@ describe("early usage-limit recovery", () => {
     resetAt,
     autoResume: true,
     snooze: true,
-    blockingWindow: blockingUsageWindow(thread, Date.parse(resetAt), nowMs, [provider]),
+    blockingWindow: blockingUsageWindow(
+      thread,
+      Date.parse(resetAt),
+      nowMs,
+      [provider],
+      beforeFailure,
+    ),
   };
   const armed = { ...thread, limitRecovery: recovery, snoozedUntil: DateTime.makeUnsafe(resetAt) };
   const reset = { ...weekly, usedPercent: 0, resetsAt: iso(nowMs + 7 * 24 * HOUR_MS) };
@@ -716,7 +736,13 @@ describe("early usage-limit recovery", () => {
       limitRecovery: {
         ...recovery,
         runId: retry.latestRunId,
-        blockingWindow: blockingUsageWindow(retry, Date.parse(resetAt), nowMs, [refreshed]),
+        blockingWindow: blockingUsageWindow(
+          retry,
+          Date.parse(resetAt),
+          nowMs,
+          [refreshed],
+          beforeFailure,
+        ),
       },
     };
     assert.isNull(check(later, next, nowMs + 1));
@@ -739,7 +765,13 @@ describe("early usage-limit recovery", () => {
       ...provider,
       usageLimits: { ...provider.usageLimits!, windows: [weekly, model] },
     };
-    const blockingWindow = blockingUsageWindow(thread, Date.parse(resetAt), nowMs, [shared]);
+    const blockingWindow = blockingUsageWindow(
+      thread,
+      Date.parse(resetAt),
+      nowMs,
+      [shared],
+      beforeFailure,
+    );
     assert.isDefined(blockingWindow);
     const candidate = { ...armed, limitRecovery: { ...recovery, blockingWindow } };
     const reading = (modelPercent: number) => ({

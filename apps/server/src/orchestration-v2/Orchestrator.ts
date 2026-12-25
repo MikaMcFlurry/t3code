@@ -6243,10 +6243,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestRunCompletedAt, { milliseconds: 1 });
     }
-    const providers =
-      command.type === "thread.metadata.update" && command.limitRecovery != null
-        ? yield* getProviders
-        : [];
+    const capturesLimit =
+      command.type === "thread.metadata.update" && command.limitRecovery != null;
+    const providers = capturesLimit ? yield* getProviders : [];
+    // A reading from before the failed run started cannot show what blocked it. The provider's
+    // limit event arrives while that run is still going, so the run's start is the boundary.
+    const failedRunStartedAt = capturesLimit
+      ? ((yield* projectionStore
+          .getThreadShell(command.threadId)
+          .pipe(
+            Effect.mapError(
+              (cause) => new OrchestratorProjectionError({ threadId: command.threadId, cause }),
+            ),
+          ))?.latestRunStartedAt ?? null)
+      : null;
     const updatedThread: OrchestrationV2AppThread = (() => {
       switch (command.type) {
         case "thread.archive":
@@ -6435,12 +6445,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                     ...command.limitRecovery,
                     blockingWindow:
                       previousRecovery?.blockingWindow ??
-                      blockingUsageWindow(
-                        thread,
-                        Date.parse(command.limitRecovery.resetAt),
-                        DateTime.toEpochMillis(now),
-                        providers,
-                      ),
+                      (failedRunStartedAt === null
+                        ? undefined
+                        : blockingUsageWindow(
+                            thread,
+                            Date.parse(command.limitRecovery.resetAt),
+                            DateTime.toEpochMillis(now),
+                            providers,
+                            DateTime.toEpochMillis(failedRunStartedAt),
+                          )),
                     autoResume:
                       command.limitRecovery.autoResume ?? previousRecovery?.autoResume ?? false,
                     snooze: command.limitRecovery.snooze ?? previousRecovery?.snooze ?? false,

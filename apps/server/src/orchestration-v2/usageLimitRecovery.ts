@@ -24,10 +24,13 @@ export function blockingUsageWindow(
   resetMs: number,
   nowMs: number,
   providers: readonly ServerProvider[],
+  /** Readings taken before this instant predate the failed run and do not count. */
+  notBeforeMs: number,
 ) {
   const provider = recoveryProvider(thread, providers);
   if (!provider) return undefined;
   const limits = provider.usageLimits;
+  if (!(Date.parse(limits.checkedAt) >= notBeforeMs)) return undefined;
   // Codex text rounds up to the next minute. Allow another 30s for relative
   // reset delays and clock skew (Claude also rounds to whole seconds).
   const distance = (window: (typeof limits.windows)[number]) => {
@@ -130,11 +133,10 @@ export function limitRecoveryCommand(
     thread.latestRunCompletedAt &&
     (recovery.autoResume || recovery.snooze)
   ) {
-    const blocked = blockingUsageWindow(thread, resetMs, nowMs, providers);
-    if (
-      blocked &&
-      Date.parse(blocked.checkedAt) > DateTime.toEpochMillis(thread.latestRunCompletedAt)
-    ) {
+    // Captured late, only a reading taken after the failure can show what blocked it.
+    const failedAtMs = DateTime.toEpochMillis(thread.latestRunCompletedAt);
+    const blocked = blockingUsageWindow(thread, resetMs, nowMs, providers, failedAtMs);
+    if (blocked && Date.parse(blocked.checkedAt) > failedAtMs) {
       return {
         type: "thread.metadata.update",
         commandId: CommandId.make(`limit-capture:${deliveryIdentity}`),
