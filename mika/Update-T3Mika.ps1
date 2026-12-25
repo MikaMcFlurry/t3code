@@ -96,7 +96,7 @@ foreach ($branch in $branches) {
     continue
   }
 }
-$prHeads = @('mika/stale-handoff-footer', 'mika/limit-resume-early-reset')
+$prHeads = @('mika/stale-handoff-footer')
 if ($failed.Count -gt 0) {
   git switch -q mika/main
   $reason = "Rebase gestoppt. Konflikte in: $($failed -join ', ')."

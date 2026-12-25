@@ -48,8 +48,9 @@ mika/pr-24347
 #   #61613, which removes the footer; keep until #61613 is merged.
 mika/stale-handoff-footer
 # Usage-limit auto-resume and limit snoozes react when the blocking window resets early (reset credit,
-# provider refresh), upstream issue #22307. Upstream PR #65498 (head fix/limit-resume-early-reset, opened
-#   2026-12-25); the earlier PR #47007 by another contributor was closed unmerged.
+# provider refresh), upstream issue #22307. Upstream PR #65498 was closed 2026-12-25 as a
+#   duplicate of #64227 (esemusa); once that merges, only the restart-safe stored blocking window is
+#   worth a small follow-up PR on top. The earlier PR #47007 by another contributor was closed unmerged.
 # Paused 2026-12-18: its merge with mika/limit-ledger-reset conflicts and stopped the nightly since
 #   2026-12-16. Auto-resume and limit snoozes are off here, so it changes nothing locally until resolved.
 # mika/limit-resume-early-reset
