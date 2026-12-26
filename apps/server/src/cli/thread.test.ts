@@ -27,6 +27,7 @@ import {
   persistServerRuntimeState,
 } from "../serverRuntimeState.ts";
 import {
+  latestRunError,
   launchModelSelection,
   readLatestMessages,
   resolveProject,
@@ -1058,6 +1059,35 @@ const timelineTools = (types: ReadonlyArray<string>) => {
       .map((item) => item.itemId);
   return { tools: { call } satisfies ThreadTools, served, latest };
 };
+
+it.effect("show requests only the failed run's last error, even with earlier activity", () =>
+  Effect.gen(function* () {
+    const { tools, calls } = scriptedTools({
+      t3_thread_read: [
+        {
+          items: [{ type: "error", runId, text: "out of credits" }],
+          hasMore: true,
+          nextPosition: 10,
+        },
+      ],
+    });
+    const error = yield* latestRunError(tools, { threadId, latestRunId: runId, status: "failed" });
+    assert.strictEqual(error, "out of credits");
+    assert.deepStrictEqual(
+      calls.map((call) => call.args),
+      [
+        {
+          threadId,
+          errorRunId: runId,
+          view: "activity",
+          limit: 1,
+          runLimit: 1,
+          maxCharsPerItem: 20_000,
+        },
+      ],
+    );
+  }),
+);
 
 const tail = (tools: number) => [...Array<string>(tools).fill("tool_call"), "assistant_message"];
 
