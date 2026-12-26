@@ -272,6 +272,7 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
+import * as ComputerUseLinuxApprovalBroker from "./desktop/ComputerUseLinuxApprovalBroker.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
@@ -1298,7 +1299,11 @@ const ORCHESTRATION_READ_WS_RPC_TAGS = [
 ] as const;
 export const OrchestrationReadWsRpcGroup = pickServerWsRpcGroup(ORCHESTRATION_READ_WS_RPC_TAGS);
 
-const ORCHESTRATION_DISPATCH_WS_RPC_TAGS = [ORCHESTRATION_V2_WS_METHODS.dispatchCommand] as const;
+const ORCHESTRATION_DISPATCH_WS_RPC_TAGS = [
+  ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+  WS_METHODS.subscribeDesktopApprovals,
+  WS_METHODS.desktopApprovalRespond,
+] as const;
 export const OrchestrationDispatchWsRpcGroup = pickServerWsRpcGroup(
   ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
 );
@@ -3274,6 +3279,11 @@ export const layerOrchestrationDispatchWsRpc = (options: {
         | DocumentText.DocumentText
       >();
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
+      const desktopApprovals = Option.getOrElse(
+        yield* Effect.serviceOption(ComputerUseLinuxApprovalBroker.ComputerUseLinuxApprovalBroker),
+        () => ComputerUseLinuxApprovalBroker.disabled,
+      );
+
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       const analytics = yield* AnalyticsService.AnalyticsService;
       const recordClientCommandAnalytics = (command: OrchestrationV2Command) => {
@@ -3356,6 +3366,9 @@ export const layerOrchestrationDispatchWsRpc = (options: {
                 ),
             ),
           ),
+        [WS_METHODS.subscribeDesktopApprovals]: (_input) => desktopApprovals.stream,
+        [WS_METHODS.desktopApprovalRespond]: (input) =>
+          Effect.succeed({ accepted: desktopApprovals.respond(input) }),
       });
     }),
   );

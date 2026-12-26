@@ -101,6 +101,10 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
+import {
+  ComputerUseLinuxApprovalRevocation,
+  ComputerUseLinuxDeploymentEnabled,
+} from "../desktop/ComputerUseLinuxAvailability.ts";
 
 const DEFAULT_IDLE_TIMEOUT_MS = 2 * 60 * 1000;
 // A runtime that cannot restore its session comes back as a summary of the thread, so it stays longer.
@@ -554,6 +558,7 @@ export const layerWithOptions = (
       const prepareTextCache = yield* DocumentText.makeAttachmentTextPreparer();
       const mcpSessionRegistry = yield* McpSessionRegistry.McpSessionRegistry;
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
+      const desktopApprovalRevocation = yield* ComputerUseLinuxApprovalRevocation;
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
@@ -594,6 +599,7 @@ export const layerWithOptions = (
       const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
       const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
       const threadViewers = yield* ThreadViewers.ThreadViewers;
+      const computerUseLinuxDeploymentEnabled = yield* ComputerUseLinuxDeploymentEnabled;
       const agentScope = yield* AgentScope;
       const internetAddress = yield* HostProcess.InternetAddress;
       const networkInterfaces = yield* HostProcess.NetworkInterfaces;
@@ -635,12 +641,42 @@ export const layerWithOptions = (
           ).flatMap(([name, config]) => (config.transport ? [name] : [])),
         ),
       });
+      const revokeDesktopSession = (providerSessionId: string) =>
+        Effect.promise(() => desktopApprovalRevocation.revokeSession(providerSessionId)).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("desktop-session-revocation-failed", {
+              providerSessionId,
+              cause,
+            }),
+          ),
+        );
+      const revokeDesktopThread = (threadId: ThreadId) =>
+        Effect.promise(() => desktopApprovalRevocation.revokeThread(threadId)).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("desktop-thread-revocation-failed", { threadId, cause }),
+          ),
+        );
+      const interruptDesktopThread = (threadId: ThreadId) =>
+        Effect.promise(() => desktopApprovalRevocation.interruptThread(threadId)).pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("desktop-thread-interrupt-failed", { threadId, cause }),
+          ),
+        );
+      const revokeMcpThread = (threadId: ThreadId) =>
+        mcpSessionRegistry
+          .revokeThread(threadId)
+          .pipe(Effect.andThen(revokeDesktopThread(threadId)));
+      const revokeMcpSession = (providerSessionId: string) =>
+        mcpSessionRegistry
+          .revokeProviderSession(providerSessionId)
+          .pipe(Effect.andThen(revokeDesktopSession(providerSessionId)));
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
         function* (threadId: ThreadId) {
           if (Option.isNone(serverSettings))
             return {
               mcpProject: undefined,
               browser: true,
+              desktop: false,
               device: false,
               tools: EMPTY_MCP_PROVIDER_SESSION_TOOLS,
             };
@@ -660,7 +696,10 @@ export const layerWithOptions = (
             const deviceOverridden = entries.some(
               (entry) => entry.enableAgentDeviceAccess !== undefined,
             );
-            if (browserOverridden || deviceOverridden) {
+            const desktopOverridden = entries.some(
+              (entry) => entry.enableAgentDesktopAccess !== undefined,
+            );
+            if (browserOverridden || deviceOverridden || desktopOverridden) {
               const project = Option.isSome(projectService)
                 ? yield* projectService.value.getById(thread.projectId)
                 : Option.none();
@@ -669,6 +708,9 @@ export const layerWithOptions = (
                   // Tool settings are keyed by id, so they apply without the project.
                   ...mcp,
                   browser: browserOverridden ? false : settings.enableAgentBrowserAccess,
+                  desktop:
+                    computerUseLinuxDeploymentEnabled &&
+                    (desktopOverridden ? false : settings.enableAgentDesktopAccess),
                   device:
                     settings.enableDeviceSupport &&
                     !deviceOverridden &&
@@ -679,13 +721,14 @@ export const layerWithOptions = (
             return {
               ...mcp,
               browser: effective.enableAgentBrowserAccess,
+              desktop: computerUseLinuxDeploymentEnabled && effective.enableAgentDesktopAccess,
               device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
             };
           }).pipe(
             Effect.catch((cause) =>
               Effect.gen(function* () {
                 yield* Effect.logWarning(
-                  "Could not resolve agent access; withholding browser, device and user MCP servers.",
+                  "Could not resolve agent access; withholding browser, desktop, device and user MCP servers.",
                   { threadId, cause },
                 );
                 // Servers can be withheld, but skills and the agent's own servers belong to the
@@ -707,6 +750,7 @@ export const layerWithOptions = (
                 );
                 return {
                   browser: false,
+                  desktop: false,
                   device: false,
                   mcpProject: undefined,
                   tools: agentTools([], [...lastKnown, ...threadOff], serversOff),
@@ -897,6 +941,7 @@ export const layerWithOptions = (
             const {
               mcpProject,
               browser: browserToolsAvailable,
+              desktop: desktopToolsAvailable,
               device: deviceToolsAvailable,
               tools: configured,
             } = yield* agentAccessSettings(threadId);
@@ -909,6 +954,7 @@ export const layerWithOptions = (
               "issues",
             ]);
             if (browserToolsAvailable) capabilities.add("preview");
+            if (desktopToolsAvailable) capabilities.add("desktop");
             if (deviceToolsAvailable) capabilities.add("device");
             const backgroundWait = yield* registry.get(providerInstanceId).pipe(
               Effect.flatMap((adapter) => adapter.getCapabilities()),
@@ -942,6 +988,7 @@ export const layerWithOptions = (
                 resolved.thread.threadId === threadId &&
                 resolved.thread.providerInstanceId === providerInstanceId &&
                 resolved.capabilities.has("preview") === browserToolsAvailable &&
+                resolved.capabilities.has("desktop") === desktopToolsAvailable &&
                 resolved.capabilities.has("device") === deviceToolsAvailable &&
                 // A failed capability read cannot tell that the live credential is wrong.
                 (Option.isNone(backgroundWait) ||
@@ -967,20 +1014,25 @@ export const layerWithOptions = (
                     ),
                   ),
                 );
+                if (desktopToolsAvailable) {
+                  desktopApprovalRevocation.activateSession({
+                    providerSessionId: existing.providerSessionId,
+                    threadId,
+                  });
+                }
                 return { mcpCredentialId: existing.providerSessionId, issued: false };
               }
               dropMcpCredentialReservation(threadId, existing.providerSessionId);
+              yield* revokeMcpSession(existing.providerSessionId);
             }
             // The old bearer's gateway routes end with it, before routing the new one can be
             // interrupted, so its open relays don't outlive the revocation.
-            yield* mcpSessionRegistry
-              .revokeThread(threadId)
-              .pipe(
-                Effect.andThen(
-                  Option.isSome(mcpGateway) ? mcpGateway.value.forgetThread(threadId) : Effect.void,
-                ),
-                Effect.uninterruptible,
-              );
+            yield* revokeMcpThread(threadId).pipe(
+              Effect.andThen(
+                Option.isSome(mcpGateway) ? mcpGateway.value.forgetThread(threadId) : Effect.void,
+              ),
+              Effect.uninterruptible,
+            );
             const credential = yield* mcpSessionRegistry.issue({
               threadId,
               providerInstanceId,
@@ -1012,32 +1064,36 @@ export const layerWithOptions = (
                 return delegatedTaskWillWake({ thread, runs, subagents });
               }).pipe(Effect.orElseSucceed(() => false)),
             });
+            if (desktopToolsAvailable) {
+              desktopApprovalRevocation.activateSession({
+                providerSessionId: credential.config.providerSessionId,
+                threadId,
+              });
+            }
             reserveMcpCredential(threadId, credential.config.providerSessionId);
             return { mcpCredentialId: credential.config.providerSessionId, issued: true };
           }),
         );
-      const clearMcpSession = (threadId: ThreadId, mcpCredentialId?: string) =>
-        mcpCredentialId === undefined
-          ? mcpSessionRegistry.revokeThread(threadId).pipe(
-              Effect.tap(() => mcpSessions.clear(threadId)),
-              Effect.tap(() =>
-                Option.isSome(mcpGateway) ? mcpGateway.value.forgetThread(threadId) : Effect.void,
-              ),
-            )
-          : mcpSessionRegistry.revokeProviderSession(mcpCredentialId).pipe(
-              Effect.tap(() =>
-                Option.isSome(mcpGateway)
-                  ? mcpGateway.value.revokeCredential(mcpCredentialId)
-                  : Effect.void,
-              ),
-              Effect.tap(() =>
-                Effect.gen(function* () {
-                  if ((yield* mcpSessions.read(threadId))?.providerSessionId === mcpCredentialId) {
-                    yield* mcpSessions.clear(threadId);
-                  }
-                }),
-              ),
-            );
+      const clearMcpSession = Effect.fn("ProviderSessionManager.clearMcpSession")(function* (
+        threadId: ThreadId,
+        mcpCredentialId?: string,
+      ) {
+        if (mcpCredentialId === undefined) {
+          const existing = yield* mcpSessions.read(threadId);
+          yield* revokeMcpThread(threadId);
+          if (existing !== undefined) {
+            yield* revokeDesktopSession(existing.providerSessionId);
+          }
+          yield* mcpSessions.clear(threadId);
+          if (Option.isSome(mcpGateway)) yield* mcpGateway.value.forgetThread(threadId);
+          return;
+        }
+        yield* revokeMcpSession(mcpCredentialId);
+        if (Option.isSome(mcpGateway)) yield* mcpGateway.value.revokeCredential(mcpCredentialId);
+        if ((yield* mcpSessions.read(threadId))?.providerSessionId === mcpCredentialId) {
+          yield* mcpSessions.clear(threadId);
+        }
+      });
 
       const subscriberReleaseCleanup = new WeakMap<
         Queue.Queue<ProviderSessionEventSignal, Cause.Done>,
@@ -3193,7 +3249,9 @@ export const layerWithOptions = (
             ),
           startTurn: (input) =>
             busyTurn(input, () =>
-              prepareTextCache(input.message.attachments).pipe(
+              // A new turn may use the desktop again after a Stop closed it.
+              Effect.sync(() => desktopApprovalRevocation.resumeThread(input.threadId)).pipe(
+                Effect.andThen(prepareTextCache(input.message.attachments)),
                 Effect.andThen(agentFeedbackMode),
                 Effect.flatMap((agentFeedback) => runtime.startTurn({ ...input, agentFeedback })),
                 turnMetrics("send", input.modelSelection.model),
@@ -3269,6 +3327,13 @@ export const layerWithOptions = (
           // A provider starved of memory can stop answering, so no caller may wait on it unbounded.
           interruptTurn: (input) =>
             observeActivity(providerSessionId, touchActivity(providerSessionId)).pipe(
+              // Stop also ends desktop work an MCP call started this turn, which the provider's
+              // own interrupt never reaches: a pending approval or a running click.
+              Effect.andThen(
+                input.providerThread.appThreadId === null
+                  ? Effect.void
+                  : interruptDesktopThread(input.providerThread.appThreadId),
+              ),
               Effect.andThen(
                 runtime.interruptTurn(input).pipe(
                   Effect.timeoutOrElse({
