@@ -55,6 +55,7 @@ export type T3McpToolSummaryAction =
   | "project-delete"
   | "project-clone"
   | "environment-read"
+  | "environment-load"
   | "environment-links"
   | "environment-link"
   | "environment-unlink"
@@ -441,6 +442,14 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_thread_handoff: tool(
     ["Ask", "Asking", "Asked", "to move this thread to another environment"],
     "thread-update",
+  ),
+  t3_environment_loads: tool(
+    ["Check", "Checking", "Checked", "environment load"],
+    "environment-load",
+  ),
+  t3_environment_schedule_set: tool(
+    ["Update", "Updating", "Updated", "an environment schedule"],
+    "environment-update",
   ),
   t3_environment_links: tool(
     ["List", "Listing", "Listed", "linked environments"],
