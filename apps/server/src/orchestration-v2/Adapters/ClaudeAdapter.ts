@@ -102,6 +102,7 @@ import type {
 import * as NodeChildProcess from "node:child_process";
 import * as NodeUtil from "node:util";
 import { parseCliArgs } from "@t3tools/shared/cliArgs";
+import { BACKGROUND_WORK_REFUSAL_PHRASE } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import {
   claudeMcpToolName,
@@ -954,7 +955,7 @@ export class ClaudeBackgroundWorkBlocksQueryReplacementError extends Schema.Tagg
   {},
 ) {
   override get message(): string {
-    return "Claude has background or scheduled work that this model or setting change would cancel. Wait for it to finish, or press Stop, then send the message again.";
+    return `Claude ${BACKGROUND_WORK_REFUSAL_PHRASE} or has scheduled work, and this model or setting change would cancel it. Wait for it to finish, or press Stop, then send the message again.`;
   }
 }
 
@@ -16078,20 +16079,20 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             }),
           );
 
-        const liveProcessRunsBackgroundWork = Effect.fnUntraced(function* (
+        // The first piece of background work this live process runs, or null.
+        const findLiveProcessBackgroundWork = Effect.fnUntraced(function* (
           live: ClaudeLiveQueryContext,
           options?: { readonly forGoalCheck?: boolean },
         ) {
-          const roster = rosterForNativeThread(
+          for (const task of rosterForNativeThread(
             yield* Ref.get(pendingBackgroundTasksByNativeThread),
             live.nativeThreadId,
-          );
-          if (
-            options?.forGoalCheck === true
-              ? [...roster.values()].some(defersClaudeGoalCheck)
-              : roster.size > 0
-          ) {
-            return true;
+          ).values()) {
+            if (options?.forGoalCheck === true && !defersClaudeGoalCheck(task)) continue;
+            return {
+              kind: task.kind === "subagent" ? "subagent" : "background_task",
+              label: task.description ?? task.command ?? task.taskId,
+            } satisfies ProviderAdapter.ProviderAdapterV2PendingBackgroundWork;
           }
           const buffered = (yield* Ref.get(wakeBuffers)).get(live.nativeThreadId)?.messages ?? [];
           for (const [taskId, subagent] of yield* Ref.get(sessionSubagentsByTaskId)) {
@@ -16108,10 +16109,57 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                   message.task_id === taskId,
               )
             ) {
-              return true;
+              return {
+                kind: "subagent",
+                label: subagent.task.title ?? taskId,
+              } satisfies ProviderAdapter.ProviderAdapterV2PendingBackgroundWork;
             }
           }
-          return false;
+          return null;
+        });
+
+        const liveProcessRunsBackgroundWork = (
+          live: ClaudeLiveQueryContext,
+          options?: { readonly forGoalCheck?: boolean },
+        ) =>
+          findLiveProcessBackgroundWork(live, options).pipe(Effect.map((found) => found !== null));
+
+        // Work a detach would end: what the live process runs, plus a wake turn it is still
+        // producing (root frames after the last buffered result). Buffered output that ends in a
+        // result, and state left over from an exited or stopping process, end with nothing.
+        const pendingBackgroundWork = Effect.gen(function* () {
+          const live = yield* Ref.get(queryContext);
+          if (live === null || live.stopping) return [];
+          const found: Array<ProviderAdapter.ProviderAdapterV2PendingBackgroundWork> = [];
+          const work = yield* findLiveProcessBackgroundWork(live);
+          if (work !== null) found.push(work);
+          // A wakeup can be up to an hour out, past the idle timeout, and dies with the process.
+          if (scheduledWakeupsByNativeThread.has(live.nativeThreadId)) {
+            found.push({
+              kind: "background_task",
+              label: CLAUDE_SCHEDULED_WAKEUP_TASK.description ?? null,
+              persistent: true,
+            });
+          }
+          // CronCreate and /loop jobs run in this process and end with it.
+          if (sessionCronsByNativeThread.has(live.nativeThreadId)) {
+            found.push({
+              kind: "background_task",
+              label: "Scheduled job (CronCreate or /loop)",
+              persistent: true,
+            });
+          }
+          const buffer = (yield* Ref.get(wakeBuffers)).get(live.nativeThreadId);
+          const messages = buffer?.messages ?? [];
+          const lastResult = messages.findLastIndex((message) => message.type === "result");
+          if (messages.slice(lastResult + 1).some(isClaudeRootTurnFrame)) {
+            found.push({ kind: "wake_turn", label: buffer?.detail ?? null });
+          } else if (heldTurnNotificationsByNativeThread.has(live.nativeThreadId)) {
+            // A notice that missed the last tool round reaches the model in a wake turn Claude
+            // starts after `result`; detaching now would lose it.
+            found.push({ kind: "wake_turn", label: null });
+          }
+          return found;
         });
 
         const claudeProjectsDir = Effect.gen(function* () {
@@ -18555,40 +18603,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             const requested = yield* Ref.get(requestedContinuations);
             return Array.from(requested.values()).every(({ retired }) => retired !== null);
           }),
-          hasPendingBackgroundWork: Effect.gen(function* () {
-            // A wakeup can be up to an hour out, past the idle timeout, and dies with the process.
-            if (
-              scheduledWakeupsByNativeThread.size > 0 ||
-              sessionCronsByNativeThread.size > 0 ||
-              heldTurnNotificationsByNativeThread.size > 0
-            ) {
-              return true;
-            }
-            for (const roster of (yield* Ref.get(pendingBackgroundTasksByNativeThread)).values()) {
-              if (roster.size > 0) {
-                return true;
-              }
-            }
-            for (const subagent of (yield* Ref.get(sessionSubagentsByTaskId)).values()) {
-              if (subagent.task.status === "running") {
-                return true;
-              }
-            }
-            const buffers = yield* Ref.get(wakeBuffers);
-            for (const entry of buffers.values()) {
-              if (
-                entry.messages.some(
-                  (message) =>
-                    message.type === "user" ||
-                    message.type === "assistant" ||
-                    message.type === "result",
-                )
-              ) {
-                return true;
-              }
-            }
-            return false;
-          }),
+          hasPendingBackgroundWork: pendingBackgroundWork.pipe(
+            Effect.map((found) => found.length > 0),
+          ),
+          describePendingBackgroundWork: pendingBackgroundWork,
           hasPendingBackgroundWorkForThread,
           owesBackgroundWake: Effect.fnUntraced(function* (providerThread) {
             const nativeThreadId = providerThread.nativeThreadRef?.nativeId;

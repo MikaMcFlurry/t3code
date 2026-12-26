@@ -142,6 +142,7 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import {
+  BACKGROUND_WORK_REFUSAL_PHRASE,
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
   derivePendingBackgroundWork,
@@ -315,6 +316,19 @@ function formatQuestionReplyText(
   return (typeof answer === "string" ? resolve(answer) : answer.map(resolve).join(", ")).trim();
 }
 
+const PENDING_BACKGROUND_WORK_NOUNS = {
+  background_task: "background task",
+  subagent: "subagent",
+  wake_turn: "wake turn",
+} as const satisfies Record<ProviderAdapter.ProviderAdapterV2PendingBackgroundWork["kind"], string>;
+
+function describePendingBackgroundWork(
+  work: ProviderAdapter.ProviderAdapterV2PendingBackgroundWork,
+): string {
+  const noun = PENDING_BACKGROUND_WORK_NOUNS[work.kind];
+  return work.label === null ? noun : `${noun} "${work.label}"`;
+}
+
 export class OrchestratorDispatchError extends Schema.TaggedError<OrchestratorDispatchError>()(
   "OrchestratorDispatchError",
   {
@@ -327,6 +341,10 @@ export class OrchestratorDispatchError extends Schema.TaggedError<OrchestratorDi
     return `Failed to dispatch orchestration command ${this.commandType} (${this.commandId}).`;
   }
 }
+
+// Background work started after a switch's wait check: the send queues instead of being refused.
+// Internal to dispatchMessage, which redoes the dispatch queued and never lets it escape.
+class SwitchWaitRetry extends Schema.TaggedError<SwitchWaitRetry>()("SwitchWaitRetry", {}) {}
 
 export class OrchestratorThreadAlreadyExistsError extends Schema.TaggedError<OrchestratorThreadAlreadyExistsError>()(
   "OrchestratorThreadAlreadyExistsError",
@@ -1432,6 +1450,27 @@ function instanceDisabledForProject(
   return machineInstance !== undefined && !resolveProviderInstanceEnabled(machineInstance);
 }
 
+/** How long a send switching back to a retained, busy login waits before it goes ahead. */
+const RETAINED_SESSION_WAIT_LIMIT_MS = 10 * 60_000;
+
+export function switchNeedsIdleSession(
+  session: Pick<OrchestrationV2ProviderSession, "driver" | "providerInstanceId" | "status">,
+  origin: ProviderInstanceId | undefined,
+  target: ProviderInstanceId,
+  restartsSession: boolean,
+): boolean {
+  if (session.status === "stopped" || session.status === "error") return false;
+  // Switching back can replace a live Claude query even when the previous
+  // handoff kept that login and the switch plan releases no session.
+  return (
+    restartsSession ||
+    (origin !== undefined &&
+      origin !== target &&
+      session.driver === "claudeAgent" &&
+      session.providerInstanceId === target)
+  );
+}
+
 /**
  * The provider's latest run stopped on its usage limit and nothing ran after it.
  * With `now` (automatic starts), a run on another provider since does not lift
@@ -2358,6 +2397,153 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       Effect.catchCause(() => Effect.succeed(true)),
     );
   });
+
+  // Work only the live adapter sees (a native subagent, a held wake) never reaches the
+  // projection. Stop still has to reach that session, or an idle thread that a switch
+  // refuses for it has no way out. A hand-off keeps a busy older session connected, so
+  // every provider thread of the app thread is probed, not only the latest run's.
+  const liveBackgroundProviderThreadIds = Effect.fn("Orchestrator.liveBackgroundProviderThreadIds")(
+    function* (
+      projection: Pick<OrchestrationV2ThreadProjection, "providerThreads" | "providerSessions">,
+    ) {
+      const busy: Array<OrchestrationV2ProviderThread["id"]> = [];
+      for (const providerThread of projection.providerThreads) {
+        const session = projection.providerSessions.find(
+          (candidate) => candidate.id === providerThread.providerSessionId,
+        );
+        if (session === undefined || session.status === "stopped" || session.status === "error")
+          continue;
+        // Only this provider thread: a shared runtime's other app threads are not Stop's target.
+        if (yield* sessionHasBackgroundWork(session, [providerThread]))
+          busy.push(providerThread.id);
+      }
+      return busy;
+    },
+  );
+
+  // Names what the busy sessions still run, for a refusal's detail. Null when no adapter says.
+  const describeSessionsBackgroundWork = Effect.fn("Orchestrator.describeSessionsBackgroundWork")(
+    function* (sessionIds: Iterable<ProviderSessionId>) {
+      const labels: Array<string> = [];
+      for (const sessionId of sessionIds) {
+        const session = yield* providerSessions
+          .get(sessionId)
+          .pipe(Effect.orElseSucceed(() => Option.none()));
+        if (Option.isNone(session) || session.value.describePendingBackgroundWork === undefined) {
+          continue;
+        }
+        const found = yield* session.value.describePendingBackgroundWork.pipe(
+          Effect.orElseSucceed(() => []),
+        );
+        for (const work of found) labels.push(describePendingBackgroundWork(work));
+      }
+      return labels.length === 0 ? null : `Still running: ${[...new Set(labels)].join(", ")}.`;
+    },
+  );
+
+  // A send that switches back to a retained Claude login waits while that login still runs
+  // background work, but not for ever: standing jobs (a schedule, a loop) never end, and after
+  // RETAINED_SESSION_WAIT_LIMIT the send goes ahead, so the provider reports the busy login
+  // with its Stop option instead of the queue waiting silently.
+  const retainedSessionWaits = Effect.fn("Orchestrator.retainedSessionWaits")(function* (
+    session: OrchestrationV2ThreadProjection["providerSessions"][number],
+    providerThreads: OrchestrationV2ThreadProjection["providerThreads"],
+    waitingSince: DateTime.Utc | undefined,
+  ) {
+    if (!(yield* sessionHasBackgroundWork(session, providerThreads))) return false;
+    if (waitingSince !== undefined) {
+      const waitedMs =
+        DateTime.toEpochMillis(yield* DateTime.now) - DateTime.toEpochMillis(waitingSince);
+      if (waitedMs >= RETAINED_SESSION_WAIT_LIMIT_MS) {
+        yield* Effect.logInfo("Queue stops waiting on a retained session's background work", {
+          providerSessionId: session.id,
+          waitedMs,
+        });
+        return false;
+      }
+    }
+    const runtime = yield* providerSessions
+      .get(session.id)
+      .pipe(Effect.orElseSucceed(() => Option.none()));
+    if (Option.isSome(runtime) && runtime.value.describePendingBackgroundWork !== undefined) {
+      const found = yield* runtime.value.describePendingBackgroundWork.pipe(
+        Effect.orElseSucceed(() => []),
+      );
+      if (found.length > 0 && found.every((work) => work.persistent === true)) {
+        yield* Effect.logInfo("Queue does not wait on a retained session's standing jobs", {
+          providerSessionId: session.id,
+          running: found.map(describePendingBackgroundWork),
+        });
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // An account switch resumes the replaced session's native thread, so it waits while that
+  // session still runs background work. A hand-off or a fresh session leaves the work running.
+  // A provider wake never waits on the retained login it comes from: it delivers that login's
+  // own output, which can be what ends the work, so waiting on it could never end.
+  const switchWaitsForBackgroundWork = Effect.fn("Orchestrator.switchWaitsForBackgroundWork")(
+    function* (input: {
+      readonly projection: OrchestrationV2ThreadProjection;
+      readonly activeProviderThread: OrchestrationV2ProviderThread | undefined;
+      readonly modelSelection: ModelSelection;
+      readonly providerWake: boolean;
+    }) {
+      const { projection, activeProviderThread, modelSelection, providerWake } = input;
+      if (
+        activeProviderThread === undefined ||
+        activeProviderThread.providerInstanceId === modelSelection.instanceId
+      ) {
+        return false;
+      }
+      const plan = yield* providerSwitchService.plan({
+        projection: {
+          ...projection,
+          thread: {
+            ...projection.thread,
+            modelSelection: {
+              ...projection.thread.modelSelection,
+              instanceId: activeProviderThread.providerInstanceId,
+            },
+          },
+        },
+        targetModelSelection: modelSelection,
+      });
+      for (const session of projection.providerSessions) {
+        const restartsSession =
+          plan.transition.type === "restart_and_resume" &&
+          plan.releaseProviderSessionIds.includes(session.id);
+        if (restartsSession) {
+          if (
+            switchNeedsIdleSession(session, undefined, modelSelection.instanceId, true) &&
+            (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+          ) {
+            return true;
+          }
+          continue;
+        }
+        if (
+          !providerWake &&
+          switchNeedsIdleSession(
+            session,
+            activeProviderThread.providerInstanceId,
+            modelSelection.instanceId,
+            false,
+          ) &&
+          (yield* retainedSessionWaits(session, projection.providerThreads, undefined))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    },
+  );
+  // Threads whose next queued send waits on that work. The check below retries their queue,
+  // so every guard in startNextQueuedRun still applies. In memory only: a restart ends the
+  // replaced session and its work, and the recovery that resumes queues starts the send.
+  const backgroundWorkWaits = new Set<ThreadId>();
 
   // Runs in every command transaction; avoid reading thousands of finished leaf nodes.
   const readCommandProjection = (
@@ -3575,29 +3761,70 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       // Nobody waits on a queued start to refuse it. A handoff runs in its own session, so a
       // busy one stays up; a restart resumes the busy session's native thread, so wait instead.
-      // A fresh run resumes nothing, so it never waits.
-      if (
-        busySessionIds.size > 0 &&
-        !freshContext &&
-        switchPlan?.transition.type === "restart_and_resume"
-      ) {
+      // A fresh run resumes nothing, so it never waits. The wait needs no hold: the
+      // background-work check below starts the queue again once that work has ended.
+      let waitsForSession =
+        busySessionIds.size > 0 && switchPlan?.transition.type === "restart_and_resume";
+      // Switching back to a retained login waits on its work, within the limits above. A wake
+      // from that login never waits: it is how the login's work reaches the thread.
+      let waitsForRetainedSession = false;
+      const providerWake =
+        queuedMessage !== undefined && isBufferedProviderNotification(queuedMessage);
+      if (!freshContext && !waitsForSession && !providerWake) {
+        for (const session of projection.providerSessions) {
+          if (
+            !switchNeedsIdleSession(
+              session,
+              activeProviderThread?.providerInstanceId,
+              queuedRun.providerInstanceId,
+              false,
+            )
+          )
+            continue;
+          if (
+            yield* retainedSessionWaits(session, projection.providerThreads, queuedRun.requestedAt)
+          ) {
+            busySessionIds.add(session.id);
+            waitsForSession = true;
+            waitsForRetainedSession = true;
+            break;
+          }
+        }
+      }
+      if (!freshContext && waitsForSession) {
         yield* Effect.logInfo(
-          "Holding the queue: the replaced provider session still runs background work",
-          { threadId, runId: queuedRun.id, providerSessionIds: Array.from(busySessionIds) },
+          "Queue waits: the replaced provider session still runs background work",
+          {
+            threadId,
+            runId: queuedRun.id,
+            providerSessionIds: Array.from(busySessionIds),
+            running: yield* describeSessionsBackgroundWork(busySessionIds),
+          },
         );
-        yield* writeSystemEvents(
-          projection.runs
-            .filter((run) => run.status === "queued")
-            .map((run) => ({
-              type: "run.updated" as const,
-              threadId,
-              runId: run.id,
-              providerInstanceId: run.providerInstanceId,
-              occurredAt: now,
-              payload: { ...run, queueHeld: true },
-            })),
-        );
-        return;
+        backgroundWorkWaits.add(threadId);
+        // A later automatic send that keeps the busy session, such as a wake delivering its
+        // buffered background results, goes first: it can be what ends the work this send waits
+        // on. So does a wake from the retained login this send waits on. A user's sends keep
+        // their order.
+        const sessionRun =
+          options?.queuedRunId === undefined
+            ? queuedRunsInDeliveryOrder(projection).find((run) => {
+                if (run.id === queuedRun.id || run.queueHeld === true || run.freshContext === true)
+                  return false;
+                const message = projection.messages.find(
+                  (candidate) => candidate.id === run.userMessageId,
+                );
+                if (message === undefined || message.createdBy === "user") return false;
+                const runInstanceId = queuedRunModelSelection(projection, run).instanceId;
+                return (
+                  runInstanceId === activeProviderThread?.providerInstanceId ||
+                  (waitsForRetainedSession &&
+                    runInstanceId === queuedRun.providerInstanceId &&
+                    isBufferedProviderNotification(message))
+                );
+              })
+            : undefined;
+        return sessionRun?.id;
       }
       const sessionsToDetach = releasableSessions.filter(
         (session) => !busySessionIds.has(session.id),
@@ -4185,11 +4412,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   );
 
   // A second pass starts the first run exempt from the provider failure hold.
+  // A queue head that waits on background work names a later send that keeps the busy session,
+  // so a second pass starts that one with the same failure and end context, so a failed
+  // provider still holds the queue.
   const startNextQueuedRun = (...args: Parameters<typeof startNextQueuedRunOnce>) =>
     startNextQueuedRunOnce(...args).pipe(
-      Effect.flatMap((runLeftUnheld) =>
-        runLeftUnheld === true ? startNextQueuedRunOnce(args[0]) : Effect.void,
+      Effect.flatMap((next) =>
+        next === true
+          ? startNextQueuedRunOnce(args[0])
+          : typeof next === "string"
+            ? startNextQueuedRunOnce(args[0], { ...args[1], queuedRunId: next })
+            : Effect.void,
       ),
+      Effect.asVoid,
     );
 
   const readContinuationStartRetry = Effect.fnUntraced(function* (
@@ -8875,6 +9110,35 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       readonly askingProviderThreadId?: ProviderThreadId | undefined;
     },
   ) {
+    const eventsBefore = yield* Ref.get(events);
+    const effectsBefore = yield* Ref.get(effects);
+    return yield* dispatchMessageAttempt(command, events, effects, false, options).pipe(
+      Effect.catchTags({
+        SwitchWaitRetry: () =>
+          // Nothing of the first attempt is kept, so the send is written exactly once.
+          Ref.set(events, eventsBefore).pipe(
+            Effect.andThen(Ref.set(effects, effectsBefore)),
+            Effect.andThen(
+              dispatchMessageAttempt(command, events, effects, true, options).pipe(
+                Effect.catchTags({
+                  SwitchWaitRetry: () => Effect.die("A queued switch wait cannot wait again"),
+                }),
+              ),
+            ),
+          ),
+      }),
+    );
+  });
+  const dispatchMessageAttempt = Effect.fn("Orchestrator.dispatchMessageAttempt")(function* (
+    command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+    effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
+    waitForBackgroundWork: boolean,
+    options?: {
+      readonly preserveQueueHold: boolean;
+      readonly askingProviderThreadId?: ProviderThreadId | undefined;
+    },
+  ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
     const keepRunIds = [
       command.manualContinuationOfRunId,
@@ -9824,12 +10088,34 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       deferred === undefined || command.restartContinuationOfRunId !== undefined
         ? undefined
         : projection.runs.find((run) => run.id === deferred.runId && run.status === "queued");
-    const queueBehindRun = activeRun ?? worktreeMissingRun ?? steerFollowUpSource ?? deferredRun;
-    const pendingMergeBackTransfers = pendingMergeBackTransfersForThread(projection);
     const startsOrQueuesRun =
       dispatchMode.type === "defer_start" ||
       dispatchMode.type === "start_immediately" ||
       dispatchMode.type === "queue_after_active";
+    // A send that would wait if it were queued waits here too, queued, instead of being refused.
+    // A user's send also queues behind sends already waiting on that work, so it cannot overtake
+    // them. Server and agent messages do not: a provider wake may be what drains that work.
+    const switchWaitRun =
+      activeRun === undefined &&
+      worktreeMissingRun === undefined &&
+      steerFollowUpSource === undefined &&
+      deferredRun === undefined &&
+      latestRun != null &&
+      startsOrQueuesRun &&
+      (waitForBackgroundWork ||
+        (command.createdBy === "user" && backgroundWorkWaits.has(command.threadId)) ||
+        (!freshContext &&
+          (yield* switchWaitsForBackgroundWork({
+            projection,
+            activeProviderThread,
+            modelSelection,
+            providerWake: isBufferedProviderNotification({ ...command, delegatedCompletion }),
+          }).pipe(mapDispatchError(command)))))
+        ? latestRun
+        : undefined;
+    const queueBehindRun =
+      activeRun ?? worktreeMissingRun ?? steerFollowUpSource ?? deferredRun ?? switchWaitRun;
+    const pendingMergeBackTransfers = pendingMergeBackTransfersForThread(projection);
     const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;
     // An explicit pick queued ahead reaches the thread only when its run starts. A goal or
     // restart command that stops the active run goes first, so nothing queued applies before it.
@@ -10056,6 +10342,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   }),
               ),
             );
+      if (switchWaitRun !== undefined) backgroundWorkWaits.add(command.threadId);
       const queueIsHeld = projection.runs.some(
         (candidate) => candidate.status === "queued" && candidate.queueHeld === true,
       );
@@ -10480,18 +10767,23 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const sessionsToDetach: Array<OrchestrationV2ProviderSession> = [];
     for (const detaching of releasableSessions) {
       if (yield* sessionHasBackgroundWork(detaching, projection.providerThreads)) {
-        // A schedule has nobody to wait or press Stop; like a queued fresh start, leave it running.
-        if (freshContext && command.scheduledTaskId !== undefined) continue;
+        // A fresh session resumes nothing, so like a queued fresh start it leaves the busy one
+        // running. That also covers a schedule, which has nobody to wait or press Stop.
+        if (freshContext) continue;
         // A handoff starts its own session, so the busy one stays up, as for a queued handoff.
-        if (!freshContext && providerSwitchPlan?.transition.type !== "restart_and_resume") {
+        if (providerSwitchPlan?.transition.type !== "restart_and_resume") {
           continue;
         }
+        // An account switch that resumes the busy session's native thread waits in the queue
+        // above. Work that started after that check redoes the dispatch on the queued path.
+        if (!waitForBackgroundWork && startsOrQueuesRun && activeRun === undefined) {
+          return yield* new SwitchWaitRetry();
+        }
+        const running = yield* describeSessionsBackgroundWork([detaching.id]);
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: freshContext
-            ? "The current session is still running background agents or commands, and a fresh session would end them. Wait for them to finish, or press Stop, then send the message again."
-            : "The previous provider is still running background agents or commands, and switching would end them. Wait for them to finish, or press Stop, then send the message again.",
+          cause: `The previous account ${BACKGROUND_WORK_REFUSAL_PHRASE}, and switching would end them. Wait for them to finish, or press Stop, then send the message again.${running === null ? "" : ` ${running}`}`,
         });
       }
       sessionsToDetach.push(detaching);
@@ -16797,7 +17089,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
     const records = yield* loadProjectionForCommand(
       command,
-      ["runs", "providerThreads", "attempts", "subagents", "runtimeRequests"],
+      ["runs", "providerThreads", "attempts", "subagents", "runtimeRequests", "providerSessions"],
       {
         // Still-open work can belong to an earlier run than the one Stop targets.
         stopRunIds: [
@@ -16833,15 +17125,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           .map((attempt) => attempt.id),
       ],
     });
+    const isLatestRun =
+      run?.id === projection.runs.findLast((candidate) => candidate.status !== "queued")?.id;
+    const liveBackgroundProviderThreads = isLatestRun
+      ? yield* liveBackgroundProviderThreadIds(projection)
+      : [];
     const hasBackgroundWork =
-      run?.id === projection.runs.findLast((candidate) => candidate.status !== "queued")?.id &&
-      derivePendingBackgroundWork({
+      isLatestRun &&
+      (derivePendingBackgroundWork({
         latestRun: run,
         providerThreads: projection.providerThreads,
         turnItems: projection.turnItems,
         activeProviderThreadId: projection.thread.activeProviderThreadId,
         runs: projection.runs,
-      }).length > 0;
+      }).length > 0 ||
+        (run !== undefined && !isActiveRun(run) && liveBackgroundProviderThreads.length > 0));
     // A failed start has no provider turn. Background work still belongs
     // to the provider thread, so Stop reaches its latest accepted turn.
     const providerTurn =
@@ -16952,6 +17250,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const latest = latestTurnByProviderThread.get(turn.providerThreadId);
         if (latest === undefined || runOrdinal > latest.runOrdinal) {
           latestTurnByProviderThread.set(turn.providerThreadId, { turn, runOrdinal });
+        }
+      }
+      // Work only an older kept session's adapter sees has no item; its last accepted turn
+      // is the route a restart interrupt ends that session's work through.
+      for (const providerThreadId of liveBackgroundProviderThreads) {
+        if (
+          providerThreadId === providerThread?.id ||
+          latestTurnByProviderThread.has(providerThreadId)
+        )
+          continue;
+        const {
+          providerTurns: [turn],
+        } = yield* loadProjectionForCommand(command, ["providerTurns"], {
+          providerTurnThreadIds: [providerThreadId],
+          latestProviderTurnOnly: true,
+        });
+        if (turn !== undefined) {
+          latestTurnByProviderThread.set(providerThreadId, { turn, runOrdinal: -1 });
         }
       }
       for (const { turn } of latestTurnByProviderThread.values()) {
@@ -17501,7 +17817,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
     const records = yield* loadProjectionForCommand(
       command,
-      ["runs", "providerThreads", "subagents"],
+      ["runs", "providerThreads", "subagents", "providerSessions"],
       {
         stopRunIds: turnItems.flatMap((item) => (item.runId === null ? [] : [item.runId])),
       },
@@ -17530,7 +17846,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         turnItems: projection.turnItems,
         activeProviderThreadId: projection.thread.activeProviderThreadId,
         runs: projection.runs,
-      }).length > 0
+      }).length > 0 || (yield* liveBackgroundProviderThreadIds(projection)).length > 0
         ? latestRun
         : undefined);
     if (target !== undefined) {
@@ -21050,6 +21366,49 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     withoutParentSpan,
     Effect.forkScoped,
   );
+
+  // Retries the queue of threads whose next send waits on a replaced session's background
+  // work. The thread leaves the set under its lock, so a send dispatched meanwhile still queues
+  // behind; a send that still waits registers again, and held sends stay held. A failed start
+  // keeps the retry for about five minutes, then the queue waits for the user.
+  const backgroundWorkWaitFailures = new Map<ThreadId, number>();
+  yield* Effect.suspend(() =>
+    Effect.forEach(
+      Array.from(backgroundWorkWaits),
+      (threadId) =>
+        threadDispatch
+          .withLock(
+            threadId,
+            Effect.gen(function* () {
+              // A running turn starts the queue when it ends; until then the wait stands.
+              const projection = yield* readCommandProjection(threadId);
+              if (projection.runs.some(isActiveRun)) return;
+              backgroundWorkWaits.delete(threadId);
+              yield* startNextQueuedRun(threadId);
+            }),
+          )
+          .pipe(
+            Effect.tap(() => Effect.sync(() => backgroundWorkWaitFailures.delete(threadId))),
+            Effect.catchCause((cause) =>
+              Effect.gen(function* () {
+                const failures = (backgroundWorkWaitFailures.get(threadId) ?? 0) + 1;
+                if (failures < 150) {
+                  backgroundWorkWaitFailures.set(threadId, failures);
+                  backgroundWorkWaits.add(threadId);
+                } else {
+                  backgroundWorkWaitFailures.delete(threadId);
+                  backgroundWorkWaits.delete(threadId);
+                }
+                yield* Effect.logWarning(
+                  "Failed to start a queued send after background work ended",
+                  { threadId, failures, cause },
+                );
+              }),
+            ),
+          ),
+      { discard: true },
+    ),
+  ).pipe(Effect.repeat(Schedule.spaced("2 seconds")), Effect.forkScoped);
 
   const recoverDelegatedTasks = Effect.gen(function* () {
     // Settle unread steers first. Stop can discard one without another run update to notify the parent.
