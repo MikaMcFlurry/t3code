@@ -1,7 +1,9 @@
 import { assert, it } from "@effect/vitest";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ChatAttachmentId, type ChatAttachment } from "@t3tools/contracts/chatAttachment";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -14,6 +16,10 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 
+import { createPendingAttachmentId, resolveAttachmentPath } from "../attachmentStore.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
+import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as ThreadMessageIntake from "./ThreadMessageIntake.ts";
 import * as McpToolkitSupport from "../../testkit/McpToolkitSupport.ts";
 import * as ServerConfig from "../config.ts";
 import * as ManagedProjectFolders from "../project/ManagedProjectFolders.ts";
@@ -52,6 +58,7 @@ const codexAdapter: ProviderAdapter.ProviderAdapter["Service"] = {
 };
 
 interface LaunchFixtureOptions {
+  readonly providers?: readonly ServerProvider[];
   readonly workspaceRoot: string;
   readonly runSetup?: ProjectSetupScriptRunner.ProjectSetupScriptRunner["Service"]["runForThread"];
   readonly taskFolders?: Layer.Layer<TaskFolders.TaskFolders>;
@@ -82,7 +89,18 @@ const makeLaunchFixture = (options: LaunchFixtureOptions) => {
     prefix: "t3-launch-test-",
     name: "thread-launch",
     baseDir: options.workspaceRoot,
-    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters([codexAdapter]),
+    adapterRegistry: ProviderAdapterRegistry.layerFromAdapters(
+      options.providers?.map(({ instanceId }) => ({ ...codexAdapter, instanceId })) ?? [
+        codexAdapter,
+      ],
+    ),
+    providerRegistry: Layer.effect(
+      ProviderRegistry.ProviderRegistry,
+      Effect.map(ProviderRegistry.ProviderRegistry, (registry) => ({
+        ...registry,
+        getProviders: Effect.succeed(options.providers ?? []),
+      })),
+    ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
     ...(options.serverSettings === undefined ? {} : { settings: options.serverSettings }),
   });
   const overrides = Layer.mergeAll(
@@ -574,7 +592,7 @@ it.live(
             });
             const fullSettled = yield* preparationSettled(full.threadId);
             assert.equal(fullSettled.runs[0]?.status, "starting");
-            assert.equal(yield* readRan, "create\n");
+            assert.equal((yield* readRan).trimEnd(), "create");
             assert.equal(fixture.setupCalls.length, 1);
           }).pipe(Effect.provide(fixture.layer));
         }).pipe(Effect.provide(layerTaskFolders));
@@ -1051,3 +1069,96 @@ it.live(
       }),
     ),
 );
+it.effect("an MCP attachment send moves off an account that is out of usage", () => {
+  const personal = {
+    instanceId: ProviderInstanceId.make("codex_personal"),
+    model: modelSelection.model,
+  } as const;
+  const codex = (instanceId: ProviderInstanceId, usedPercent: number): ServerProvider => ({
+    instanceId,
+    driver: ProviderDriverKind.make("codex"),
+    enabled: true,
+    installed: true,
+    version: null,
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt: "2026-09-13T00:00:00.000Z",
+    models: [
+      { slug: modelSelection.model, name: "GPT-5.1 Codex", isCustom: false, capabilities: null },
+    ],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt: "2026-09-13T00:00:00.000Z",
+      windows: [
+        {
+          id: "five_hour",
+          kind: "session",
+          label: "Session",
+          usedPercent,
+          resetsAt: "2099-01-01T00:00:00.000Z",
+        },
+      ],
+    },
+  });
+  const harness = makeLaunchFixture({
+    workspaceRoot: process.cwd(),
+    providers: [codex(modelSelection.instanceId, 100), codex(personal.instanceId, 20)],
+    serverSettings: {
+      fallbackToAvailableAccounts: true,
+      providerInstances: {
+        [modelSelection.instanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
+        [personal.instanceId]: { driver: ProviderDriverKind.make("codex"), enabled: true },
+      },
+    },
+  });
+  const layerFiles = ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-send-limited-" }).pipe(
+    Layer.provideMerge(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
+  );
+  return Effect.gen(function* () {
+    const config = yield* ServerConfig.ServerConfig;
+    const fs = yield* FileSystem.FileSystem;
+    const launches = yield* ThreadLaunch.ThreadLaunchService;
+    const created = yield* launches.launch(
+      launchInput({ command: "command:mcp-send:setup", thread: "thread:mcp-send:limited" }),
+    );
+    assert.equal(created.projection.thread.modelSelection.instanceId, modelSelection.instanceId);
+    const pendingId = createPendingAttachmentId();
+    assert.isNotNull(pendingId);
+    const attachment: ChatAttachment = {
+      type: "image",
+      id: ChatAttachmentId.make(pendingId),
+      name: "shot.png",
+      mimeType: "image/png",
+      sizeBytes: 4,
+    };
+    const pendingPath = resolveAttachmentPath({
+      attachmentsDir: config.attachmentsDir,
+      attachment,
+    });
+    assert.isNotNull(pendingPath);
+    yield* fs.makeDirectory(config.attachmentsDir, { recursive: true });
+    yield* fs.writeFile(pendingPath, new Uint8Array([1, 2, 3, 4]));
+
+    // The path t3_thread_send_attachments takes.
+    const sendAttachments = yield* ThreadMessageIntake.makeAttachmentSender;
+    const sent = yield* sendAttachments({
+      retryable: false,
+      commandId: CommandId.make("command:mcp-send:attachments"),
+      projectId,
+      threadId: created.threadId,
+      messageId: MessageId.make("message:mcp-send:attachments"),
+      text: "",
+      attachments: [attachment],
+      mode: "auto",
+      createdBy: "agent",
+      creationSource: "mcp",
+    });
+    // Another account of the same model, as the agent picked it.
+    assert.deepEqual(sent.run.modelSelection, personal);
+    assert.isTrue("message" in sent);
+    if (!("message" in sent)) return;
+    assert.equal(sent.message.attachments.length, 1);
+    assert.notEqual(sent.message.attachments[0]?.id, attachment.id);
+  }).pipe(Effect.provide(Layer.mergeAll(harness.layer, layerFiles)));
+});

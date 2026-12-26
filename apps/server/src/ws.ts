@@ -3276,6 +3276,7 @@ export const layerOrchestrationDispatchWsRpc = (options: {
         | FileSystem.FileSystem
         | ServerConfig.ServerConfig
         | ServerSettings.ServerSettingsService
+        | ProviderRegistry.ProviderRegistry
         | DocumentText.DocumentText
       >();
       const threadLaunch = yield* ThreadLaunchService.ThreadLaunchService;
@@ -3484,6 +3485,7 @@ const layerWsRpc = (
           | FileSystem.FileSystem
           | ServerConfig.ServerConfig
           | ServerSettings.ServerSettingsService
+          | ProviderRegistry.ProviderRegistry
           | DocumentText.DocumentText
         >();
         const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
