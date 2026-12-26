@@ -1,0 +1,80 @@
+# Usage and limits
+
+Track token usage, cache hit rates, estimated API-equivalent costs, and pooled subscription quotas across all connected environments.
+
+- **Open Usage**: Click **Usage** in the sidebar, press `mod+u` (web/desktop outside terminals), or pick **Usage** on mobile.
+- **Quick shortcuts** (web/desktop on Usage): `C` (Cost), `T` (Tokens), `L` (Limits), `mod+Shift+1/2/3/4` (24h / 7d / 30d / 90d), `Esc` (back).
+
+## Understand your usage
+
+Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, Muse Code, and Cursor from your selected environments. Estimates reflect API-equivalent rates (not your subscription bill); **Premium** shows Fast/Ultrafast surcharge, and **Other** shows unsplit provider-reported costs.
+
+- **Usage access**: T3 Code reads an agent's local history only for agents you have turned on and allowed. The first time you open Usage, it asks which agents to include; change your answer per agent in **Settings → Providers → Usage access** (web/desktop). Grok and OpenCode Go limits, Claude reset credits, and matching Claude limits to your account read the agent's sign-in, so they also wait for this permission.
+- **Retention**: Servers keep scanned usage history for **92 days** by default (preserving Claude history after Claude's 30-day cleanup). Change `usageHistoryRetentionDays` in `<t3-home>/userdata/settings.json` (e.g. `365` or `"unlimited"`; views show up to 90 days).
+- **Custom data directories**: Honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `GROK_HOME`, `PI_CODING_AGENT_DIR` / `PI_CODING_AGENT_SESSION_DIR`, `OPENCODE_DATA_DIR`, `ANTIGRAVITY_DATA_DIR`, and `XDG_DATA_HOME` (Muse). Use absolute or `~/` paths. Set `T3CODE_HOST_ID` to pin a container's host identity.
+- **Exclusions**: Codex and Claude Code 2.0.63+ text-generation runs (titles, commits, PR text, review guides) and Grok turns without a saved completed-turn record are not included.
+
+## Custom model prices and filtering
+
+- **Custom prices & model mapping**: Open the environment dropdown on **Usage → Model prices** (or click **Set price** on an unpriced model) to set USD per million input/output/cache tokens, or set **Map to** to merge a preview/alias model ID into a target model's totals.
+- **Filter models**: Add `usageModelFilter` to `<t3-home>/userdata/settings.json` (applied before **Map to**):
+
+```json
+{
+  "usageModelFilter": {
+    "include": [{ "provider": "claude", "model": "orbit-1" }, { "model": "orbit-2" }],
+    "exclude": [{ "model": "drift-9" }]
+  }
+}
+```
+
+## Subscription limits
+
+**Usage → Limits** pools subscription quotas per provider across connected environments and hubs (deduplicating the same account signed in on multiple machines).
+
+- **In chat**: Run `/usage-limits` in the composer to view the current model's snapshot without running the agent, or enable **Settings → Appearance → Thread details → Usage limits** (web/desktop).
+- **Reset credits**: Click an account segment/row to inspect plan details and redeem banked Codex/Claude reset credits via **Use reset** (Claude resets unavailable on macOS Keychain logins).
+- **Provider notes**:
+  - **OpenCode**: OpenCode 2 servers with usage reporting show Go allowances and Console budgets for the connected workspace. Local servers can also report Go usage from a Go API key (`OPENCODE_API_KEY`).
+  - **Cursor**: Reports monthly Auto + API quotas via `CURSOR_AUTH_TOKEN` or default-endpoint sign-in/`CURSOR_API_KEY`.
+  - **Grok**: Reports billing-period quotas for `grok login` (not `XAI_API_KEY`).
+  - **Muse Code**: Reports session/weekly limits after running in a thread (not persisted across restarts).
+  - Pure API-key accounts generally do not report subscription limits.
+- **Mobile widget**: Add the **Subscription usage** widget on iOS or Android to monitor Codex and Claude quotas from your home screen.
+<<<<<<<
+- **Account switch**: When the default model's account is out of usage, new threads start on the **Fallback model** set in **Settings → Threads**. If you have several accounts of the same provider, turn on **Switch to an account with usage left** there. When the account you picked is out of usage, your message goes to the same model on another account of that provider with usage left, or to another provider's default model when none has any. A thread that hits a 5-hour or weekly limit while working continues the same way right away instead of waiting for the reset; the thread shows the account switch. Only accounts that report limits under **Usage → Limits** are picked, and an account that just hit a limit is skipped until it resets. Once the limit that moved a thread has reset and that account has usage again, the thread's next message goes back to it; a running or queued turn is never moved. If you pick another account or model after a switch, the thread stays on your choice. Scheduled tasks and messages from other agents keep the account their thread is on.
+=======
+- **In the model picker**: Turn on **Settings → Labs → Usage in the model picker** (web/desktop) or **Usage in the model sheet** (mobile) to compare Claude and Codex accounts while picking, e.g. `5h 72% →2h10m | all: 41% • fable: 18% →3d4h` (5-hour window, weekly window for all models, one-model weekly pools, time to each reset). Amber with ▲ means usage runs ahead of the time left, red with ! nearly used up. On web, two rings around each account icon show the 5-hour and weekly windows. A reset counts as a refill only when it passed after the last reading. On web and desktop, search results and Favorites show the same text per model row, read for that model (a pool such as Fable only on Fable models; Antigravity rows show their own family's 5-hour and `week` windows). A model whose 5-hour or weekly window is used up is dimmed but stays selectable.
+>>>>>>>
+
+## Connect a CLIProxyAPI hub
+
+Open **Settings → Providers → Usage providers → Add hub**, choose the environment, and enter the hub URL and management key. Pools Codex, Claude, and Grok accounts under **Usage → Limits** (including Codex **Use reset**). Configure the provider's endpoint to the same URL if you want threads to display that hub's limits.
+
+## Connect an HTTP quota source
+
+Open **Settings → Providers → Usage providers → Add HTTP source** with a GET endpoint (and optional bearer token) returning:
+
+```json
+{
+  "version": 1,
+  "accounts": [
+    {
+      "id": "primary",
+      "label": "My coding plan",
+      "providerInstanceId": "work-codex",
+      "windows": [
+        {
+          "id": "monthly",
+          "kind": "monthly",
+          "label": "Monthly budget",
+          "usedPercent": 35,
+          "resetsAt": "2026-12-01T00:00:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is `session`, `weekly`, `monthly`, or `other`. Setting `providerInstanceId` binds the quota windows to that instance's thread details card.

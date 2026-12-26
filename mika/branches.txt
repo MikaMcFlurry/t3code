@@ -1,0 +1,67 @@
+# Branches merged into mika/main, in order. Each one starts from upstream main.
+# Branches meant for upstream pull requests should touch one thing each.
+# Stacked branches: list only the tip; Update-T3Mika rebases the ones below it too.
+#   mika/reset-planner > mika/routine-routing > mika/routine-auto > mika/auto-launch > mika/auto-model.
+#   mika/linux-computer-use > mika/central-mcp.
+mika/tooling
+mika/side-by-side
+mika/usage-rings
+# mika/dictation-locale: replaced by upstream #29689 (iPhone dictation language); not merged.
+mika/central-skills
+# Linux desktop control for agents (opt-in, per-action approval), on top of mika/central-mcp.
+# Upstream idea #32487 (https://github.com/pingdotgg/t3code/discussions/32487).
+mika/linux-computer-use
+# mika/desktop-live-view (live view and takeover of the desktop, on top of mika/linux-computer-use):
+#   deferred on 2026-11-20. Upstream reworked the preview stream, mobile stack and server wiring it
+#   builds on; its 13 commits need a redesign rather than a rebase. Not merged until then.
+# mika/desktop-dictation: replaced by upstream #30624/#30625 (composer dictation on web and desktop,
+#   Settings -> Voice); not merged.
+mika/reset-planner
+mika/environment-load
+# mika/mobile-camera (take a photo from the attachment menu, from upstream PR #28390): replaced by
+#   upstream #50467 (take a photo from the attachment menu) and #53997 (attachment photos inside the
+#   composer); not merged.
+# Upstream PR #28595 (account switch at the usage limit) plus our follow-ups: going back to the
+# original account, a clearer switch notice. #28595 was closed on 2026-12-01 for inactivity, not
+# merged; kept as a fork feature until upstream has an account switch at the limit.
+# Stacked: mika/limit-ledger-reset > mika/limit-switch-back. limit-ledger-reset clears an account's
+#   limit hold after an early reset or a redeemed reset credit (only on a successful run started after
+#   the failure, or a newer reading with the blocking window below 100 %); fork-only, since the ledger
+#   belongs to the account switch.
+mika/limit-ledger-reset
+# delegate_task isolation "worktree" for linked environments (upstream discussion #31920).
+mika/remote-delegate-isolation
+# A send that would end a session's background work waits or starts beside it instead of bouncing
+# (upstream issue #32296). Upstream #45373 lets a hand-off to another provider start beside the busy
+#   session and closed #32296 as partly fixed; this branch keeps the rest: a fresh session leaves
+#   the busy one running, and an account switch waits queued and starts once the work ends.
+mika/queue-busy-switch
+# Picking another provider while only subagents or background work keep a run open; kept busy
+# sessions are not closed (upstream #32296, gate from #22755).
+mika/selection-waiting-run
+# Fork-only: option to share a project's Claude auto memory across Claude accounts.
+mika/upstream-claude-shared-memory
+# Upstream PR #24347 (aidenkt), ends native subagents after a usage-limit failure (#39604); keep until merged upstream.
+mika/pr-24347
+# Upstream PR #44962: the "Context handoff pending" footer compares with the thread's latest run by
+# ordinal, not the last one in the client's array. Closed 2026-12-24 without merge in favour of
+#   #61613, which removes the footer; keep until #61613 is merged.
+mika/stale-handoff-footer
+# Usage-limit auto-resume and limit snoozes react when the blocking window resets early (reset credit,
+# provider refresh), upstream issue #22307. Upstream PR #65498 was closed 2026-12-25 as a
+#   duplicate of #64227 (esemusa); once that merges, only the restart-safe stored blocking window is
+#   worth a small follow-up PR on top. The earlier PR #47007 by another contributor was closed unmerged.
+# Paused 2026-12-18: its merge with mika/limit-ledger-reset conflicts and stopped the nightly since
+#   2026-12-16. Auto-resume and limit snoozes are off here, so it changes nothing locally until resolved.
+# mika/limit-resume-early-reset
+# Read the last failed run without walking the whole activity timeline.
+mika/thread-show-fast
+# Usage limits for Claude setup-token profiles (CLAUDE_CODE_OAUTH_TOKEN): streamed windows from
+# unifiedWindows instead of "unsupported". Upstream PR #24128 (issue #24114) plus the usage-refresh
+# path in ClaudeDriver; keep until upstream has both. Its merge with mika/limit-ledger-reset
+#   (applyUsageLimitsUpdate, ProviderUsageLimitsUpdate) is resolved in mika/rr-cache.
+mika/claude-token-usage
+# Setup-token profiles report no email, so Usage listed one Claude account once per environment.
+# Fingerprints CLAUDE_CODE_OAUTH_TOKEN (hash only) and keeps it through streamed updates.
+# Not upstream yet (draft waits for Mika's OK).
+mika/claude-token-fingerprint
