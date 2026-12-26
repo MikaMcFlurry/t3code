@@ -78,6 +78,16 @@ describe("applyUsageLimitsUpdate", () => {
     ).toEqual(["opencode/b"]);
   });
 
+  it("keeps the login fingerprint through streamed updates", () => {
+    const next = applyUsageLimitsUpdate({
+      previous: { ...published, credentialFingerprint: "login" },
+      checkedAt: "2026-09-03T12:00:05.000Z",
+      update: { windows: [{ ...session, usedPercent: 55 }] },
+    });
+    expect(next?.windows[0]?.usedPercent).toBe(55);
+    expect(next?.credentialFingerprint).toBe("login");
+  });
+
   it("upserts by id and keeps the reset a percent-only update omits", () => {
     const next = applyUsageLimitsUpdate({
       previous: published,
