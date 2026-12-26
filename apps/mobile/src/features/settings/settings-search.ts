@@ -256,6 +256,8 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`clone cache`,
     msg({ context: "settings search keyword" })`background compaction`,
     msg("Delete old tool calls"),
+    msg({ context: "settings search keyword" })`usage in the model sheet`,
+    msg({ context: "settings search keyword" })`5 hour weekly limits`,
   ],
   SettingsEnvironmentMaintenance: [
     msg({ context: "settings search keyword" })`updates`,
