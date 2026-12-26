@@ -1,4 +1,4 @@
-import { RunId } from "@t3tools/contracts/baseSchemas";
+import { ContextHandoffId, RunId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -91,6 +91,184 @@ describe("pending context handoff", () => {
     expect(resolvePendingHandoff(started, { instanceId: from, model: "source" }, [])?.from).toEqual(
       [{ instanceId: to, model: "first" }],
     );
+  });
+
+  it("compares with the latest started run when an older run's update arrives last", () => {
+    // A windowed snapshot can omit an older run; a later update for it (a delegated task
+    // finishing) is appended after the run that already took the handoff.
+    const handedOff = {
+      ...projection,
+      runs: [
+        {
+          ...projection.runs[0]!,
+          ...run("target", 2, to, "destination"),
+          status: "running" as const,
+          contextHandoffId: ContextHandoffId.make("handoff"),
+        },
+        projection.runs[0]!,
+      ],
+    };
+
+    expect(
+      resolvePendingHandoff(handedOff, { instanceId: to, model: "destination" }, []),
+    ).toBeNull();
+  });
+
+  it("handles queued scheduled fresh runs, queued follow-ups after /clear, and pre-start interrupts", () => {
+    const selection = { instanceId: to, model: "first" };
+    // A queued scheduled fresh run has no visible turn item yet; its scheduledTaskId lives on messages.
+    const queuedScheduled = {
+      ...projection,
+      runs: [
+        ...projection.runs,
+        {
+          ...run("sched-fresh", 2, to, "first"),
+          userMessageId: "msg-sched",
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+      ],
+      messages: [{ id: "msg-sched", runId: RunId.make("sched-fresh"), scheduledTaskId: "task" }],
+    } as unknown as typeof projection;
+    expect(resolvePendingHandoff(queuedScheduled, selection, [])?.from).toEqual([
+      { instanceId: from, model: "source" },
+    ]);
+
+    // A non-fresh run queued behind an unstarted /clear run does not re-enable handoff from before /clear.
+    const clearThenQueued = {
+      ...projection,
+      runs: [
+        ...projection.runs,
+        {
+          ...run("fresh", 2, to, "first"),
+          status: "starting",
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+        {
+          ...run("follow-up", 3, to, "first"),
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+        },
+      ],
+    } as unknown as typeof projection;
+    expect(resolvePendingHandoff(clearThenQueued, selection, [])).toBeNull();
+
+    // A non-fresh run queued behind an active run and a queued /clear still suppresses handoff.
+    const activeQueuedClear = {
+      ...projection,
+      runs: [
+        { ...projection.runs[0]!, status: "running" as const },
+        {
+          ...run("fresh", 2, to, "first"),
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+        {
+          ...run("follow-up", 3, to, "first"),
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+        },
+      ],
+    } as unknown as typeof projection;
+    expect(resolvePendingHandoff(activeQueuedClear, selection, [])).toBeNull();
+
+    // On an idle thread a manual send runs ahead of held or usage-limited queued /clear runs
+    // and hands off from the latest provider, even when an older queued /clear remains behind.
+    const idleHeldClear = {
+      ...projection,
+      runs: [
+        { ...projection.runs[0]!, status: "interrupted" as const },
+        {
+          ...run("fresh-held", 2, from, "source"),
+          status: "queued",
+          queueHeld: true,
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+      ],
+    } as unknown as typeof projection;
+    expect(resolvePendingHandoff(idleHeldClear, selection, [])?.from).toEqual([
+      { instanceId: from, model: "source" },
+    ]);
+
+    const idleUsageLimitedClear = {
+      ...projection,
+      runs: [
+        { ...projection.runs[0]!, status: "failed" as const },
+        {
+          ...run("fresh-limited", 2, from, "source"),
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+      ],
+    } as unknown as typeof projection;
+    expect(resolvePendingHandoff(idleUsageLimitedClear, selection, [])?.from).toEqual([
+      { instanceId: from, model: "source" },
+    ]);
+
+    const olderQueuedClearAfterManualAhead = {
+      ...projection,
+      runs: [
+        {
+          ...run("ahead", 3, to, "first"),
+          status: "completed" as const,
+          contextHandoffId: ContextHandoffId.make("handoff"),
+          startedAt: "2026-10-11T00:02:00Z",
+        },
+        { ...projection.runs[0]!, status: "failed" as const },
+        {
+          ...run("fresh-limited", 2, from, "source"),
+          status: "queued",
+          contextHandoffId: null,
+          startedAt: null,
+          freshContext: true,
+        },
+      ],
+    } as unknown as typeof projection;
+    expect(
+      resolvePendingHandoff(
+        olderQueuedClearAfterManualAhead,
+        { instanceId: from, model: "source" },
+        [],
+      )?.from,
+    ).toEqual([{ instanceId: to, model: "first" }]);
+
+    // Stopping a /clear or handed-off run before provider start commits its provider as the latest owner.
+    for (const interruptedRun of [
+      {
+        ...run("interrupted-fresh", 2, to, "first"),
+        status: "interrupted",
+        contextHandoffId: null,
+        startedAt: null,
+        freshContext: true,
+      },
+      {
+        ...run("interrupted-handoff", 2, to, "first"),
+        status: "interrupted",
+        contextHandoffId: ContextHandoffId.make("handoff"),
+        startedAt: null,
+      },
+    ]) {
+      const interrupted = {
+        ...projection,
+        runs: [interruptedRun, projection.runs[0]!],
+      } as unknown as typeof projection;
+      expect(resolvePendingHandoff(interrupted, selection, [])).toBeNull();
+      expect(
+        resolvePendingHandoff(interrupted, { instanceId: from, model: "source" }, [])?.from,
+      ).toEqual([{ instanceId: to, model: "first" }]);
+    }
   });
 });
 
