@@ -19,6 +19,7 @@ import {
   OrchestrationV2ThreadReference,
 } from "./orchestrationV2.ts";
 import { ProviderInteractionMode, RuntimeMode } from "./providerPolicy.ts";
+import { ScheduledTaskModelRouting } from "./scheduledTaskRouting.ts";
 
 const TimeOfDay = TrimmedNonEmptyString.check(
   Schema.isPattern(/^([01]?\d|2[0-3]):([0-5]\d)$/),
@@ -292,6 +293,8 @@ export const ScheduledTask = Schema.Struct({
   ),
   workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy,
   modelSelection: ModelSelection,
+  /** Absent: runs start on `modelSelection`, routed only by the global settings. */
+  modelRouting: Schema.optionalKey(ScheduledTaskModelRouting),
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   createdBy: OrchestrationV2Actor,
@@ -360,6 +363,8 @@ export const ScheduledTaskUpsertInput = Schema.Struct({
   sendMode: Schema.optional(ScheduledTaskSendMode),
   workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy,
   modelSelection: ModelSelection,
+  /** Omitted: keep the stored routing, so clients that predate it can re-save. null clears it. */
+  modelRouting: Schema.optional(Schema.NullOr(ScheduledTaskModelRouting)),
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   /** Omitted: keep the stored command, or none for a new task. Null clears it. */
