@@ -41,8 +41,7 @@ mika/queue-busy-switch
 mika/selection-waiting-run
 # Fork-only: option to share a project's Claude auto memory across Claude accounts.
 mika/upstream-claude-shared-memory
-# Upstream PR #24347 (aidenkt), ends native subagents after a usage-limit failure (#39604); keep until merged upstream.
-mika/pr-24347
+# mika/pr-24347: superseded by upstream #64567 (2cae9b5e5e8), which keeps Claude child results after a failed turn.
 # Upstream PR #44962: the "Context handoff pending" footer compares with the thread's latest run by
 # ordinal, not the last one in the client's array. Closed 2026-12-24 without merge in favour of
 #   #61613, which removes the footer; keep until #61613 is merged.
