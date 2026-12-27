@@ -342,20 +342,23 @@ describe("providerUsageHeadroom for one model", () => {
     expect(fableModel && headroomExhausted(fableModel)).toBe(false);
   });
 
-  it("dims a Claude model once the session window is used up", () => {
-    const claude = provider({
-      usageLimits: limits(claudeWindows({ session: { usedPercent: 100 } })),
-    });
-    const headroom = providerUsageHeadroom(
-      ProviderInstanceId.make("claude"),
-      [claude],
-      [],
-      NOW,
-      "claude-opus-5-5",
-    );
-    expect(headroom && headroomExhausted(headroom)).toBe(true);
-    expect(headroom && describeUsageHeadroom(headroom, NOW)).toContain("5h: 0% left");
-  });
+  it.each([false, true])(
+    "dims a full Claude session only if it blocks usage (overage %s)",
+    (overageAllowed) => {
+      const claude = provider({
+        usageLimits: limits(claudeWindows({ session: { usedPercent: 100, overageAllowed } })),
+      });
+      const headroom = providerUsageHeadroom(
+        ProviderInstanceId.make("claude"),
+        [claude],
+        [],
+        NOW,
+        "claude-opus-5-5",
+      );
+      expect(headroom && headroomExhausted(headroom)).toBe(!overageAllowed);
+      expect(headroom && describeUsageHeadroom(headroom, NOW)).toContain("5h: 0% left");
+    },
+  );
 
   it("describes a family's weekly window without claiming it covers all models", () => {
     const claude = forModel("claude-sonnet-4-6");

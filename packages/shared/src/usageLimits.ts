@@ -1550,7 +1550,7 @@ function headroomWindow(
     label,
     window,
     remaining: remainingPercent(current),
-    exhausted: current.usedPercent >= 100,
+    exhausted: current.overageAllowed !== true && current.usedPercent >= 100,
     resetsAt,
     tone: usagePaceTone(current.usedPercent, resetsAt === null ? null : elapsedShare(current, now)),
   };
