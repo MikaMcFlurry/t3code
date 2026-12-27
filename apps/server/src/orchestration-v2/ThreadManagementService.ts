@@ -2766,7 +2766,9 @@ const make = Effect.gen(function* () {
               : `Stopped with its parent: ${input.reason}`,
         };
         yield* (
-          input.remoteDispatch === undefined ? dispatch(stopCommand) : input.remoteDispatch(stopCommand)
+          input.remoteDispatch === undefined
+            ? dispatch(stopCommand)
+            : input.remoteDispatch(stopCommand)
         ).pipe(
           Effect.catch((error) =>
             Effect.logWarning("Unable to stop a delegated task", {
