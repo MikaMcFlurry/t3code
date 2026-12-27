@@ -124,8 +124,12 @@ Merge-Konflikte: von Hand lösen, committen, dann die neuen Einträge aus `.git/
 Lösungen für dieselbe ID, auch die nummerierten Paare wie `preimage.1` und `postimage.1`
 übernehmen. Das Update ergänzt fehlende Paare und behält vorhandene Lösungen.
 
-- `agentContextBudget.json` (gemessene Byte-Zahlen) merged mit dem Treiber `t3mika-keep`: mika/main
-  behält seinen Wert, der Budget-Test schlägt auf mika/main deshalb fehl. Das ist erwartet.
+- Für `agentContextBudget.json` behält `t3mika-keep` bei Konflikten den bisherigen Wert von
+  `mika/main`. Der erste Merge (`mika/tooling`) liefert deshalb den Messwert für alle aktiven
+  Branches zusammen. Bei Änderungen der Tools auf dem fertigen Merge mit
+  `vp test run apps/server/src/provider/AgentContextBudget.test.ts` nachmessen, den Wert auf
+  `mika/tooling` aktualisieren und die Merges erneut prüfen. Auf den Feature-Branches gilt
+  jeweils ihr eigener Messwert. Auf `mika/tooling` allein fehlen die Tools der übrigen Branches.
 - Die Übersetzungskataloge (`apps/*/src/i18n/translations/*.json`) merged der Treiber
   `t3mika-catalog` (`mika/t3mika-merge-catalog.mjs`) Schlüssel für Schlüssel; er stoppt nur, wenn
   beide Seiten denselben Schlüssel verschieden ändern. Neue Schlüssel trotzdem nicht ans Dateiende
