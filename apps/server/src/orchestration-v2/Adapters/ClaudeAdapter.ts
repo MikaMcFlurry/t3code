@@ -16697,6 +16697,8 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           const found: Array<ProviderAdapter.ProviderAdapterV2PendingBackgroundWork> = [];
           const work = yield* findLiveProcessBackgroundWork(live);
           if (work !== null) found.push(work);
+          // An MCP App can be waiting on a user answer without an active turn.
+          if (openAppToolCalls.size > 0) found.push({ kind: "background_task", label: null });
           // A wakeup can be up to an hour out, past the idle timeout, and dies with the process.
           if (scheduledWakeupsByNativeThread.has(live.nativeThreadId)) {
             found.push({

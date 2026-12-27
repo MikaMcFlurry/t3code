@@ -151,7 +151,6 @@ import {
 } from "@t3tools/shared/composerContextReferences";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import {
-  BACKGROUND_WORK_REFUSAL_PHRASE,
   backgroundWorkHoldsCompletion,
   backgroundWorkNeedsUserAction,
   derivePendingBackgroundWork,
@@ -9309,16 +9308,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     });
   });
 
+  interface DispatchMessageOptions {
+    readonly preserveQueueHold: boolean;
+    readonly askingProviderThreadId?: ProviderThreadId | undefined;
+    /** The run that asked the question this message answers. */
+    readonly answeredRunId?: RunId | undefined;
+  }
+
   const dispatchMessage = Effect.fn("Orchestrator.dispatchMessage")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
-    options?: {
-      readonly preserveQueueHold: boolean;
-      readonly askingProviderThreadId?: ProviderThreadId | undefined;
-      /** The run that asked the question this message answers. */
-      readonly answeredRunId?: RunId | undefined;
-    },
+    options?: DispatchMessageOptions,
   ) {
     const eventsBefore = yield* Ref.get(events);
     const effectsBefore = yield* Ref.get(effects);
@@ -9344,10 +9345,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
     effects: Ref.Ref<Array<PendingOrchestrationEffectV2>>,
     waitForBackgroundWork: boolean,
-    options?: {
-      readonly preserveQueueHold: boolean;
-      readonly askingProviderThreadId?: ProviderThreadId | undefined;
-    },
+    options?: DispatchMessageOptions,
   ) {
     yield* ensureWithinTurnInputLimit(command, command.text);
     const keepRunIds = [
@@ -10958,7 +10956,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return yield* new OrchestratorDispatchError({
           commandId: command.commandId,
           commandType: command.type,
-          cause: `The previous account ${BACKGROUND_WORK_REFUSAL_PHRASE}, and switching would end them. Wait for them to finish, or press Stop, then send the message again.${running === null ? "" : ` ${running}`}`,
+          cause:
+            running === null
+              ? BACKGROUND_WORK_REFUSALS.accountSwitch
+              : `${BACKGROUND_WORK_REFUSALS.accountSwitch} ${running}`,
         });
       }
       sessionsToDetach.push(detaching);
