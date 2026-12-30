@@ -96,7 +96,8 @@ foreach ($branch in $branches) {
     continue
   }
 }
-$prHeads = @('mika/stale-handoff-footer')
+# Branches with an open upstream PR of their own: rebased here, never pushed.
+$prHeads = @()
 if ($failed.Count -gt 0) {
   git switch -q mika/main
   $reason = "Rebase gestoppt. Konflikte in: $($failed -join ', ')."

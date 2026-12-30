@@ -141,8 +141,8 @@ Der Windows-Nightly nutzt `-NoBuild -PublishedFallback`. Bei einem Rebase-Konfli
 veröffentlichten Feature-Branches erhalten. Enthält `origin` neuere Änderungen als `mika/main`,
 ermittelt der Nightly für jede Branch-Spitze mit `git merge-base` die gemeinsame Basis mit Upstream.
 Nur wenn alle dieselbe Basis haben und sie mindestens so aktuell wie die bisherige ist, versucht
-er den normalen Merge mit den festgehaltenen Remote-Commits. Der ältere PR-Branch
-`mika/stale-handoff-footer` darf auf einem Vorfahren basieren und wird nie gepusht.
+er den normalen Merge mit den festgehaltenen Remote-Commits. PR-Branches aus
+`$prHeads` dürfen auf einem Vorfahren basieren und werden nie gepusht. Zurzeit gibt es keinen.
 
 Bei abweichendem lokalem `mika/main`, gemischten Basen oder Merge-Konflikten bleibt der bisherige
 Stand erhalten. Ein geänderter Ersatzstand wird nur als `mika/main` mit expliziter Lease veröffentlicht.
