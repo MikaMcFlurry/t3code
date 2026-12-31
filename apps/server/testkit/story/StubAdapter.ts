@@ -47,6 +47,9 @@ export interface StoryProviderConfig {
   readonly hasPendingBackgroundWork?: Effect.Effect<boolean>;
   readonly hasRunningDetachedCommand?: Effect.Effect<boolean>;
   readonly idleTimeoutMs?: number;
+  readonly describePendingBackgroundWork?: Effect.Effect<
+    ReadonlyArray<ProviderAdapter.ProviderAdapterV2PendingBackgroundWork>
+  >;
   readonly continuationKey?: string;
   readonly planSelectionTransition?: ProviderAdapter.ProviderAdapter["Service"]["planSelectionTransition"];
   readonly needsOwnTurn?: ProviderAdapter.ProviderAdapter["Service"]["needsOwnTurn"];
@@ -205,6 +208,9 @@ export const make = (input: {
         ...(input.config.idleTimeoutMs === undefined
           ? {}
           : { idleTimeoutMs: input.config.idleTimeoutMs }),
+        ...(input.config.describePendingBackgroundWork === undefined
+          ? {}
+          : { describePendingBackgroundWork: input.config.describePendingBackgroundWork }),
         ...(input.config.prepareCompaction === true
           ? { prepareCompaction: () => Effect.die("unexpected prepareCompaction") }
           : {}),

@@ -15,6 +15,8 @@ export const BACKGROUND_WORK_REFUSALS = {
     "The current session is still running background agents or commands, and this change would end them. Wait for them to finish, or press Stop, then try again.",
   freshSession:
     "The current session is still running background agents or commands, and a fresh session would end them. Wait for them to finish, or press Stop, then send the message again.",
+  accountSwitch:
+    "The previous account is still running background agents or commands, and switching would end them. Wait for them to finish, or press Stop, then send the message again.",
   providerSwitch:
     "The previous provider is still running background agents or commands, and switching would end them. Wait for them to finish, or press Stop, then send the message again.",
 } as const;
@@ -25,7 +27,9 @@ const backgroundWorkRefusals: ReadonlySet<string> = new Set(
 
 /** Read from the text because command receipts replay a rejection as text alone. */
 export function dispatchErrorCode(detail: string | undefined): string | undefined {
-  return detail !== undefined && backgroundWorkRefusals.has(detail)
+  return detail !== undefined &&
+    (backgroundWorkRefusals.has(detail) ||
+      detail.startsWith(`${BACKGROUND_WORK_REFUSALS.accountSwitch} Still running: `))
     ? ORCHESTRATION_V2_BACKGROUND_WORK_RUNNING_CODE
     : undefined;
 }
