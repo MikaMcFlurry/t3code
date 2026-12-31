@@ -61,6 +61,7 @@ const clientSettings: ClientSettings = {
   boringSidebarEnabled: false,
   boringSidebarMultilineRows: false,
   threadDetailsUsageEnabled: false,
+  modelPickerUsageEnabled: false,
   threadDetailsItems: {},
   threadDetailsOrder: [],
   sidebarRowLayout: {},

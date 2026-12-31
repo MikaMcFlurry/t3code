@@ -104,6 +104,7 @@ import {
 import { useBarOverlap, useSearchToolbarInset } from "../../components/ui/useBarInset";
 import type { AppBarSearch } from "../../components/ui/AppBar";
 import { ModelRow } from "./ThreadSettingsRows";
+import { ProviderHeadroom, type ProviderUsage, useProviderUsage } from "./ProviderHeadroom";
 import {
   compatibleRuntimeModeForChoices,
   runtimeModeChoicesForSupportedModes,
@@ -312,6 +313,7 @@ export type ExistingThreadSettingsRouteParams = {
 };
 
 type ThreadSettingsSessionValue = {
+  readonly usage: ProviderUsage | null;
   readonly environmentId: EnvironmentId | null;
   readonly providerInstanceId?: ProviderInstanceId;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
@@ -375,6 +377,7 @@ function ThreadSettingsSessionProvider(
           ).filter((model) => !model.isHidden || isApplied(model)),
         )
       : props.providerGroups;
+  const usage = useProviderUsage(providerGroups, config);
   const legacyFavorites = AsyncResult.isSuccess(preferences)
     ? (preferences.value.modelFavorites ?? EMPTY_MODEL_FAVORITES)
     : EMPTY_MODEL_FAVORITES;
@@ -581,6 +584,7 @@ function ThreadSettingsSessionProvider(
     environmentId,
     ...(providerInstanceId ? { providerInstanceId } : {}),
     providerGroups,
+    usage,
     runtimeMode: compatibleRuntimeMode,
     runtimeModeChoices,
     onUpdateRuntimeMode: props.onUpdateRuntimeMode,
@@ -1104,6 +1108,7 @@ function ThreadSettingsMainContent(props: {
     const item = itemProps.item;
     if (item.kind === "header") {
       const model = item.group?.models[0];
+      const headroom = item.group && session.usage?.byProvider.get(item.group.providerKey);
       return (
         <View
           accessibilityRole="header"
@@ -1127,6 +1132,9 @@ function ThreadSettingsMainContent(props: {
             {item.group?.providerLabel ??
               gt({ context: "section heading for favorite models" })`Favorites`}
           </Text>
+          {headroom && session.usage ? (
+            <ProviderHeadroom headroom={headroom} now={session.usage.now} />
+          ) : null}
         </View>
       );
     }

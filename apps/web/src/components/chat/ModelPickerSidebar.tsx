@@ -4,6 +4,13 @@ import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useS
 import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { describeUsageHeadroom } from "@t3tools/shared/usageLimitsCopy";
+import {
+  type ModelPickerUsage,
+  ProviderResetClock,
+  ProviderUsageHalo,
+  ProviderUsageTooltipDetails,
+} from "./ModelPickerUsage";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
 import type { MessageResolver } from "../../i18n/messages";
@@ -61,6 +68,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   messageResolver: MessageResolver;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
+  usage: ModelPickerUsage | null | undefined;
 }) {
   const isUnavailable = !isProviderInstancePickerReady(props.entry);
   const isContextDisabled = props.disabledInstanceIds?.has(props.entry.instanceId) ?? false;
@@ -68,6 +76,8 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
     props.selectableUnavailableInstanceIds?.has(props.entry.instanceId) ?? false;
   const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
   const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
+  const headroom = isUnavailable ? null : props.usage?.byInstance.get(props.entry.instanceId);
+  const now = props.usage?.now ?? 0;
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)
     : isContextDisabled
@@ -98,8 +108,22 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       focusableWhenDisabled={!isDisabled}
       aria-pressed={props.selected}
       type="button"
-      aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
+      aria-label={
+        isUnavailable || isContextDisabled
+          ? tooltip
+          : headroom
+            ? `${props.entry.displayName}, ${describeUsageHeadroom(headroom, now, props.messageResolver)}`
+            : props.entry.displayName
+      }
     >
+      {headroom ? (
+        <ProviderUsageHalo
+          headroom={headroom}
+          driver={props.entry.driverKind}
+          accentColor={props.entry.accentColor}
+          className="z-20"
+        />
+      ) : null}
       <ProviderInstanceIcon
         driverKind={props.entry.driverKind}
         displayName={props.entry.displayName}
@@ -133,8 +157,23 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
           align="center"
         >
           {tooltip}
+          {headroom ? (
+            <ProviderUsageTooltipDetails
+              headroom={headroom}
+              driver={props.entry.driverKind}
+              accentColor={props.entry.accentColor}
+              now={now}
+            />
+          ) : null}
         </TooltipPopup>
       </Tooltip>
+      {headroom ? (
+        <ProviderResetClock
+          headroom={headroom}
+          now={now}
+          className={cn("-mt-0.5 pb-1", isDisabled && "opacity-50")}
+        />
+      ) : null}
     </div>
   );
 });
@@ -152,6 +191,8 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   getDisabledInstanceTooltip?: (entry: ProviderInstanceEntry) => string;
   /** Pins an Add provider action under the scrolling provider list. */
   onAddProvider?: () => void;
+  /** Set while the Labs usage setting is on. */
+  usage?: ModelPickerUsage | null;
 }) {
   const m = useMessages();
   const showFavorites = props.showFavorites ?? true;
@@ -171,7 +212,10 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       setSelectedIndicatorTop(null);
       return;
     }
-    setSelectedIndicatorTop(selectedItem.offsetTop + selectedItem.offsetHeight / 2 - 10);
+    // Center on the icon button, not the reset time under it.
+    const button = selectedItem.firstElementChild;
+    const height = button instanceof HTMLElement ? button.offsetHeight : selectedItem.offsetHeight;
+    setSelectedIndicatorTop(selectedItem.offsetTop + height / 2 - 10);
   }, [
     // Adding, removing or reordering providers moves the selected item, so the indicator re-measures.
     props.instanceEntries,
@@ -247,6 +291,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               messageResolver={m}
               onSelectInstance={props.onSelectInstance}
               setHoveredInstanceId={setHoveredInstanceId}
+              usage={props.usage}
             />
           ))}
         </div>
