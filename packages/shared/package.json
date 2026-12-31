@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./autoLaunchPlan": "./src/autoLaunchPlan.ts",
+    "./autoModelRouting": "./src/autoModelRouting.ts",
     "./directoryEntries": "./src/directoryEntries.ts",
     "./read-aloud": "./src/readAloud.ts",
     "./formatBytes": "./src/formatBytes.ts",
@@ -15,6 +17,8 @@
     "./authScopeOptions": "./src/authScopeOptions.ts",
     "./orchestrationV2ThreadError": "./src/orchestrationV2ThreadError.ts",
     "./delimitedPreview": "./src/delimitedPreview.ts",
+    "./resetPlanner": "./src/resetPlanner.ts",
+    "./routineModelRouting": "./src/routineModelRouting.ts",
     "./rtf": "./src/rtf.ts",
     "./rtfFormField": "./src/rtfFormField.ts",
     "./socketFrameParts": "./src/socketFrameParts.ts",

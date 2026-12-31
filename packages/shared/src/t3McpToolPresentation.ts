@@ -45,6 +45,9 @@ export type T3McpToolSummaryAction =
   | "desktop-control"
   | "worktree-list"
   | "worktree-status"
+  | "usage-reset-plan"
+  | "usage-forecast-add"
+  | "usage-forecast-remove"
   | "project-list"
   | "project-read"
   | "project-create"
@@ -478,6 +481,12 @@ const T3_MCP_TOOL_DEFINITIONS = {
   t3_thread_import: tool(
     ["Import", "Importing", "Imported", "a thread from another environment"],
     "thread-create",
+  ),
+  t3_usage_reset_plan: tool(["Plan", "Planning", "Planned", "usage resets"], "usage-reset-plan"),
+  t3_usage_forecast_add: tool(["Add", "Adding", "Added", "a usage forecast"], "usage-forecast-add"),
+  t3_usage_forecast_remove: tool(
+    ["Remove", "Removing", "Removed", "a usage forecast"],
+    "usage-forecast-remove",
   ),
   t3_project_list: tool(["List", "Listing", "Listed", "projects"], "project-list"),
   t3_project_read: tool(["Read", "Reading", "Read", "a project"], "project-read"),
