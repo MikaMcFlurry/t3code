@@ -1,6 +1,7 @@
 import * as DateTime from "effect/DateTime";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { exhaustedUsageWindow } from "@t3tools/shared/usageLimits";
+import { applyUsageLimitsUpdate } from "@t3tools/provider-core/server/usageLimits";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -109,6 +110,37 @@ describe("codexRateLimitsToLimits", () => {
 });
 
 describe("codexRateLimitsToUpdate", () => {
+  it.each(["workspace_owner_usage_limit_reached", "workspace_member_usage_limit_reached"])(
+    "keeps %s blocking even when the plan window has room",
+    (rateLimitReachedType) => {
+      const snapshot = { primary: { usedPercent: 10 }, rateLimitReachedType };
+      expect(codexRateLimitsToLimits({ checkedAt, snapshot }).workspaceCreditsDepleted).toBe(true);
+      expect(codexRateLimitsToUpdate(snapshot, { primary: snapshot.primary })).toEqual({
+        windows: [],
+        workspaceCreditsDepleted: true,
+      });
+    },
+  );
+
+  it("keeps workspace credit depletion across sparse window updates until Codex clears it", () => {
+    const snapshot = {
+      primary: { usedPercent: 10 },
+      rateLimitReachedType: "workspace_owner_credits_depleted",
+    };
+    const previous = codexRateLimitsToLimits({ checkedAt, snapshot });
+    const changed = { primary: { usedPercent: 11 } };
+    const updated = applyUsageLimitsUpdate({
+      previous,
+      checkedAt,
+      update: codexRateLimitsToUpdate(changed, snapshot)!,
+    });
+    expect(updated?.workspaceCreditsDepleted).toBe(true);
+    const cleared = codexRateLimitsToUpdate({ rateLimitReachedType: null }, snapshot);
+    expect(
+      applyUsageLimitsUpdate({ previous: updated, checkedAt, update: cleared! }),
+    ).not.toHaveProperty("workspaceCreditsDepleted");
+  });
+
   it("carries only the windows the notification names", () => {
     expect(
       codexRateLimitsToUpdate({
