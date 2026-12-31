@@ -133,7 +133,12 @@ export function applyUsageLimitsUpdate(input: {
       changed = true;
     }
   }
-  if (!changed && previous !== undefined) {
+  const unavailable = update.clearsProbeFailure
+    ? undefined
+    : previous === undefined
+      ? { reason: "probeFailed" as const }
+      : previous.unavailable;
+  if (!changed && previous !== undefined && unavailable === previous.unavailable) {
     if (Boolean(depleted) === Boolean(previous.workspaceCreditsDepleted)) return previous;
     const { workspaceCreditsDepleted: _, ...snapshot } = previous;
     return {
@@ -142,8 +147,6 @@ export function applyUsageLimitsUpdate(input: {
       ...(depleted ? { workspaceCreditsDepleted: true } : {}),
     };
   }
-  const unavailable =
-    previous === undefined ? { reason: "probeFailed" as const } : previous.unavailable;
   const limits = makeUsageLimits({
     checkedAt: input.checkedAt,
     windows: merged.values(),
