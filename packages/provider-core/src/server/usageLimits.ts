@@ -158,6 +158,9 @@ export function applyUsageLimitsUpdate(input: {
     ...limits,
     ...(previous?.resetCredits !== undefined ? { resetCredits: previous.resetCredits } : {}),
     ...(previous?.zeroSpendCap ? { zeroSpendCap: true } : {}),
+    ...(previous?.credentialFingerprint !== undefined
+      ? { credentialFingerprint: previous.credentialFingerprint }
+      : {}),
     ...(unavailable !== undefined ? { unavailable } : {}),
   };
 }
