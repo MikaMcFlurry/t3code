@@ -60,6 +60,9 @@ export type T3McpToolSummaryAction =
   | "widget-set"
   | "widget-list"
   | "widget-delete"
+  | "skill-list"
+  | "skill-install"
+  | "skill-remove"
   | "mcp-server-list"
   | "mcp-server-update"
   | "mcp-server-remove"
@@ -458,6 +461,12 @@ const T3_MCP_TOOL_DEFINITIONS = {
     ["Delete", "Deleting", "Deleted", "a Home Screen widget"],
     "widget-delete",
   ),
+  t3_skill_list: tool(["List", "Listing", "Listed", "central skills"], "skill-list"),
+  t3_skill_install: tool(
+    ["Install", "Installing", "Installed", "a central skill"],
+    "skill-install",
+  ),
+  t3_skill_remove: tool(["Remove", "Removing", "Removed", "a central skill"], "skill-remove"),
   t3_mcp_servers_read: tool(["List", "Listing", "Listed", "MCP servers"], "mcp-server-list"),
   t3_mcp_server_update: tool(
     ["Set up", "Setting up", "Set up", "an MCP server"],
