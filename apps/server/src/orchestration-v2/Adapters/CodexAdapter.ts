@@ -96,6 +96,7 @@ import type {
 } from "@t3tools/contracts/server";
 import {
   type AgentFeedbackMode,
+  type CentralMcpServer,
   type CodexMcpToolApproval,
   codexMcpToolApprovalKey,
   CodexSettings,
@@ -159,7 +160,6 @@ import * as WindowsProcessEnvironment from "../../process/windowsProcessEnvironm
 import { getCodexServiceTierOptionValue } from "../../codexModelOptions.ts";
 import { ServerConfig } from "../../config.ts";
 import { mirrorCentralSkillsToCodexHome } from "../../skills/CentralSkillsMirror.ts";
-import * as ServerSettings from "../../serverSettings.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import {
   codexSoundDeliveryFailure,
@@ -193,12 +193,14 @@ import {
 } from "../../provider/EventNdjsonLogger.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import { resolveCodexLaunchArgs } from "../../provider/codexLaunchArgs.ts";
+import * as ServerSettings from "../../serverSettings.ts";
 import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
 } from "@t3tools/provider-core/server/instanceEnvironment";
 import * as McpProviderSession from "@t3tools/provider-core/server/mcpSession";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import { centralMcpServersForSession } from "@t3tools/provider-core/server/centralMcpServerScope";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import {
   MCP_APP_EXTENSION_ID,
@@ -1959,10 +1961,32 @@ function codexMcpServerNames(config: {
   };
 }
 
+/** Central MCP servers as `mcp_servers.<name>` config overrides; disabled ones are left out. */
+export function codexCentralMcpConfig(
+  servers: ReadonlyArray<CentralMcpServer> | undefined,
+  sessionEnvironment: Readonly<Record<string, string>> = {},
+): Record<string, Schema.Json> {
+  return Object.fromEntries(
+    (servers ?? [])
+      .filter((server) => server.enabled)
+      .map((server) => [
+        `mcp_servers.${server.name}`,
+        server.transport.type === "stdio"
+          ? {
+              command: server.transport.command,
+              args: [...server.transport.args],
+              env: { ...sessionEnvironment, ...server.transport.env },
+            }
+          : { url: server.transport.url, http_headers: { ...server.transport.headers } },
+      ]),
+  );
+}
+
 function codexThreadRuntimeParams(input: {
   readonly threadId: ThreadId | null;
   readonly mcpSession: McpProviderSession.McpProviderSessionConfig | undefined;
   readonly mcpServerNames?: CodexMcpServerNames;
+  readonly centralMcpServers?: ReadonlyArray<CentralMcpServer>;
   readonly modelSelection?: { readonly model: string };
   readonly runtimePolicy?: ProviderAdapter.ProviderAdapterRuntimePolicy;
   readonly reasoningEffort?: string | undefined;
@@ -2021,6 +2045,10 @@ function codexThreadRuntimeParams(input: {
       ...(input.reasoningEffort === undefined
         ? {}
         : { model_reasoning_effort: input.reasoningEffort }),
+      ...codexCentralMcpConfig(
+        centralMcpServersForSession(input.centralMcpServers, mcpSession),
+        McpProviderSession.sharedMcpSessionEnvironment("codex", input.mcpSession),
+      ),
       // One app-server serves many threads, so the id goes in per-thread shell config, not its env.
       ...(threadId === null
         ? {}
@@ -2661,6 +2689,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             : session.gatewaySignInRequired(server),
         ),
       );
+  const readCentralMcpServers = serverSettings.getSettings.pipe(
+    Effect.map((settings) => settings.centralMcpServers),
+    Effect.orElseSucceed((): ReadonlyArray<CentralMcpServer> => []),
+  );
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
   const continuationRequests = adapterOptions.continuationRequests;
   const skillNamesByCwd = adapterOptions.skillNamesByCwd ?? new Map<string, ReadonlySet<string>>();
@@ -10290,38 +10322,41 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   ),
                   adapterOptions.models ?? Effect.succeed([]),
                   backgroundCompactionEnabled,
+                  readCentralMcpServers,
                 ]),
               ),
-              Effect.flatMap(([[mcpSession, mcpServerNames], models, backgroundCompaction]) =>
-                client
-                  .request("thread/start", {
-                    ...codexThreadRuntimeParams({
-                      backgroundCompaction,
-                      lateBackgroundCompaction: supportsCompactionThreshold,
-                      mcpToolRefresh: supportsMcpToolRefresh,
-                      threadId: threadInput.threadId,
-                      mcpSession,
-                      mcpServerNames,
-                      modelSelection: threadInput.modelSelection,
-                      runtimePolicy: threadInput.runtimePolicy,
-                      reasoningEffort: codexReasoningEffort(models, threadInput.modelSelection),
-                    }),
-                    threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
-                      ? "subagent"
-                      : "user",
-                  })
-                  .pipe(
-                    Effect.tap((response) =>
-                      Effect.sync(() => {
-                        recordLoad(
-                          response.thread.id,
-                          mcpServerNames,
-                          backgroundCompaction,
-                          mcpSession !== undefined,
-                        );
+              Effect.flatMap(
+                ([[mcpSession, mcpServerNames], models, backgroundCompaction, centralMcpServers]) =>
+                  client
+                    .request("thread/start", {
+                      ...codexThreadRuntimeParams({
+                        backgroundCompaction,
+                        lateBackgroundCompaction: supportsCompactionThreshold,
+                        mcpToolRefresh: supportsMcpToolRefresh,
+                        threadId: threadInput.threadId,
+                        mcpSession,
+                        mcpServerNames,
+                        centralMcpServers,
+                        modelSelection: threadInput.modelSelection,
+                        runtimePolicy: threadInput.runtimePolicy,
+                        reasoningEffort: codexReasoningEffort(models, threadInput.modelSelection),
                       }),
+                      threadSource: IdAllocator.isDelegatedTaskThread(threadInput.threadId)
+                        ? "subagent"
+                        : "user",
+                    })
+                    .pipe(
+                      Effect.tap((response) =>
+                        Effect.sync(() => {
+                          recordLoad(
+                            response.thread.id,
+                            mcpServerNames,
+                            backgroundCompaction,
+                            mcpSession !== undefined,
+                          );
+                        }),
+                      ),
                     ),
-                  ),
               ),
               Effect.tap((response) => {
                 appThreadByNativeThread.set(response.thread.id, threadInput.threadId);
@@ -10370,6 +10405,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                     mcpServerNames,
                   ),
                   mcpServerNames,
+                  centralMcpServers: yield* readCentralMcpServers,
                   ...(threadInput.modelSelection === undefined
                     ? {}
                     : {
@@ -11769,6 +11805,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                       mcpServerNames,
                     ),
                     mcpServerNames,
+                    centralMcpServers: yield* readCentralMcpServers,
                   }),
                 });
               }
@@ -11831,6 +11868,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                   threadId: threadInput.targetThreadId,
                   mcpSession,
                   mcpServerNames,
+                  centralMcpServers: yield* readCentralMcpServers,
                   ...(threadInput.modelSelection === undefined
                     ? {}
                     : {

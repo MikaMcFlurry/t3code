@@ -42,6 +42,7 @@ export type T3McpToolSummaryAction =
   | "question-respond"
   | "secret-request"
   | "worktree-handoff"
+  | "desktop-control"
   | "worktree-list"
   | "worktree-status"
   | "project-list"
@@ -366,6 +367,7 @@ const T3_MCP_TOOL_DEFINITIONS = {
     "browser",
     "browser",
   ),
+  computer_use_linux: tool(["Use", "Using", "Used", "the desktop"], "desktop-control"),
   device_list: tool(["List", "Listing", "Listed", "simulators and emulators"], "device", "device"),
   device_open: tool(
     ["Open", "Opening", "Opened", "a device in the Device panel"],
